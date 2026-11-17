@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "ch01-row-c",
+  "chapter": 1,
+  "title": "Calor en la fila C",
+  "seedPrefix": "C1",
+  "site": { "name": "Nodo Tomebamba", "altitudeM": 2550 },
+  "objective": {
+    "kind": "allRegisteredInletsInRange",
+    "thermalClass": "A1",
+    "mandatory": true
+  },
+  "row": {
+    "rackIds": ["C5", "C6", "C7", "C8", "C9"],
+    "levels": 8,
+    "perforatedTiles": 3,
+    "fixedRacks": {
+      "C7": {
+        "servers": [
+          { "level": 1, "powerKw": 0.4 },
+          { "level": 4, "powerKw": 0.4 }
+        ],
+        "hidden": [{ "levels": [5, 6], "powerKw": 4.0 }]
+      }
+    },
+    "generation": {
+      "serversPerRack": { "min": 2, "max": 5 },
+      "serverPowerKw": { "min": 0.3, "max": 0.7, "step": 0.1 },
+      "tallRacks": { "min": 1, "max": 2 },
+      "tallFromLevel": 6,
+      "initiallyBlankedProbability": 0.3,
+      "minInitialViolations": 2,
+      "maxAttempts": 200
+    },
+    "thermal": {
+      "supplyAirC": 18.5,
+      "stratificationCPerLevel": 0.35,
+      "aboveThrowCPerLevel": 1.6,
+      "spillThrowLevels": 3,
+      "tileCapacityKw": 4.5,
+      "leakCPerKw": 1.2,
+      "leakRiseLevels": 2,
+      "surfaceSelfHeatingCPerKw": 3.0,
+      "sensorResolutionC": 0.1
+    }
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text": "Lo que importa es la temperatura a la entrada del servidor. El aire frío sube desde las baldosas perforadas y el aire caliente vuelve al frente por los huecos sin panel ciego."
+    },
+    {
+      "level": 2,
+      "text": "Mira primero los servidores más altos: el aire frío de una baldosa vecina no llega hasta arriba. Revisa también los huecos abiertos debajo de cada servidor caliente."
+    },
+    {
+      "level": 3,
+      "text": "Cierra todos los huecos con paneles ciegos y lleva las baldosas perforadas a los racks con servidores arriba; una baldosa también ayuda a los racks de al lado."
+    }
+  ]
+}

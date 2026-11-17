@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "source": "ASHRAE TC 9.9, Thermal Guidelines for Data Processing Environments, 5.ª ed. (2021); tarjeta de referencia © 2021, 2024. Valores citados como datos; ver docs/investigacion.md (F27).",
+  "general": {
+    "deratingStartM": 900,
+    "deratedPrecedenceAboveM": 2400,
+    "maxAltitudeM": 3050,
+    "maxChangeC": { "perHour": 20, "per15Min": 5 }
+  },
+  "humidity": {
+    "dewPointMinC": -9,
+    "dewPointMaxC": 15,
+    "rhMaxLowPollutionPct": 70,
+    "rhMaxHighPollutionPct": 50,
+    "lowPollutionCorrosionAPerMonth": { "silver": 200, "copper": 300 }
+  },
+  "classes": {
+    "A1": {
+      "recommendedC": { "min": 18, "max": 27 },
+      "allowableC": { "min": 15, "max": 32 },
+      "deratingMetersPerC": 300
+    },
+    "A2": {
+      "recommendedC": { "min": 18, "max": 27 },
+      "allowableC": { "min": 10, "max": 35 },
+      "deratingMetersPerC": 300
+    },
+    "A3": {
+      "recommendedC": { "min": 18, "max": 27 },
+      "allowableC": { "min": 5, "max": 40 },
+      "deratingMetersPerC": 175
+    },
+    "A4": {
+      "recommendedC": { "min": 18, "max": 27 },
+      "allowableC": { "min": 5, "max": 45 },
+      "deratingMetersPerC": 125
+    },
+    "H1": {
+      "recommendedC": { "min": 18, "max": 22 },
+      "allowableC": { "min": 15, "max": 25 },
+      "deratingMetersPerC": 500
+    }
+  }
+}
