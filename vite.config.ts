@@ -13,9 +13,10 @@ export default defineConfig({
     assetsInlineLimit: 0,
     sourcemap: false,
     chunkSizeWarningLimit: 2048,
-    // Prototipo 2D de la misión térmica.
+    // Dos páginas: la noche 3D (inicio) y el prototipo 2D de la misión térmica.
     rolldownOptions: {
       input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
         filaC: fileURLToPath(new URL('./fila-c.html', import.meta.url)),
       },
     },

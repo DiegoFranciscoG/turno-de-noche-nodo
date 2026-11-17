@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#020306" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Terror en 3D en el turno de noche de un centro de datos: vigila las cámaras, cuida la batería del UPS y sobrevive hasta las 06:00."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Turno de Noche — Nodo Tomebamba</title>
+  </head>
+  <body class="night">
+    <div id="viewport" class="viewport" aria-hidden="true"></div>
+
+    <section id="intro" class="intro" aria-labelledby="intro-title">
+      <div class="intro-card">
+        <h1 id="intro-title"></h1>
+        <p id="intro-subtitle" class="subtitle"></p>
+        <p id="intro-warning" class="warning" role="note"></p>
+        <fieldset class="settings">
+          <label
+            ><input id="setting-scares" type="checkbox" /> <span id="label-scares"></span
+          ></label>
+          <label
+            ><input id="setting-motion" type="checkbox" /> <span id="label-motion"></span
+          ></label>
+          <label><input id="setting-sound" type="checkbox" /> <span id="label-sound"></span></label>
+        </fieldset>
+        <button id="start" class="primary" type="button"></button>
+        <h2 id="controls-title"></h2>
+        <p id="controls-text"></p>
+        <h2 id="learn-title"></h2>
+        <p id="learn-text"></p>
+        <p><a id="row-c-link" href="./fila-c.html"></a></p>
+        <p id="disclaimer" class="disclaimer"></p>
+      </div>
+    </section>
+
+    <div id="hud" class="hud" hidden>
+      <header class="hud-top">
+        <p class="clock"><span id="clock">22:00</span></p>
+        <div class="power" aria-live="off">
+          <div class="battery" aria-hidden="true">
+            <div id="battery-fill" class="battery-fill"></div>
+          </div>
+          <p>
+            <span id="battery-text"></span> · <span id="load-text"></span> ·
+            <span id="autonomy-text"></span>
+          </p>
+        </div>
+      </header>
+      <p id="blackout" class="blackout" role="alert" hidden></p>
+
+      <nav id="cctv" class="cctv" hidden>
+        <p class="cctv-label"><span id="rec" class="rec"></span> <span id="cctv-label"></span></p>
+        <div id="cctv-buttons" class="cctv-buttons"></div>
+      </nav>
+
+      <div class="controls">
+        <button id="btn-door-left" type="button" aria-pressed="false"></button>
+        <button id="btn-light-left" type="button" aria-pressed="false"></button>
+        <button id="btn-monitor" class="monitor" type="button" aria-pressed="false"></button>
+        <button id="btn-light-right" type="button" aria-pressed="false"></button>
+        <button id="btn-door-right" type="button" aria-pressed="false"></button>
+      </div>
+    </div>
+
+    <p id="captions" class="captions" role="status" aria-live="polite" data-visible="false"></p>
+
+    <section id="ending" class="ending" aria-labelledby="ending-title" hidden>
+      <div class="intro-card">
+        <h2 id="ending-title"></h2>
+        <p id="ending-text"></p>
+        <p id="ending-seed" class="subtitle"></p>
+        <div class="ending-actions">
+          <button id="replay" type="button"></button>
+          <button id="retry" class="primary" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <p id="fatal" class="fatal" role="alert" hidden>
+      No se pudo iniciar el juego. Tu navegador necesita WebGL activado.
+    </p>
+    <noscript><p class="fatal">Este juego necesita JavaScript.</p></noscript>
+    <script type="module" src="/src/main-night.ts"></script>
+  </body>
+</html>
