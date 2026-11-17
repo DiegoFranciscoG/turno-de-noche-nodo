@@ -179,3 +179,38 @@ Flyway y Alembic no aplican porque no hay base de datos. El equivalente es:
 - **Semilla**: generador pseudoaleatorio determinista (mulberry32) inicializado con un código visible (por ejemplo `C1-7Q4K`). La misma semilla produce exactamente el mismo escenario (T-01) y toda semilla debe producir una misión resoluble (T-02, pruebas por propiedades).
 - **Todo ficticio**: personas, empresa y modelos de equipo sin marca (por ejemplo "Servidor S-200", "UPS U-60"). MAC con bit local (R-N02), IP privadas (R-N01), horarios del turno 22:00–06:00.
 - **Sin datos personales reales**: ni cédulas, ni RUC, ni correos, ni teléfonos.
+
+## 7. Noche de terror en 3D (prototipo de la Noche "El corte")
+
+```mermaid
+erDiagram
+  NIGHT ||--|| UPS : "energía del NOC"
+  NIGHT ||--|| THREAT : "una amenaza"
+  NIGHT ||--|{ NIGHT_ROOM : "salas"
+  NIGHT_ROOM ||--o{ THREAT_EDGE : "sale por"
+  THREAT_EDGE }o--|| NIGHT_ROOM : "llega a"
+  NIGHT_ROOM |o--o| CCTV_CAMERA : "vigilada por"
+  NIGHT_ROOM |o--o| NOC_DOOR : "es puerta"
+  NIGHT_STATE }o--|| NIGHT : "partida de"
+```
+
+| Entidad | Campo | Tipo | Restricción | Regla / fuente |
+|---|---|---|---|---|
+| NIGHT | `startHour`, `hours` | `number` | 0–23 y 1–12 | turno 22:00–06:00 |
+| NIGHT | `realSecondsPerGameHour` | `number` | > 0 | ritmo de juego (45 s) |
+| UPS | `usableEnergyKWh` | `number` | > 0 | S-12 (didáctico) |
+| UPS | `baseLoadKw`, `monitorKw`, `doorKw`, `doorLightKw` | `number` | ≥ 0 | R-3D06 |
+| THREAT | `startRoom` | `string` | sala existente | — |
+| THREAT | `aggressionByHour` | `number[]` | un valor 0–1 por hora | dificultad creciente |
+| THREAT | `moveEverySeconds`, `attackDelaySeconds`, `doorWaitSeconds`, `blackoutAttackSeconds` | `number` | > 0 | tiempos de reacción |
+| NIGHT_ROOM | `id`, `label` | `string` | id único `[a-z0-9-]` | — |
+| NIGHT_ROOM | `camera` | `string \| null` | `CAM n` | — |
+| NIGHT_ROOM | `door` | `'left' \| 'right' \| null` | deben existir ambas puertas | — |
+| THREAT_EDGE | `from`, `to`, `weight` | `string`, `string`, `number` | salas existentes; peso ≥ 0 | — |
+| NIGHT_STATE | `energyKWh` | `number` | 0 ≤ x ≤ útil | energía = carga × tiempo |
+| NIGHT_STATE | `doors`, `lights`, `monitorOpen`, `camera` | estado de la interfaz | — | carga del UPS |
+| NIGHT_STATE | `threatRoom`, `threatInRoomSeconds`, `nextMoveAt` | posición y relojes de la amenaza | — | — |
+| NIGHT_STATE | `rngState` | `number` | entero de 32 bits | azar guardado en el estado (determinismo) |
+| NIGHT_STATE | `status` | `'playing' \| 'won' \| 'lost'` | — | — |
+
+Reglas que verifican las pruebas: la amenaza no se mueve mientras la miras en su cámara; con la puerta cerrada no puede atacar por ese lado; sin batería hay apagón y las cerraduras se liberan (S-11); llegar a las 06:00 gana la noche; la misma semilla con las mismas acciones da el mismo resultado.

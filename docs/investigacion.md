@@ -54,6 +54,13 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | F44 | Fluke Networks (fabricante de certificadores) y BICSI | https://www.flukenetworks.com/blog/cabling-chronicles/channel-permanent-link-patch-cords-mptl-e2e-oh-my | 2026-11-17 | Canal de cobre de hasta 100 m con enlace permanente de hasta 90 m más cordones; la longitud se reduce con temperatura alta y cordones delgados. Fuentes secundarias: el texto de TIA-568.2-D no se consultó |
 | F45 | Gobierno del Ecuador — LOPDP | https://www.gob.ec/regulaciones/ley-organica-proteccion-datos-personales-0 | 2026-11-17 | Ley Orgánica de Protección de Datos Personales, Registro Oficial Suplemento 459 del 26-may-2021 (fecha confirmada en varias copias del texto) |
 | F46 | Plan del proyecto (documento del autor, 17-nov-2026) | — | 2026-11-17 | Alcance, capítulos, mecánicas, pruebas T-01 a T-12 y fases |
+| F47 | Registro npm y release r187 de Three.js | https://github.com/mrdoob/three.js/releases/tag/r187 | 2026-11-17 | Three.js 0.187.0 (30-oct-2026), MIT, sin dependencias; incluye posprocesado (EffectComposer, RenderPass, ShaderPass, OutputPass) en `three/addons`; `@types/three` 0.187.0 admite TypeScript 6.0 |
+| F48 | Registro npm — `@babylonjs/core` y `postprocessing` | https://www.npmjs.com/package/@babylonjs/core | 2026-11-17 | Alternativas evaluadas: Babylon.js 9.37.0 (Apache-2.0, paquete mucho más pesado) y pmndrs/postprocessing 6.39.6 (licencia Zlib). Se descartan para mantener un solo motor ligero con licencia MIT |
+| F49 | Poly Haven — licencia | https://polyhaven.com/license | 2026-11-17 | Todos sus modelos, texturas y HDRI son CC0 |
+| F50 | ambientCG — licencia | https://docs.ambientcg.com/license/ | 2026-11-17 | Materiales y modelos con licencia Creative Commons CC0 1.0 Universal |
+| F51 | Kenney — soporte | https://kenney.nl/support | 2026-11-17 | Todos los recursos de juego de sus páginas son de dominio público (CC0) |
+| F52 | W3C — *Understanding SC 2.3.1: Three Flashes or Below Threshold* (WCAG 2.2) | https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html | 2026-11-17 | No más de tres destellos por segundo, o quedar bajo los umbrales de destello general y rojo; aplica a los sustos y luces del juego |
+| F53 | Foro de three.js y guías técnicas sobre CSP con decodificadores WASM | https://discourse.threejs.org/t/how-to-set-content-security-policy-for-usegltfs/51398 | 2026-11-17 | DRACO y KTX2 compilan WebAssembly: con la CSP actual fallarían; harían falta `'wasm-unsafe-eval'` y workers. Fuentes no oficiales: por eso el prototipo no usa esos formatos |
 
 ## 2. Reglas derivadas
 
@@ -118,7 +125,17 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | R-W04 | Registrar el service worker con `injectRegister: 'script'` (archivo externo), nunca `inline` | Fase 9 (PWA) |
 | R-W05 | Voces en Opus con respaldo AAC para Safari antiguos; Phaser elige el primer formato reproducible | Fase 8 |
 
-### 2.9 Privacidad (F45)
+### 2.9 Juego de terror en 3D (F47 a F53)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-3D01 | Motor 3D: Three.js r187 (MIT), con posprocesado de sus propios complementos | Noche 3D |
+| R-3D02 | Geometría y texturas generadas en código; si se agregan modelos, solo glTF/GLB sin DRACO ni KTX2 (evita `'wasm-unsafe-eval'` en la CSP) y solo CC0 (Poly Haven, ambientCG, Kenney) registrados en `CREDITOS.md` | Arte de la fase 8 |
+| R-3D03 | Luces y LED con cambios lentos (máximo 2 por segundo) y sin destellos rojos de pantalla completa; el susto es un solo corte, no un parpadeo | Seguridad visual |
+| R-3D04 | Sustos repentinos desactivables antes de empezar; "reducir movimiento" quita temblor de cámara, parpadeos y estática | Accesibilidad |
+| R-3D05 | Mecánicas del género (cámaras, energía limitada, amenaza que se acerca) con nombre, personajes, arte y sonido 100 % originales; nada tomado de otros juegos | Propiedad intelectual |
+| R-3D06 | La autonomía del UPS se calcula como energía restante ÷ carga (horas) y la energía consumida como carga × tiempo | Noche 1 (aprendizaje) |
+
+### 2.10 Privacidad (F45)
 El juego no trata datos personales: no hay cuentas, formularios, analítica ni cookies. El progreso guardado en el dispositivo no identifica a nadie. Así se cumple la minimización de datos de la LOPDP por diseño.
 
 ## 3. Correcciones al plan original
@@ -142,4 +159,7 @@ El juego no trata datos personales: no hay cuentas, formularios, analítica ni c
 - **S-07** GitHub Pages no permite definir cabeceras HTTP propias: la documentación oficial no ofrece esa opción. Por eso la CSP va en `meta`.
 - **S-08** Frecuencia (60 Hz) y tensiones nominales de la red eléctrica en Ecuador: se verifican con la entidad reguladora en la fase 2.
 - **S-09** Copias inmutables como control frente a ransomware: se verifica con fuente oficial en la fase 6.
+- **S-11** Cerraduras magnéticas que se liberan al faltar la energía (diseño "a prueba de fallas" para la evacuación): se verifica con la norma de seguridad humana correspondiente en la fase 7.
+- **S-12** Valores del UPS del NOC (6 kWh útiles, 0,35 kW de carga base): son didácticos, elegidos para que la noche dure 8 horas de juego; no describen un equipo real.
+- **S-13** Las cámaras de seguridad con infrarrojo hacen brillar las cintas reflectivas: efecto conocido de la retrorreflexión; se presenta como recurso visual, sin afirmación técnica en el expediente.
 - **S-10** Compatibilidad entre Inky 0.15.2 (ink 1.2.1) e inkjs 2.4.0: la tabla oficial llega hasta ink 1.2.0 ↔ inkjs 2.3.0. Mitigación: el guión se compila durante el build con el compilador de inkjs 2.4.0, el mismo motor que lo ejecuta.
