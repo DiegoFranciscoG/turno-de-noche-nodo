@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { finishDialogue, startShift } from './support';
 
 const MAX_INITIAL_BYTES = 15 * 1024 * 1024;
 /** Meta de T-11 en un celular de gama media; se confirma en dispositivos reales (D20). */
@@ -58,16 +57,6 @@ function report(label: string, result: { fps: number; samples: number[]; bytes: 
     `${label} · mediana ${result.fps.toFixed(1)} FPS (${detail}) con CPU ${CPU_SLOWDOWN}x más lenta · ${verdict} · ${result.bytes} bytes`,
   );
 }
-
-test('misión térmica 2D: FPS y peso con CPU de gama media (T-11)', async ({ page }) => {
-  const result = await measure(page, async () => {
-    await startShift(page);
-    await finishDialogue(page);
-  });
-  report('2D', result);
-  expect(result.bytes).toBeLessThan(MAX_INITIAL_BYTES);
-  expect(result.fps).toBeGreaterThanOrEqual(REGRESSION_FLOOR_FPS);
-});
 
 test('noche 3D: FPS y peso con CPU de gama media (T-11)', async ({ page }) => {
   const result = await measure(page, async () => {

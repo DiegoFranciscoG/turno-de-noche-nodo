@@ -34,11 +34,16 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], ...browser },
     },
     // Al final y sin otras pruebas en paralelo: compartir la CPU falsearía los FPS.
-    {
-      name: 'rendimiento',
-      testMatch: performanceSpec,
-      dependencies: ['movil', 'escritorio'],
-      use: phone,
-    },
+    // En CI no hay GPU, así que la medición solo se hace en local.
+    ...(inCi
+      ? []
+      : [
+          {
+            name: 'rendimiento',
+            testMatch: performanceSpec,
+            dependencies: ['movil', 'escritorio'],
+            use: phone,
+          },
+        ]),
   ],
 });

@@ -1,6 +1,3 @@
-import { fillTemplate } from '../app/format';
-import type { UiTextKey, UiTextsData } from '../data/schemas';
-
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Falta el elemento #${id} en index.html`);
@@ -24,13 +21,4 @@ export function create<K extends keyof HTMLElementTagNameMap>(
   for (const [name, value] of Object.entries(options.attrs ?? {}))
     element.setAttribute(name, value);
   return element;
-}
-
-export type Translate = (
-  key: UiTextKey,
-  values?: Readonly<Record<string, string | number>>,
-) => string;
-
-export function createTranslator(texts: UiTextsData): Translate {
-  return (key, values = {}) => fillTemplate(texts.texts[key], values);
 }

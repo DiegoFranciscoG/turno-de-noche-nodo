@@ -13,11 +13,10 @@ export default defineConfig({
     assetsInlineLimit: 0,
     sourcemap: false,
     chunkSizeWarningLimit: 2048,
-    // Dos páginas: la noche 3D (inicio) y el prototipo 2D de la misión térmica.
+    // Página única del juego (se mantiene la lista para agregar páginas, como el informe).
     rolldownOptions: {
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
-        filaC: fileURLToPath(new URL('./fila-c.html', import.meta.url)),
       },
     },
   },
@@ -28,7 +27,7 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      include: ['src/sim/**/*.ts'],
+      include: ['src/sim/**/*.ts', 'src/save/**/*.ts'],
       reporter: ['text', 'html'],
       thresholds: { lines: 70, functions: 70, branches: 70, statements: 70 },
     },

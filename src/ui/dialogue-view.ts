@@ -1,6 +1,6 @@
 import type { CharactersData } from '../data/schemas';
 import type { StoryChoice, StoryLine } from '../story/ink-runner';
-import { byId, create, type Translate } from './dom';
+import { byId, create } from './dom';
 
 export interface DialogueHandlers {
   /** Se llama al mostrar cada línea: ahí se aplican sus etiquetas. */
@@ -11,15 +11,15 @@ export interface DialogueHandlers {
 
 /** Caja de diálogo en DOM: subtítulos siempre visibles y opciones como botones reales. */
 export class DialogueView {
-  readonly #t: Translate;
+  readonly #continueLabel: string;
   readonly #characters: CharactersData['characters'];
   readonly #root = byId('dialogue');
   readonly #speaker = byId('dialogue-speaker');
   readonly #text = byId('dialogue-text');
   readonly #actions = byId('dialogue-actions');
 
-  constructor(t: Translate, characters: CharactersData['characters']) {
-    this.#t = t;
+  constructor(continueLabel: string, characters: CharactersData['characters']) {
+    this.#continueLabel = continueLabel;
     this.#characters = characters;
     this.#root.hidden = true;
   }
@@ -80,7 +80,7 @@ export class DialogueView {
   #continueButton(onClick: () => void): HTMLButtonElement {
     const button = create('button', {
       className: 'continue',
-      text: this.#t('dialogueContinue'),
+      text: this.#continueLabel,
       attrs: { type: 'button' },
     });
     button.addEventListener('click', onClick);

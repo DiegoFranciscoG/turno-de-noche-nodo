@@ -159,53 +159,6 @@ export type RowMissionData = v.InferOutput<typeof RowMissionSchema>;
 const text = v.pipe(v.string(), v.minLength(1), v.maxLength(400));
 const hexColor = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
 
-/** Textos de la interfaz: si falta una clave, las pruebas y la carga fallan. */
-export const UiTextsSchema = v.object({
-  schemaVersion: v.literal(1),
-  texts: v.object({
-    location: text,
-    seedLabel: text,
-    newSeed: text,
-    cameraOn: text,
-    cameraOff: text,
-    objectiveTitle: text,
-    objectiveText: text,
-    statusLocked: text,
-    statusCameraOff: text,
-    statusPending: text,
-    statusDone: text,
-    tilesAvailable: text,
-    racksNav: text,
-    rackTitle: text,
-    rackInventory: text,
-    tileOn: text,
-    tileOff: text,
-    blankAll: text,
-    noHoles: text,
-    readingsTitle: text,
-    levelLabel: text,
-    slotServer: text,
-    slotServerNoCamera: text,
-    slotOutOfRange: text,
-    slotHole: text,
-    slotPanel: text,
-    slotWithTemperature: text,
-    messageNoTiles: text,
-    messageFixedPanel: text,
-    messageOccupied: text,
-    messageLocked: text,
-    hintButton: text,
-    hintTitle: text,
-    dialogueContinue: text,
-    legendTitle: text,
-    legendTarget: text,
-    rotateHint: text,
-    disclaimer: text,
-    clueSaved: text,
-  }),
-  clues: v.record(v.pipe(v.string(), v.regex(/^[a-z0-9_]+$/)), text),
-});
-
 export const CharactersSchema = v.object({
   schemaVersion: v.literal(1),
   characters: v.record(
@@ -222,21 +175,8 @@ export const ThermalPaletteSchema = v.object({
   outOfRangeOutline: hexColor,
 });
 
-export const SfxSchema = v.object({
-  schemaVersion: v.literal(1),
-  description: text,
-  masterVolume: v.pipe(finite, v.minValue(0), v.maxValue(1)),
-  sounds: v.record(
-    v.pipe(v.string(), v.regex(/^[a-z]+$/)),
-    v.pipe(v.array(finite), v.minLength(1), v.maxLength(21)),
-  ),
-});
-
-export type UiTextsData = v.InferOutput<typeof UiTextsSchema>;
-export type UiTextKey = keyof UiTextsData['texts'];
 export type CharactersData = v.InferOutput<typeof CharactersSchema>;
 export type ThermalPaletteData = v.InferOutput<typeof ThermalPaletteSchema>;
-export type SfxData = v.InferOutput<typeof SfxSchema>;
 
 const DoorSideSchema = v.picklist(['left', 'right']);
 
@@ -325,7 +265,6 @@ export const NightTextsSchema = v.object({
     controlsText: text,
     learnTitle: text,
     learnText: text,
-    rowCLink: text,
     clockLabel: text,
     battery: text,
     load: text,

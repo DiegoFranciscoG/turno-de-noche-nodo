@@ -12,7 +12,6 @@
     "controlsText": "Sobrevive hasta las 06:00. Arrastra o usa ← → para mirar. Q y E cierran las puertas; A y D encienden sus luces; Espacio abre el monitor; 1 a 5 cambian de cámara. Lo que está en una cámara que miras no se mueve.",
     "learnTitle": "Lo que aprendes esta noche",
     "learnText": "Autonomía del UPS = energía restante ÷ carga. Cada puerta, luz o monitor encendido sube la carga y acorta las horas que aguanta la batería.",
-    "rowCLink": "Ver la misión térmica (prototipo 2D)",
     "clockLabel": "Hora",
     "battery": "UPS {percent} %",
     "load": "Carga {kw} kW",

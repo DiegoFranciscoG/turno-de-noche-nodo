@@ -77,7 +77,6 @@ export class NightHud {
     byId('label-scares').textContent = t('settingScares');
     byId('label-motion').textContent = t('settingMotion');
     byId('label-sound').textContent = t('settingSound');
-    byId('row-c-link').textContent = t('rowCLink');
     byId('disclaimer').textContent = t('disclaimer');
     byId('cctv').setAttribute('aria-label', t('camerasNav'));
     byId('rec').textContent = t('recording');
