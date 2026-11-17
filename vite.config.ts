@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { cspPlugin } from './vite-plugins/csp.ts';
 import { inkPlugin } from './vite-plugins/ink.ts';
@@ -12,6 +13,12 @@ export default defineConfig({
     assetsInlineLimit: 0,
     sourcemap: false,
     chunkSizeWarningLimit: 2048,
+    // Prototipo 2D de la misión térmica.
+    rolldownOptions: {
+      input: {
+        filaC: fileURLToPath(new URL('./fila-c.html', import.meta.url)),
+      },
+    },
   },
   server: { port: 5173 },
   preview: { port: 4173 },

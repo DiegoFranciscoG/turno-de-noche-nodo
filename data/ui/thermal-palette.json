@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "description": "Escala perceptualmente uniforme y apta para daltonismo (muestras de la paleta viridis, CC0). Lo fuera de rango se marca además con borde y símbolo, no solo con color.",
+  "scaleC": { "min": 16, "max": 34 },
+  "stops": ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"],
+  "outOfRangeOutline": "#ff4d6d"
+}

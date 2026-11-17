@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "characters": {
+    "ROSA": { "name": "Ing. Rosa Guamán", "role": "Jefa del turno de noche" },
+    "ANDRES": { "name": "Andrés Ortiz", "role": "Ingeniero de redes" },
+    "WILSON": { "name": "Don Wilson Pauta", "role": "Electricista" },
+    "CARMEN": { "name": "Doña Carmen Sigüenza", "role": "Guardia de acceso" },
+    "MAURICIO": { "name": "Mauricio Vélez", "role": "Contratista de climatización" }
+  }
+}
