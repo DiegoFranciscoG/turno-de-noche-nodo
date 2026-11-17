@@ -1,0 +1,17 @@
+{
+  "description": "Política de seguridad de contenido del build de producción. Solo recursos del propio origen; sin scripts ni estilos en línea; sin eval. Ver docs/investigacion.md (R-W02, R-W03).",
+  "directives": {
+    "default-src": ["'self'"],
+    "script-src": ["'self'"],
+    "style-src": ["'self'"],
+    "img-src": ["'self'", "data:", "blob:"],
+    "font-src": ["'self'"],
+    "connect-src": ["'self'"],
+    "media-src": ["'self'", "blob:"],
+    "worker-src": ["'self'"],
+    "manifest-src": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'none'"]
+  }
+}
