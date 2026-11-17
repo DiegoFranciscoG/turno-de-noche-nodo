@@ -1,0 +1,181 @@
+# Modelo de datos
+
+El juego no tiene servidor ni base de datos. Los datos viven en tres lugares:
+
+| Capa | Dónde | Quién la escribe | Validación |
+|---|---|---|---|
+| **Contenido** (catálogos de normas, misiones, guión, sonidos) | `data/*.json`, `story/*.ink`, versionados en git | Autor y guionistas | Esquemas Valibot en pruebas y al cargar; el guión se compila en el build |
+| **Estado de simulación** | Memoria del navegador | El núcleo `src/sim` a partir de misión + semilla | Tipos de TypeScript; determinista (misma semilla, mismo estado) |
+| **Progreso y ajustes** | `localStorage` del dispositivo | El jugador al avanzar | Esquema Valibot + versión + suma de verificación |
+
+Ninguna capa guarda datos personales (LOPDP, F45). Las referencias F-xx, R-xx y S-xx apuntan a [investigacion.md](investigacion.md).
+
+## 1. Contenido, progreso y evidencias
+
+```mermaid
+erDiagram
+  CHAPTER ||--|| MISSION : "se juega con"
+  MISSION }o--|| SITE : "ocurre en"
+  MISSION ||--|{ OBJECTIVE : "se aprueba con"
+  MISSION ||--o{ HINT : "ofrece"
+  OBJECTIVE }o--o| ASHRAE_CLASS : "usa rango de"
+  CHAPTER ||--o{ EVIDENCE : "revela"
+  EVIDENCE ||--o{ CUSTODY_ENTRY : "cadena de custodia"
+  DEDUCTION }o--|{ EVIDENCE : "conecta"
+  SAVE_GAME ||--|{ CHAPTER_PROGRESS : "registra"
+  CHAPTER_PROGRESS }o--|| CHAPTER : "de"
+  SAVE_GAME ||--o{ EVIDENCE : "desbloquea"
+  SETTINGS
+```
+
+## 2. Infraestructura física (sala, enfriamiento, energía y cableado)
+
+```mermaid
+erDiagram
+  SITE ||--|{ ROW : "tiene"
+  ROW ||--|{ RACK : "contiene"
+  ROW ||--|{ FLOOR_TILE : "pasillo frío"
+  RACK ||--o{ DEVICE : "aloja"
+  RACK ||--o{ BLANKING_PANEL : "cierra huecos"
+  DEVICE }o--|| ASHRAE_CLASS : "clase térmica"
+  RACK ||--|{ POWER_FEED : "alimentación A y B"
+  POWER_FEED }o--|| PDU : "sale de"
+  PDU }o--|| UPS : "respaldada por"
+  UPS }o--|| ATS : "aguas abajo de"
+  ATS }o--|| UTILITY_FEED : "red pública"
+  ATS }o--|| GENERATOR : "respaldo"
+  RACK ||--o{ PATCH_PANEL : "aloja"
+  PATCH_PANEL ||--|{ PORT : "tiene"
+  CABLE }o--|| PORT : "extremo A"
+  CABLE }o--|| PORT : "extremo B"
+  CABLE ||--o{ LINK_TEST : "certificado por"
+```
+
+## 3. Red, gestión de servicios, respaldo e incendio
+
+```mermaid
+erDiagram
+  SWITCH ||--|{ SWITCH_PORT : "tiene"
+  SWITCH_PORT }o--o| DEVICE : "conecta"
+  SWITCH_PORT }o--|| VLAN : "acceso a"
+  VLAN ||--|| SUBNET : "usa"
+  MAC_ENTRY }o--|| SWITCH_PORT : "aprendida en"
+  MAC_ENTRY }o--|| VLAN : "en"
+  TICKET }o--o{ CONFIG_ITEM : "afecta"
+  CHANGE }o--o{ CONFIG_ITEM : "modifica"
+  TICKET }o--o| CHANGE : "relacionado con"
+  LOG_ENTRY }o--|| LOG_SOURCE : "emitida por"
+  ACCESS_EVENT }o--|| BADGE : "con tarjeta"
+  BACKUP_JOB ||--o{ BACKUP_COPY : "genera"
+  BACKUP_COPY }o--|| STORAGE_MEDIA : "guardada en"
+  FIRE_ZONE ||--|{ DETECTOR : "vigilada por"
+  FIRE_ZONE ||--|| SUPPRESSION_SYSTEM : "protegida por"
+  FIRE_ZONE ||--|{ PROTOCOL_STEP : "protocolo"
+```
+
+`CONFIG_ITEM` es la vista de "registro de configuración" de cualquier elemento (rack, equipo, puerto, VLAN). El misterio vive en la diferencia entre lo registrado y lo real: el equipo escondido del C7 existe en la simulación pero no en el registro.
+
+## 4. Entidades y campos
+
+Tipos en notación de TypeScript. Las restricciones se implementan con Valibot y se prueban.
+
+### 4.1 Catálogos de normas (`data/standards/`)
+
+| Entidad | Campo | Tipo | Restricción | Regla / fuente |
+|---|---|---|---|---|
+| ASHRAE_CLASS | `id` | `'A1' \| 'A2' \| 'A3' \| 'A4' \| 'H1'` | único | R-T03, R-T04 (F27) |
+| ASHRAE_CLASS | `recommendedC` | `{ min: number; max: number }` | min < max | R-T01, R-T04 |
+| ASHRAE_CLASS | `allowableC` | `{ min: number; max: number }` | contiene al recomendado | R-T03, R-T04 |
+| ASHRAE_CLASS | `derating` | `{ fromAltitudeM: 900; metersPerDegreeC: number }` | metersPerDegreeC > 0 | R-T05 |
+| ASHRAE_GENERAL | `deratedPrecedenceAboveM` | `number` | 2400 | R-T05 |
+| ASHRAE_GENERAL | `maxAltitudeM` | `number` | 3050 | R-T05 |
+| ASHRAE_GENERAL | `maxChangeC` | `{ perHour: 20; per15Min: 5 }` | > 0 | R-T06 |
+| ASHRAE_GENERAL | `humidity` | `{ dewPointMinC: -9; dewPointMaxC: 15; rhMaxLowPollutionPct: 70; rhMaxHighPollutionPct: 50 }` | rangos válidos | R-T02 |
+| TIA_RATING | `level` | `1 \| 2 \| 3 \| 4` | único | R-I03 (F29) |
+| TIA_RATING | `name` | `string` | Básico, Redundante, Mantenible concurrentemente, Tolerante a fallas | R-I03 |
+| TIA_SPACE | `id` | `'ER' \| 'MDA' \| 'IDA' \| 'HDA' \| 'ZDA' \| 'EDA'` | único | R-I02, S-02 |
+| TIA_SPACE | `minCabinetWidthMm` | `number \| null` | 800 en MDA, IDA y HDA | R-I02 |
+
+### 4.2 Misiones (`data/missions/`)
+
+| Entidad | Campo | Tipo | Restricción | Regla / fuente |
+|---|---|---|---|---|
+| MISSION | `schemaVersion` | `number` | entero ≥ 1 | versionado del contenido |
+| MISSION | `id` | `string` | `^ch\d{2}-[a-z0-9-]+$` | — |
+| MISSION | `chapter` | `number` | 0 a 8 | F46 |
+| MISSION | `site.altitudeM` | `number` | 0 a 3050 | R-T05, S-01 |
+| MISSION | `generation` | objeto | rangos min ≤ max para cargas, huecos y temperaturas | semilla (T-01, T-02) |
+| MISSION | `objectives[]` | `OBJECTIVE` | al menos uno obligatorio | anti-trampa: se evalúa el estado simulado |
+| OBJECTIVE | `kind` | `'allInletsInRange' \| ...` | catálogo cerrado de validadores | R-T01, R-T07 |
+| OBJECTIVE | `params` | objeto | según `kind` (por ejemplo `thermalClass: 'A1'`) | — |
+| OBJECTIVE | `mandatory` | `boolean` | — | F46 (obligatorios y opcionales) |
+| HINT | `level` | `1 \| 2 \| 3` | concepto, dónde mirar, paso concreto | F46 |
+| HINT | `text` | `string` | 1 a 280 caracteres | — |
+
+### 4.3 Sala y equipos (estado de simulación)
+
+| Entidad | Campo | Tipo | Restricción | Regla / fuente |
+|---|---|---|---|---|
+| SITE | `name` | `string` | "Nodo Tomebamba" (ficticio) | F46 |
+| SITE | `altitudeM` | `number` | 2550 | S-01 |
+| SITE | `rating` | `TIA_RATING.level` | 1 a 4 | R-I03 |
+| RACK | `id` | `string` | `^[A-D]\d{1,2}$` (por ejemplo `C7`) | F46 |
+| RACK | `heightU` | `number` | 42 | — |
+| RACK | `widthMm` | `number` | ≥ 800 si está en MDA, IDA o HDA | R-I02 |
+| DEVICE | `id` | `string` | único | — |
+| DEVICE | `kind` | `'server' \| 'switch' \| 'storage' \| 'unknown'` | — | — |
+| DEVICE | `positionU` / `heightU` | `number` | dentro del rack, sin solaparse | — |
+| DEVICE | `powerW` | `number` | > 0 | capítulo 2 |
+| DEVICE | `thermalClass` | `ASHRAE_CLASS.id` | — | R-T03 |
+| DEVICE | `mac` | `string` | bit local activo | R-N02 (F39) |
+| DEVICE | `registered` | `boolean` | `false` solo para el equipo escondido | misterio |
+| FLOOR_TILE | `kind` | `'solid' \| 'perforated'` | perforadas limitadas por misión | capítulo 1 |
+| BLANKING_PANEL | `positionU` | `number` | solo en un hueco vacío | capítulo 1 |
+
+### 4.4 Progreso y ajustes (`localStorage`)
+
+| Entidad | Campo | Tipo | Restricción | Regla / fuente |
+|---|---|---|---|---|
+| SAVE_GAME | `saveVersion` | `number` | entero ≥ 1 | migraciones |
+| SAVE_GAME | `chapters` | `Record<chapterId, CHAPTER_PROGRESS>` | ids 0 a 8 | — |
+| SAVE_GAME | `evidenceUnlocked` | `string[]` | ids de `EVIDENCE` existentes | — |
+| SAVE_GAME | `checksum` | `string` | hash del contenido canónico | T-08 |
+| CHAPTER_PROGRESS | `status` | `'locked' \| 'available' \| 'completed'` | avance encadenado | F46 |
+| CHAPTER_PROGRESS | `seed` | `string` | código de semilla visible | T-01 |
+| CHAPTER_PROGRESS | `hintsUsed` | `number` | ≥ 0 | reduce calificación |
+| CHAPTER_PROGRESS | `optionalDone` | `string[]` | ids de objetivos opcionales | — |
+| SETTINGS | `musicVolume`, `sfxVolume` | `number` | 0 a 1 | — |
+| SETTINGS | `voices` | `boolean` | — | — |
+| SETTINGS | `textScale` | `1 \| 1.25 \| 1.5` | — | accesibilidad |
+| SETTINGS | `reduceMotion` | `boolean` | por defecto según `prefers-reduced-motion` | accesibilidad |
+
+### 4.5 Red, servicios, respaldo y evidencias
+
+| Entidad | Campo | Tipo | Restricción | Regla / fuente |
+|---|---|---|---|---|
+| SUBNET | `cidr` | `string` | dentro de RFC 1918 | R-N01 (F37) |
+| VLAN | `id` | `number` | 1 a 4094 | capítulo 4 |
+| MAC_ENTRY | `mac`, `port`, `vlan` | `string`, `string`, `number` | MAC con bit local | R-N02 |
+| TICKET | `impact`, `urgency` | `1 \| 2 \| 3` | — | S-04 |
+| TICKET | `priority` | `1..5` | calculada, nunca guardada a mano | S-04 |
+| CHANGE | `approved` | `boolean` | — | R-G01 |
+| LOG_ENTRY | `timestamp` | `string` (ISO 8601) | turno 22:00–06:00, hora de Ecuador | capítulo 5 |
+| LOG_ENTRY | `clockOffsetS` | `number` | desfase del reloj de la fuente | capítulo 5 (relojes sincronizados) |
+| BACKUP_COPY | `media`, `offsite`, `immutable` | `string`, `boolean`, `boolean` | — | R-B01, S-09 |
+| BACKUP_JOB | `rpoMin`, `rtoMin` | `number` | > 0 | R-B02 |
+| EVIDENCE | `id`, `chapter`, `summary` | `string`, `number`, `string` | — | capítulo 8 |
+| CUSTODY_ENTRY | `who`, `when`, `action` | `string`, `string`, `string` | orden cronológico | R-B03 |
+
+## 5. Versionado ("migraciones" sin base de datos)
+
+Flyway y Alembic no aplican porque no hay base de datos. El equivalente es:
+
+- **Contenido**: cada archivo de `data/` lleva `schemaVersion`. Un cambio incompatible sube la versión y las pruebas fallan hasta adaptar el esquema Valibot y los datos.
+- **Guardado**: `localStorage` usa la clave `tdn.save` con `saveVersion`. Al cargar se aplican en orden funciones puras `migrate_v1_to_v2`, `migrate_v2_to_v3`… (`src/save/migrations.ts`), cada una con su prueba. Si el guardado no valida o su suma no cuadra, se reinicia solo el capítulo afectado (T-08).
+- **Suma de verificación**: hash no criptográfico (cyrb53) del contenido canónico. Funciona también en HTTP de la red local, donde `crypto.subtle` no existe. Disuade ediciones casuales; no es seguridad fuerte y así se documenta.
+
+## 6. Datos de ejemplo y semillas
+
+- **Semilla**: generador pseudoaleatorio determinista (mulberry32) inicializado con un código visible (por ejemplo `C1-7Q4K`). La misma semilla produce exactamente el mismo escenario (T-01) y toda semilla debe producir una misión resoluble (T-02, pruebas por propiedades).
+- **Todo ficticio**: personas, empresa y modelos de equipo sin marca (por ejemplo "Servidor S-200", "UPS U-60"). MAC con bit local (R-N02), IP privadas (R-N01), horarios del turno 22:00–06:00.
+- **Sin datos personales reales**: ni cédulas, ni RUC, ni correos, ni teléfonos.

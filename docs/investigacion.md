@@ -1,0 +1,145 @@
+# Investigación y fuentes
+
+Consulta realizada el 17 de noviembre de 2026. Las normas técnicas se citan con palabras propias: no se copia su texto (ASHRAE, TIA, ISO, NFPA e ITIL tienen derechos de autor). Las versiones de herramientas y las ediciones de normas cambian; antes de depender de un dato, se confirma en su fuente.
+
+Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-xx** = supuesto no verificado (pendiente de fuente o de revisión docente).
+
+## 1. Fuentes
+
+| # | Fuente (oficial / confiable) | URL | Consultada | Qué se tomó de aquí |
+|---|---|---|---|---|
+| F01 | Registro npm — `phaser` | https://www.npmjs.com/package/phaser | 2026-11-17 | Última estable 4.2.1 (9-jul-2026), licencia MIT, una sola dependencia (`eventemitter3`) |
+| F02 | Release oficial Phaser v4.2.1 | https://github.com/phaserjs/phaser/releases/tag/v4.2.1 | 2026-11-17 | Fecha y alcance de la versión (correcciones de stencil y framebuffers) |
+| F03 | Repositorio y README de inkjs | https://github.com/y-lohse/inkjs | 2026-11-17 | inkjs 2.4.0 (17-feb-2026), MIT, sin dependencias; incluye compilador (`inkjs/full`, `Compiler`); tabla de compatibilidad oficial hasta ink 1.2.0 ↔ inkjs 2.3.0 |
+| F04 | Releases de ink (inkle) | https://github.com/inkle/ink/releases | 2026-11-17 | ink 1.2.1 (5-may-2026), MIT |
+| F05 | Releases y README de Inky | https://github.com/inkle/inky/releases | 2026-11-17 | Inky 0.15.2 (5-may-2026), MIT; editor gratuito para escribir el guión |
+| F06 | Registro npm — `vite` | https://www.npmjs.com/package/vite | 2026-11-17 | Vite 8.3.8 (11-nov-2026), MIT; requiere Node ^20.19 o ≥22.12 |
+| F07 | Registro npm — `typescript` y `typescript-eslint` | https://www.npmjs.com/package/typescript-eslint | 2026-11-17 | Existe TypeScript 7.0.2 (8-jul-2026), pero typescript-eslint 8.73.0 exige TypeScript ≥4.8.4 y <6.1.0; la estable compatible es 6.0.3 |
+| F08 | Registro npm — `tone` | https://www.npmjs.com/package/tone | 2026-11-17 | Estable (etiqueta `latest`): 15.1.22, MIT. Las 15.5.x están bajo la etiqueta `next` (compilaciones de desarrollo) |
+| F09 | Registro npm — `zzfx` | https://www.npmjs.com/package/zzfx | 2026-11-17 | ZzFX 1.4.0 (1-oct-2026), MIT, sin dependencias |
+| F10 | Release de vite-plugin-pwa v2.0.0 | https://github.com/vite-pwa/vite-plugin-pwa/releases/tag/v2.0.0 | 2026-11-17 | 2.0.0 (3-oct-2026), MIT; admite Vite 8 como dependencia par; Node ≥20.19 |
+| F11 | Documentación de vite-plugin-pwa: registro del service worker | https://vite-pwa-org.netlify.app/guide/register-service-worker | 2026-11-17 | Modos `inline`, `script`, `script-defer` y manual; el modo `inline` inserta un script en línea |
+| F12 | Registro npm — `valibot` | https://www.npmjs.com/package/valibot | 2026-11-17 | Valibot 1.5.0 (9-sep-2026), MIT, sin dependencias |
+| F13 | Registro npm — herramientas de prueba y calidad | https://www.npmjs.com/package/vitest | 2026-11-17 | Vitest 5.1.0 (Node ^22.12, ^24 o ≥26), @vitest/coverage-v8 5.1.0, fast-check 4.10.2, @playwright/test 1.65.1 (Apache-2.0), axe-core 4.14.1 y @axe-core/playwright 4.14.0 (MPL-2.0), ESLint 10.15.0, typescript-eslint 8.73.0, Prettier 3.10.1 |
+| F14 | Calendario oficial de Node.js | https://github.com/nodejs/Release/blob/main/schedule.json | 2026-11-17 | Node 25 sin soporte desde el 1-jun-2026; Node 26 "Lithium" es LTS activo desde el 28-oct-2026; versión 26.13.1 (10-nov-2026, parche de seguridad) según https://nodejs.org/dist/index.json |
+| F15 | Ficha del modelo Kokoro-82M | https://huggingface.co/hexgrad/Kokoro-82M | 2026-11-17 | Pesos con licencia Apache-2.0; v1.0 del 27-ene-2025; entrenado con audio permisivo; los datos CC BY usados son solo japoneses y franceses |
+| F16 | Lista de voces de Kokoro (VOICES.md) | https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md | 2026-11-17 | Español: `lang_code='e'` con espeak-ng `es`; voces `ef_dora` (F), `em_alex` (M) y `em_santa` (M); sin calificación de calidad publicada; el soporte de idiomas distintos al inglés puede ser limitado |
+| F17 | PyPI — `kokoro` 0.9.4 | https://pypi.org/project/kokoro/ | 2026-11-17 | 5-abr-2025, Apache-2.0; exige Python ≥3.10 y <3.13; depende de PyTorch y misaki |
+| F18 | Repositorio y PyPI — `kokoro-onnx` | https://github.com/thewh1teagle/kokoro-onnx | 2026-11-17 | 0.6.1 (19-ago-2026), MIT; Python ≥3.10 y <3.14; usa ONNX Runtime (sin PyTorch) |
+| F19 | espeak-ng | https://github.com/espeak-ng/espeak-ng | 2026-11-17 | GPL-3.0; versión 1.52.0 (12-dic-2024); fonemizador que Kokoro necesita para español |
+| F20 | Google Fonts — Atkinson Hyperlegible Next (METADATA.pb y OFL.txt) | https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext | 2026-11-17 | SIL Open Font License 1.1; autores: Braille Institute y otros; agregada el 7-ene-2025. Paquete `@fontsource/atkinson-hyperlegible-next` 5.3.0 (OFL-1.1) |
+| F21 | JetBrains Mono | https://github.com/JetBrains/JetBrainsMono | 2026-11-17 | SIL OFL 1.1, versión 2.304. Paquete `@fontsource/jetbrains-mono` 5.3.0 (OFL-1.1) |
+| F22 | Kenney — UI Pack Sci-Fi | https://kenney.nl/assets/ui-pack-sci-fi | 2026-11-17 | Licencia Creative Commons CC0 |
+| F23 | GitHub Docs — límites de GitHub Pages | https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits | 2026-11-17 | Sitio publicado ≤1 GB; repositorio recomendado ≤1 GB; despliegue ≤10 min; ancho de banda blando de 100 GB/mes; no apto para comercio ni para transacciones sensibles |
+| F24 | W3C — Content Security Policy Level 3 (Working Draft, 27-oct-2026), §3.3 | https://www.w3.org/TR/CSP3/#meta-element | 2026-11-17 | La CSP puede entregarse con `<meta http-equiv>`; ahí no funcionan `frame-ancestors`, `report-uri`, `sandbox` ni el modo Report-Only; la etiqueta debe ir lo antes posible en el documento |
+| F25 | Documentación de Vite | https://vite.dev/config/build-options#build-assetsinlinelimit | 2026-11-17 | `build.assetsInlineLimit` vale 4096 B por defecto (incrusta recursos pequeños en base64) y 0 lo desactiva; para un sitio de proyecto en GitHub Pages, `base` debe ser `/<REPO>/` (https://vite.dev/guide/static-deploy#github-pages) |
+| F26 | caniuse — formato Opus | https://caniuse.com/opus | 2026-11-17 | Safari iOS 26 y 27: soportado; Safari macOS: parcial (requiere macOS 15.4+); Chrome, Chrome Android, Firefox y Samsung Internet: soportado |
+| F27 | ASHRAE TC 9.9 — Reference Card *2021 Equipment Thermal Guidelines for Data Processing Environments* (5.ª ed. revisada y ampliada, © 2021, 2024) | https://www.ashrae.org/file%20library/technical%20resources/bookstore/supplemental%20files/therm-gdlns-5th-r-e-refcard.pdf | 2026-11-17 | Rangos recomendados y permitidos por clase, clase H1, reducción por altitud y variación máxima de temperatura (reglas R-T01 a R-T07) |
+| F28 | TIA — comunicado oficial de ANSI/TIA-942-C (9-may-2024) | https://tiaonline.org/press-release/tia-unveils-revision-c-of-the-global-data-center-infrastructure-standard/ | 2026-11-17 | Tercera revisión de la norma; reemplaza a TIA-942-B (2017); incorpora centros de datos edge, nuevos medios de cable, ancho mínimo de gabinetes y carga de piso |
+| F29 | TIA — documento técnico *TIA-942-C Data Center Infrastructure Standard* (2024) | https://tiaonline.org/wp-content/uploads/2024/05/TIA-942-C-DC-infrastructure-stadard_TIA-white-paper.pdf | 2026-11-17 | Gabinetes ≥800 mm en MDA, HDA e IDA; ≥2 fibras recomendadas en horizontal y backbone; ≥2 cables cat. 6A o superior para puntos de acceso inalámbricos de alto rendimiento; SPE reconocido; niveles 1 a 4; alineación con ASHRAE 5.ª ed. (clase H1) |
+| F30 | Accuris (distribuidor oficial de normas TIA) | https://store.accuristech.com/tia/products/preview/2902413 | 2026-11-17 | ANSI/TIA-942-C-2024 aprobada el 7-may-2024 (dato del resultado de búsqueda; la página no se leyó completa) |
+| F31 | PeopleCert — *ITIL Version 5 explained* | https://www.peoplecert.org/news-and-announcements/itil-version-5-explained | 2026-11-17 | Lanzamiento gradual por módulos; ITIL 4 sigue disponible y las certificaciones existentes conservan su valor |
+| F32 | PeopleCert — preguntas frecuentes de ITIL | https://www.peoplecert.org/help-and-support/faq-itil | 2026-11-17 | Las 34 prácticas de gestión "se mantienen en gran medida"; los módulos de Practice Manager incluyen Incident Management, Change Enablement, Service Configuration Management, Problem Management y Service Desk; los módulos de ITIL 4 se retiran el 31-dic-2027 |
+| F33 | PeopleCert — declaraciones de reconocimiento | https://www.peoplecert.org/acknowledgements | 2026-11-17 | ITIL® es marca registrada de AXELOS Limited y se usa con su permiso (AXELOS pertenece al grupo PeopleCert) |
+| F34 | 3M — comunicado del 20-dic-2022 | https://news.3m.com/2022-12-20-3M-to-Exit-PFAS-Manufacturing-by-the-End-of-2025 | 2026-11-17 | 3M deja de fabricar todos los fluoropolímeros, fluidos fluorados y aditivos PFAS a fines de 2025 |
+| F35 | Fike — *3M Novec 1230 Discontinued: What Now?* | https://www.fike.com/knowledge-center/3m-novec-1230-discontinued-what-now/ | 2026-11-17 | FK-5-1-12 sigue fabricándose con la misma estructura química; alternativas: gases inertes IG-55, IG-541, IG-100 e IG-01 y agua nebulizada; los HFC (FM-200, FE-25) se reducen por la ley AIM de EE. UU. hasta 2036. Fuente de fabricante: se usa solo junto con F34 |
+| F36 | NFPA 75, edición 2024 (página oficial) | https://www.nfpa.org/product/nfpa-75-standard/p0075code/nfpa-75-standard-for-the-fire-protection-of-information-technology-equipment-2024/7524 | 2026-11-17 | Edición vigente 2024 (dato del resultado de búsqueda; el texto normativo no se consultó) |
+| F37 | RFC 1918 | https://www.rfc-editor.org/rfc/rfc1918 | 2026-11-17 | Rangos privados 10.0.0.0/8, 172.16.0.0/12 y 192.168.0.0/16 |
+| F38 | RFC 5737 | https://www.rfc-editor.org/rfc/rfc5737 | 2026-11-17 | Rangos de documentación TEST-NET-1/2/3: 192.0.2.0/24, 198.51.100.0/24 y 203.0.113.0/24 |
+| F39 | RFC 7042, §2.1 | https://www.rfc-editor.org/rfc/rfc7042 | 2026-11-17 | Bit "Local" (0x02) del primer octeto de una MAC: identificador administrado localmente, sin OUI de fabricante |
+| F40 | NIST CSRC — glosario | https://csrc.nist.gov/glossary/term/recovery_point_objective | 2026-11-17 | Definiciones de RPO, RTO (https://csrc.nist.gov/glossary/term/recovery_time_objective) y cadena de custodia (https://csrc.nist.gov/glossary/term/chain_of_custody) |
+| F41 | CISA — *Back Up Business Data* | https://www.cisa.gov/audiences/small-and-medium-businesses/secure-your-business/back-up-business-data | 2026-11-17 | Regla 3-2-1: tres copias, dos tipos de medio, una fuera del sitio |
+| F42 | ISO/IEC 30134-2:2026 | https://www.iso.org/standard/30134-2 | 2026-11-17 | La edición vigente (2026) define la eficacia del uso de energía (PUE) como indicador clave (título y alcance; texto normativo de pago) |
+| F43 | U.S. DOE — *Best Practices Guide for Energy-Efficient Data Center Design* (jul-2024) | https://www.energy.gov/sites/default/files/2024-07/best-practice-guide-data-center-design_0.pdf | 2026-11-17 | PUE = energía total de la instalación / energía de los equipos de TI; 1,0 es el ideal (dato del resultado de búsqueda; el PDF no se leyó completo) |
+| F44 | Fluke Networks (fabricante de certificadores) y BICSI | https://www.flukenetworks.com/blog/cabling-chronicles/channel-permanent-link-patch-cords-mptl-e2e-oh-my | 2026-11-17 | Canal de cobre de hasta 100 m con enlace permanente de hasta 90 m más cordones; la longitud se reduce con temperatura alta y cordones delgados. Fuentes secundarias: el texto de TIA-568.2-D no se consultó |
+| F45 | Gobierno del Ecuador — LOPDP | https://www.gob.ec/regulaciones/ley-organica-proteccion-datos-personales-0 | 2026-11-17 | Ley Orgánica de Protección de Datos Personales, Registro Oficial Suplemento 459 del 26-may-2021 (fecha confirmada en varias copias del texto) |
+| F46 | Plan del proyecto (documento del autor, 17-nov-2026) | — | 2026-11-17 | Alcance, capítulos, mecánicas, pruebas T-01 a T-12 y fases |
+
+## 2. Reglas derivadas
+
+### 2.1 Ambiente térmico (F27)
+| Regla | Contenido | Uso en el juego |
+|---|---|---|
+| R-T01 | Rango recomendado de temperatura de entrada de aire para las clases A1 a A4: 18 a 27 °C | Objetivo de la misión térmica |
+| R-T02 | Humedad recomendada: punto de rocío entre −9 y 15 °C, con humedad relativa máxima de 70 % si la corrosión medida con cupones es baja (plata < 200 Å/mes y cobre < 300 Å/mes); si es mayor, 50 % o menos | Expediente y capítulo 1 (opcional) |
+| R-T03 | Rangos permitidos de bulbo seco: A1 15–32 °C, A2 10–35 °C, A3 5–40 °C, A4 5–45 °C | Catálogo de clases |
+| R-T04 | Clase H1 (alta densidad): recomendado 18–22 °C, permitido 15–25 °C | Equipos densos en capítulos avanzados |
+| R-T05 | Reducción del máximo permitido por altitud sobre 900 m: A1 y A2 1 °C cada 300 m; A3 1 °C cada 175 m; A4 1 °C cada 125 m; H1 1 °C cada 500 m. Sobre 2400 m, el máximo reducido prevalece sobre el recomendado. Altitud máxima de operación: 3050 m | Cálculo del rango efectivo |
+| R-T06 | Cambio de temperatura de entrada: no más de 20 °C en una hora ni 5 °C en 15 minutos (5 °C por hora para cintas) | Penalización al "bajar el aire de golpe" |
+| R-T07 | Cálculo propio con R-T05 para el Nodo Tomebamba (2550 m, ver S-01): A1 → 32 − (2550 − 900) / 300 = 26,5 °C, rango efectivo 18–26,5 °C; A2 → 29,5 °C, sigue mandando 27 °C; H1 → 21,7 °C, rango efectivo 18–21,7 °C | Gancho didáctico local: en Cuenca la altura cambia el límite |
+
+### 2.2 Infraestructura (F28, F29, F30, F44)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-I01 | ANSI/TIA-942-C aprobada en mayo de 2024; reemplaza a 942-B (2017) | Expediente |
+| R-I02 | Gabinetes de al menos 800 mm de ancho en las áreas que alojan switches: MDA, IDA y HDA | Capítulos 0 y 3 |
+| R-I03 | Niveles de calificación: 1 Básico, 2 Redundante, 3 Mantenible concurrentemente, 4 Tolerante a fallas | Capítulos 0 y 2 |
+| R-I04 | Mínimo dos cables categoría 6A o superior para puntos de acceso inalámbricos de alto rendimiento cuando se usa par trenzado | Capítulo 3 |
+| R-I05 | Se recomiendan al menos dos fibras ópticas en cableado horizontal y backbone; SPE reconocido para horizontal | Capítulo 3 |
+| R-I06 | Canal de cobre de hasta 100 m (enlace permanente de hasta 90 m) | Certificación de enlaces, capítulo 3 |
+
+### 2.3 Energía (F42, F43)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-E01 | PUE = energía total de la instalación / energía de TI; valor ideal 1,0 | Capítulo 2: penaliza "enfriar de más" |
+
+### 2.4 Gestión de servicios (F31, F32, F33)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-G01 | ITIL (Version 5) se lanza por módulos desde 2026; mantiene las 34 prácticas, entre ellas gestión de incidentes, habilitación de cambios, gestión de la configuración del servicio, gestión de problemas y mesa de servicio | Capítulo 5 |
+| R-G02 | Mencionar "ITIL® es marca registrada de AXELOS Limited (grupo PeopleCert)" y no copiar su texto | Créditos y expediente |
+
+### 2.5 Respaldo y evidencia (F40, F41)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-B01 | Regla 3-2-1: tres copias, dos tipos de medio, una fuera del sitio | Capítulo 6 |
+| R-B02 | RPO: punto en el tiempo al que deben recuperarse los datos. RTO: tiempo máximo en recuperación antes de afectar la misión del negocio | Capítulo 6 |
+| R-B03 | Cadena de custodia: registrar quién manipula cada evidencia, cuándo y para qué | Capítulo 8 |
+
+### 2.6 Incendio (F34, F35, F36)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-F01 | Novec 1230 es la marca de 3M del compuesto FK-5-1-12; 3M salió de la fabricación de PFAS a fines de 2025, pero el compuesto sigue disponible de otros fabricantes | Capítulo 7 y expediente |
+| R-F02 | Alternativas sin flúor: gases inertes IG-55, IG-541, IG-100 e IG-01 | Capítulo 7 |
+| R-F03 | NFPA 75 vigente: edición 2024 | Referencia; detalles en S-05 |
+
+### 2.7 Datos ficticios de red (F37, F38, F39)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-N01 | Direcciones internas del juego solo en rangos privados (RFC 1918); ejemplos "de Internet" solo en rangos de documentación (RFC 5737) | Generador de red |
+| R-N02 | Direcciones MAC con el bit local activo (primer octeto x2, x6, xA o xE): nunca identifican a un fabricante real | Generador de equipos |
+
+### 2.8 Plataforma web (F11, F23, F24, F25, F26)
+| Regla | Contenido | Uso |
+|---|---|---|
+| R-W01 | El sitio publicado debe pesar menos de 1 GB y desplegarse en menos de 10 minutos | Presupuesto de assets |
+| R-W02 | CSP en etiqueta `meta`, como primer elemento después de `charset`; `frame-ancestors` no aplica por esa vía | Build de producción |
+| R-W03 | `assetsInlineLimit: 0` para no generar URIs `data:` de fuentes o imágenes y mantener una CSP estricta | Configuración de Vite |
+| R-W04 | Registrar el service worker con `injectRegister: 'script'` (archivo externo), nunca `inline` | Fase 9 (PWA) |
+| R-W05 | Voces en Opus con respaldo AAC para Safari antiguos; Phaser elige el primer formato reproducible | Fase 8 |
+
+### 2.9 Privacidad (F45)
+El juego no trata datos personales: no hay cuentas, formularios, analítica ni cookies. El progreso guardado en el dispositivo no identifica a nadie. Así se cumple la minimización de datos de la LOPDP por diseño.
+
+## 3. Correcciones al plan original
+1. **Humedad (F27)**: el plan dice "máximo 60 % de humedad relativa", que es el valor de la edición 2015. La 5.ª edición (2021) permite hasta 70 % si la corrosión medida es baja y pide 50 % o menos si es alta.
+2. **Cableado (F29)**: el plan dice que TIA-942-C "recomienda al menos dos cables" de cobre 6A. El documento de TIA dice que **exige** dos cables 6A o superior **para puntos de acceso inalámbricos** de alto rendimiento y **recomienda** dos fibras en horizontal y backbone.
+3. **Altitud (F27)**: el plan no considera la reducción por altitud. Cuenca supera los 2400 m, así que para equipos A1 el límite efectivo es cerca de 26,5 °C y no 27 °C.
+4. **TypeScript (F07)**: la última versión es 7.0.2, pero typescript-eslint todavía no la admite; se usa 6.0.3.
+5. **Node.js (F13, F14)**: el equipo de desarrollo tiene Node 25.0.0, sin soporte desde junio de 2026 y fuera del rango que admite Vitest 5. Se recomienda Node 26 LTS.
+6. **Tone.js (F08)**: las versiones 15.5.x que aparecen en npm son compilaciones de desarrollo; la estable es 15.1.22.
+7. **Kokoro (F15 a F19)**: el paquete `kokoro` de PyPI no funciona con Python 3.13 (la versión instalada). Opciones: `kokoro-onnx` 0.6.1 (MIT, admite 3.13) o un entorno con Python 3.12. espeak-ng (GPL-3.0) se usa solo en la máquina del desarrollador y no se distribuye. Las voces en español no tienen calificación de calidad publicada: hay que escucharlas antes de decidir.
+8. **Marca ITIL (F33)**: la marca registrada figura a nombre de AXELOS Limited, del grupo PeopleCert.
+9. **PUE (F42)**: ISO/IEC 30134-2 tiene edición 2026, que reemplaza a la de 2016.
+
+## 4. Supuestos (no verificados)
+- **S-01** Altitud del Nodo Tomebamba = 2550 m. Para Cuenca encontré 2535–2560 m en fuentes secundarias, sin fuente oficial del GAD Municipal ni del IGM. Es un parámetro de datos, fácil de corregir.
+- **S-02** Nombres de espacios sala de entrada, ZDA y EDA de TIA-942 (el texto normativo es de pago; MDA, IDA y HDA sí están verificados en F29).
+- **S-03** Definiciones de N, N+1, 2N, ATS, UPS y autonomía de baterías: se verifican con fuente oficial en la fase 2.
+- **S-04** Prioridad de incidentes como matriz impacto × urgencia: práctica habitual de gestión de servicios; la guía oficial de ITIL es de pago. Se verifica en la fase 6 o con revisión docente.
+- **S-05** Protocolo contra incendios (paro de emergencia, desconexión de energía al descargar el agente, detección temprana): se verifica con NFPA 75 (2024) en la fase 7 y con revisión docente.
+- **S-06** Técnica de los cinco porqués: no tiene una norma única; se elige fuente en la fase 7.
+- **S-07** GitHub Pages no permite definir cabeceras HTTP propias: la documentación oficial no ofrece esa opción. Por eso la CSP va en `meta`.
+- **S-08** Frecuencia (60 Hz) y tensiones nominales de la red eléctrica en Ecuador: se verifican con la entidad reguladora en la fase 2.
+- **S-09** Copias inmutables como control frente a ransomware: se verifica con fuente oficial en la fase 6.
+- **S-10** Compatibilidad entre Inky 0.15.2 (ink 1.2.1) e inkjs 2.4.0: la tabla oficial llega hasta ink 1.2.0 ↔ inkjs 2.3.0. Mitigación: el guión se compila durante el build con el compilador de inkjs 2.4.0, el mismo motor que lo ejecuta.
