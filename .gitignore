@@ -1,0 +1,39 @@
+# ---- Secretos y entorno
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+# ---- Node / Vite
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.log
+npm-debug.log*
+*.tsbuildinfo
+# ---- Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+# ---- Herramienta de voces (modelos y audio crudo nunca se versionan)
+tools/voices/.venv/
+tools/voices/models/
+tools/voices/out/
+# ---- Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+# ---- IDE / SO
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
