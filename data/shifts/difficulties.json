@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "description": "Ajustes por dificultad: plazos (multiplicador), agresividad de la amenaza y espera antes de ofrecer pistas.",
+  "difficulties": {
+    "aprendiz": {
+      "label": "Aprendiz",
+      "deadlineFactor": 1.5,
+      "threatFactor": 0.6,
+      "hintDelayFactor": 0.6
+    },
+    "operador": {
+      "label": "Operador",
+      "deadlineFactor": 1,
+      "threatFactor": 1,
+      "hintDelayFactor": 1
+    },
+    "turno-real": {
+      "label": "Turno real",
+      "deadlineFactor": 0.8,
+      "threatFactor": 1.3,
+      "hintDelayFactor": 1.5
+    }
+  }
+}
