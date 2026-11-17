@@ -7,6 +7,14 @@ Se conserva todo lo construido que no depende del motor: la simulación pura (`s
 
 Límite de propiedad intelectual: se usan mecánicas del género (cámaras, energía limitada, una amenaza que se acerca), pero el nombre, los personajes, el arte, la música y los sonidos son originales. No se copia nada de otros juegos.
 
+## Ajuste del diseño: un turno laboral de misiones (17-nov-2026)
+Con la misma estética, cada noche es un **turno de trabajo de 22:00 a 06:00** con su **hoja de turno**: tareas programadas (recibir el turno, ronda de temperatura, verificar respaldos) e **incidentes imprevistos** (un corte de energía, un acceso sin autorización). Cada tarea es una misión que enseña un tema, con:
+- **Plazo realista**: lo que dura la batería del UPS, lo que tarda un servidor en apagarse por calor, el tiempo de respuesta de un incidente.
+- **Tensión creciente**: cuanto más cerca está el plazo, más tétrico se vuelve todo (luces, sonido, niebla, la figura más cerca). Si el plazo vence, hay consecuencias y una explicación de qué faltó.
+- **Aprendizaje explícito**: por qué importa, pasos del procedimiento, retroalimentación inmediata ante cada error, pistas en tres niveles que se ofrecen solas si el jugador se atasca, ficha del expediente al terminar e informe del turno al final.
+- **Adaptable**: tres niveles de dificultad (Aprendiz, Operador, Turno real) que cambian plazos y agresividad; interfaz para celular y computadora; opciones de accesibilidad.
+- **Guion coherente**: Rosa guía el turno por radio; cada evento del misterio aparece en la hoja de turno y en la bitácora.
+
 ## Noches (capítulos)
 | Noche | Lo que se aprende | Cómo se sobrevive | Pista del misterio |
 |---|---|---|---|
@@ -24,12 +32,12 @@ Límite de propiedad intelectual: se usan mecánicas del género (cámaras, ener
 | Día | Fase | Entregable | Pruebas |
 |---|---|---|---|
 | D1 | F1 Verificación y prototipos | Investigación, modelo de datos, prototipo 2D de la misión térmica y prototipo 3D de la Noche "El corte" (UPS, cámaras, puertas, amenaza). **Se detiene hasta el OK.** | 81 unitarias; e2e de flujo, CSP, red, accesibilidad y rendimiento |
-| D2 | F2 Esqueleto definitivo | CI (gitleaks, lint, pruebas, build) con badge; Dependabot; carga de noches por datos; guardado con versión, suma de verificación y migraciones; se retira Phaser | T-01, T-08 |
-| D3 | F2 Núcleo: térmica y energía | Modelo de rejilla térmico; unifilar con ATS, generador, UPS, PDU A/B, N+1, 2N, PUE | T-03 |
-| D4 | F2 Núcleo: cableado, red, servicios, respaldo, incendio | Patch panels, certificación, VLAN, subredes, tabla MAC, tickets, bitácoras, RPO/RTO, detección y protocolo | T-02, T-04 |
-| D5 | F3 Motor 3D | Edificio modular definido por datos, cámaras, iluminación por sala, calidad adaptativa, perfiles móviles | Prueba de humo por sala |
-| D6 | F3 Interacción 3D | Salir del NOC y caminar por la sala con riesgo; monitor con aplicaciones (CCTV, térmica, terminal, tickets) | T-10 |
-| D7 | F3 La amenaza | IA por datos (rutas y agresividad por noche), animaciones, audio posicional, sustos accesibles | Determinismo de rutas |
+| D2 | F2 Base sólida | CI (gitleaks, lint, formato, tipos, pruebas, build, e2e) con badge; Dependabot; guardado con versión, suma de verificación y migraciones; se retira Phaser y la página 2D | T-01, T-08 |
+| D3 | F2 Núcleo del turno | Hoja de turno por datos, misiones con pasos, plazos y consecuencias, tensión que crece con el plazo, dificultad adaptable, pistas automáticas, puntaje | Propiedades de plazos y tensión |
+| D4 | F2 Simulaciones de las misiones | Energía (red, ATS, generador, UPS, cargas críticas y no críticas, autonomía), tickets con prioridad impacto × urgencia, respaldo 3-2-1 y RPO; la térmica de la fila C se reutiliza | T-02, T-03 |
+| D5 | F3 Atmósfera y HUD | Capa tétrica según la tensión (luz, niebla, color, latido), cinemática de apertura, hoja de turno y cuenta regresiva en el HUD | Seguridad visual (WCAG 2.3.1) |
+| D6 | F3 Interacción 3D | Moverse por puntos de vista (NOC, pasillo frío, sala eléctrica), objetos interactivos (baldosas, paneles ciegos, tablero, ATS, generador) y el monitor con aplicaciones (cámaras, agenda, tickets, respaldo, bitácora) | T-10 |
+| D7 | F3 La amenaza y el cierre | Amenaza ligada a la tensión y a dónde está el jugador, sustos accesibles, informe del turno con lo aprendido, guion del turno 1 completo | T-05, T-09 (turno 1) |
 | D8 | F4 Guion | Las 9 noches en ink con etiquetas de mecánica, música y voz | T-05 |
 | D9 | F5 Noches 0 y 1 | Recorrido y calor en la fila C en 3D | Integración |
 | D10 | F5 Noche 2 | El corte: transferencia ATS y generador | Integración |

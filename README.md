@@ -2,7 +2,7 @@
 
 Terror en 3D en el turno de noche de un centro de datos ficticio de Cuenca: vigilas las cámaras, cuidas la batería del UPS y cierras puertas mientras algo recorre el edificio. Para sobrevivir hay que aplicar lo que un estudiante de TI y TICs necesita saber: energía, enfriamiento, cableado, redes, gestión de cambios, respaldo y protocolo contra incendios.
 
-![Licencia](https://img.shields.io/badge/licencia-MIT-blue) ![Three.js](https://img.shields.io/badge/Three.js-r187-000000) ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6) ![Estado](https://img.shields.io/badge/estado-fase%201%20%C2%B7%20prototipo-orange)
+![CI](https://github.com/DiegoFranciscoG/turno-de-noche-nodo/actions/workflows/ci.yml/badge.svg) ![Licencia](https://img.shields.io/badge/licencia-MIT-blue) ![Three.js](https://img.shields.io/badge/Three.js-r187-000000) ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6) ![Estado](https://img.shields.io/badge/estado-fase%201%20%C2%B7%20prototipo-orange)
 
 **Demo:** pendiente (se publicará en GitHub Pages en la fase 9). No hay cuentas ni registro.
 
@@ -16,7 +16,8 @@ Hechas (prototipos de la fase 1):
 - **Noche 3D "El corte"**: NOC con dos puertas, cinco cámaras de seguridad con visión nocturna, batería del UPS con carga y autonomía en vivo, apagón con cerraduras liberadas y una figura original que recorre el edificio.
 - La amenaza no se mueve mientras la miras en su cámara; su recorrido sale de una simulación con semilla (la misma semilla repite la noche).
 - Sustos desactivables, opción de reducir movimiento, subtítulos de los sonidos importantes y control completo con teclado o botones.
-- **Misión térmica 2D** (prototipo de la mecánica de la fila C): cámara térmica, baldosas perforadas, paneles ciegos y límite ASHRAE corregido por la altitud de Cuenca. Se llevará al 3D.
+- **Misión térmica de la fila C** (simulación lista; su versión 3D llega en la fase de interacción): baldosas perforadas, paneles ciegos y límite ASHRAE corregido por la altitud de Cuenca.
+- **Guardado local con suma de verificación y migraciones**: si alguien edita el progreso, el juego lo detecta y empieza de cero sin romperse.
 
 Planificadas: nueve noches, salir del NOC a hacer tareas en la sala, expediente técnico, tablero de evidencias, voces, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
 
@@ -49,7 +50,7 @@ Ver [docs/modelo-datos.md](docs/modelo-datos.md), derivado de las fuentes en [do
 Requisitos: Node.js 26 LTS.
 ```bash
 npm ci
-npm run dev          # http://localhost:5173 (noche 3D) y /fila-c.html (misión térmica 2D)
+npm run dev          # http://localhost:5173
 ```
 Para probar en un celular de la misma red Wi-Fi:
 ```bash
@@ -88,6 +89,7 @@ GitHub Pages con GitHub Actions (fase 9). Límites verificados: sitio publicado 
 
 ## Roadmap
 - [x] Fase 1: verificación de versiones, licencias y normas; prototipos 2D y 3D.
+- [x] D2: CI con GitHub Actions, Dependabot, guardado versionado; se retira el prototipo 2D.
 - [ ] Fases 2 a 10: ver [docs/plan.md](docs/plan.md).
 
 ## Fuentes de datos y licencias
