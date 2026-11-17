@@ -55,15 +55,24 @@ function randomPower(rng: Rng, spec: GenerationSpec['serverPowerKw']): number {
   return roundKw(spec.min + randomInt(rng, 0, steps) * spec.step);
 }
 
+/** Identificador visible del equipo: numeración desde 1, igual que los niveles en pantalla. */
+function deviceId(rackId: string, prefix: 'S' | 'X', level: number): string {
+  return `${rackId}-${prefix}${level + 1}`;
+}
+
 function buildFixedRack(id: string, levels: number, spec: FixedRackSpec): Rack {
   const slots: Slot[] = Array.from({ length: levels }, () => ({ kind: 'empty', blanked: false }));
   for (const server of spec.servers) {
-    slots[server.level] = { kind: 'server', id: `${id}-S${server.level}`, powerKw: server.powerKw };
+    slots[server.level] = {
+      kind: 'server',
+      id: deviceId(id, 'S', server.level),
+      powerKw: server.powerKw,
+    };
   }
   for (const device of spec.hidden) {
     const share = roundKw(device.powerKw / device.levels.length);
     for (const level of device.levels) {
-      slots[level] = { kind: 'hidden', id: `${id}-X${level}`, powerKw: share };
+      slots[level] = { kind: 'hidden', id: deviceId(id, 'X', level), powerKw: share };
     }
   }
   return { id, slots };
@@ -88,7 +97,11 @@ function buildRandomRack(
   const occupied = new Set(serverLevels);
   const slots = Array.from({ length: levels }, (_, level): Slot =>
     occupied.has(level)
-      ? { kind: 'server', id: `${id}-S${level}`, powerKw: randomPower(rng, gen.serverPowerKw) }
+      ? {
+          kind: 'server',
+          id: deviceId(id, 'S', level),
+          powerKw: randomPower(rng, gen.serverPowerKw),
+        }
       : { kind: 'empty', blanked: rng() < gen.initiallyBlankedProbability },
   );
   return { id, slots };
