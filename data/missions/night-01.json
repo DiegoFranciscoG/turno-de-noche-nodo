@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "night-01",
+  "title": "Noche 1 · El corte",
+  "seedPrefix": "N1",
+  "premise": "Corte de energía en Cuenca. El generador no arrancó y el NOC depende de su UPS hasta las 06:00. Algo recorre el edificio.",
+  "night": {
+    "startHour": 22,
+    "hours": 8,
+    "realSecondsPerGameHour": 45,
+    "ups": {
+      "usableEnergyKWh": 6,
+      "baseLoadKw": 0.35,
+      "monitorKw": 0.25,
+      "doorKw": 0.6,
+      "doorLightKw": 0.15
+    },
+    "threat": {
+      "startRoom": "reception",
+      "activeFromHour": 1,
+      "moveEverySeconds": 7,
+      "aggressionByHour": [0, 0.2, 0.3, 0.38, 0.46, 0.55, 0.64, 0.72],
+      "attackDelaySeconds": 5,
+      "doorWaitSeconds": 9,
+      "blackoutAttackSeconds": 12
+    },
+    "rooms": [
+      { "id": "row-c", "label": "Sala de cómputo · fila C", "camera": "CAM 1", "door": null },
+      { "id": "cold-aisle", "label": "Pasillo frío", "camera": "CAM 2", "door": null },
+      { "id": "electrical-room", "label": "Sala eléctrica", "camera": "CAM 3", "door": null },
+      { "id": "reception", "label": "Recepción", "camera": "CAM 4", "door": null },
+      { "id": "service-corridor", "label": "Pasillo de servicio", "camera": "CAM 5", "door": null },
+      { "id": "left-door", "label": "Puerta izquierda del NOC", "camera": null, "door": "left" },
+      { "id": "right-door", "label": "Puerta derecha del NOC", "camera": null, "door": "right" }
+    ],
+    "edges": [
+      { "from": "reception", "to": "electrical-room", "weight": 2 },
+      { "from": "reception", "to": "service-corridor", "weight": 1 },
+      { "from": "electrical-room", "to": "row-c", "weight": 2 },
+      { "from": "electrical-room", "to": "reception", "weight": 0.5 },
+      { "from": "row-c", "to": "cold-aisle", "weight": 2 },
+      { "from": "row-c", "to": "electrical-room", "weight": 0.5 },
+      { "from": "cold-aisle", "to": "left-door", "weight": 1 },
+      { "from": "service-corridor", "to": "right-door", "weight": 1 },
+      { "from": "service-corridor", "to": "reception", "weight": 0.3 }
+    ]
+  }
+}

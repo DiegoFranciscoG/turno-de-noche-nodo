@@ -155,3 +155,219 @@ export const RowMissionSchema = v.pipe(
 
 export type AshraeCatalogData = v.InferOutput<typeof AshraeCatalogSchema>;
 export type RowMissionData = v.InferOutput<typeof RowMissionSchema>;
+
+const text = v.pipe(v.string(), v.minLength(1), v.maxLength(400));
+const hexColor = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i));
+
+/** Textos de la interfaz: si falta una clave, las pruebas y la carga fallan. */
+export const UiTextsSchema = v.object({
+  schemaVersion: v.literal(1),
+  texts: v.object({
+    location: text,
+    seedLabel: text,
+    newSeed: text,
+    cameraOn: text,
+    cameraOff: text,
+    objectiveTitle: text,
+    objectiveText: text,
+    statusLocked: text,
+    statusCameraOff: text,
+    statusPending: text,
+    statusDone: text,
+    tilesAvailable: text,
+    racksNav: text,
+    rackTitle: text,
+    rackInventory: text,
+    tileOn: text,
+    tileOff: text,
+    blankAll: text,
+    noHoles: text,
+    readingsTitle: text,
+    levelLabel: text,
+    slotServer: text,
+    slotServerNoCamera: text,
+    slotOutOfRange: text,
+    slotHole: text,
+    slotPanel: text,
+    slotWithTemperature: text,
+    messageNoTiles: text,
+    messageFixedPanel: text,
+    messageOccupied: text,
+    messageLocked: text,
+    hintButton: text,
+    hintTitle: text,
+    dialogueContinue: text,
+    legendTitle: text,
+    legendTarget: text,
+    rotateHint: text,
+    disclaimer: text,
+    clueSaved: text,
+  }),
+  clues: v.record(v.pipe(v.string(), v.regex(/^[a-z0-9_]+$/)), text),
+});
+
+export const CharactersSchema = v.object({
+  schemaVersion: v.literal(1),
+  characters: v.record(
+    v.pipe(v.string(), v.regex(/^[A-ZÁÉÍÓÚÑ]+$/)),
+    v.object({ name: text, role: text }),
+  ),
+});
+
+export const ThermalPaletteSchema = v.object({
+  schemaVersion: v.literal(1),
+  description: text,
+  scaleC: RangeCSchema,
+  stops: v.pipe(v.array(hexColor), v.minLength(2)),
+  outOfRangeOutline: hexColor,
+});
+
+export const SfxSchema = v.object({
+  schemaVersion: v.literal(1),
+  description: text,
+  masterVolume: v.pipe(finite, v.minValue(0), v.maxValue(1)),
+  sounds: v.record(
+    v.pipe(v.string(), v.regex(/^[a-z]+$/)),
+    v.pipe(v.array(finite), v.minLength(1), v.maxLength(21)),
+  ),
+});
+
+export type UiTextsData = v.InferOutput<typeof UiTextsSchema>;
+export type UiTextKey = keyof UiTextsData['texts'];
+export type CharactersData = v.InferOutput<typeof CharactersSchema>;
+export type ThermalPaletteData = v.InferOutput<typeof ThermalPaletteSchema>;
+export type SfxData = v.InferOutput<typeof SfxSchema>;
+
+const DoorSideSchema = v.picklist(['left', 'right']);
+
+/** Noche de supervivencia del prototipo 3D: salas, cámaras, UPS y amenaza. */
+export const NightMissionSchema = v.pipe(
+  v.object({
+    schemaVersion: v.literal(1),
+    id: v.pipe(v.string(), v.regex(/^night-\d{2}$/)),
+    title: text,
+    seedPrefix: v.pipe(v.string(), v.regex(/^N\d$/)),
+    premise: text,
+    night: v.object({
+      startHour: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(23)),
+      hours: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(12)),
+      realSecondsPerGameHour: positive,
+      ups: v.object({
+        usableEnergyKWh: positive,
+        baseLoadKw: nonNegative,
+        monitorKw: nonNegative,
+        doorKw: nonNegative,
+        doorLightKw: nonNegative,
+      }),
+      threat: v.object({
+        startRoom: v.string(),
+        activeFromHour: nonNegativeInt,
+        moveEverySeconds: positive,
+        aggressionByHour: v.pipe(
+          v.array(v.pipe(finite, v.minValue(0), v.maxValue(1))),
+          v.minLength(1),
+        ),
+        attackDelaySeconds: positive,
+        doorWaitSeconds: positive,
+        blackoutAttackSeconds: positive,
+      }),
+      rooms: v.pipe(
+        v.array(
+          v.object({
+            id: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)),
+            label: text,
+            camera: v.nullable(v.pipe(v.string(), v.regex(/^CAM \d$/))),
+            door: v.nullable(DoorSideSchema),
+          }),
+        ),
+        v.minLength(3),
+      ),
+      edges: v.array(v.object({ from: v.string(), to: v.string(), weight: nonNegative })),
+    }),
+  }),
+  v.check(
+    (mission) =>
+      new Set(mission.night.rooms.map((room) => room.id)).size === mission.night.rooms.length,
+    'hay salas repetidas',
+  ),
+  v.check((mission) => {
+    const ids = new Set(mission.night.rooms.map((room) => room.id));
+    return (
+      ids.has(mission.night.threat.startRoom) &&
+      mission.night.edges.every((edge) => ids.has(edge.from) && ids.has(edge.to))
+    );
+  }, 'una conexión o la sala inicial apuntan a una sala inexistente'),
+  v.check(
+    (mission) =>
+      ['left', 'right'].every((side) => mission.night.rooms.some((room) => room.door === side)),
+    'faltan las puertas izquierda y derecha',
+  ),
+  v.check(
+    (mission) => mission.night.threat.aggressionByHour.length === mission.night.hours,
+    'aggressionByHour necesita un valor por hora de la noche',
+  ),
+);
+
+export type NightMissionData = v.InferOutput<typeof NightMissionSchema>;
+
+/** Textos de la noche 3D: si falta una clave, las pruebas y la carga fallan. */
+export const NightTextsSchema = v.object({
+  schemaVersion: v.literal(1),
+  texts: v.object({
+    title: text,
+    subtitle: text,
+    warning: text,
+    start: text,
+    settingScares: text,
+    settingMotion: text,
+    settingSound: text,
+    controlsTitle: text,
+    controlsText: text,
+    learnTitle: text,
+    learnText: text,
+    rowCLink: text,
+    clockLabel: text,
+    battery: text,
+    load: text,
+    autonomy: text,
+    doorLeft: text,
+    doorRight: text,
+    lightLeft: text,
+    lightRight: text,
+    monitor: text,
+    camerasNav: text,
+    recording: text,
+    blackout: text,
+    wonTitle: text,
+    wonText: text,
+    lostTitle: text,
+    lostText: text,
+    sideLeft: text,
+    sideRight: text,
+    retry: text,
+    replay: text,
+    seedLabel: text,
+    disclaimer: text,
+  }),
+  captions: v.record(v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)), text),
+});
+
+export const NightSfxSchema = v.object({
+  schemaVersion: v.literal(1),
+  description: text,
+  masterVolume: v.pipe(finite, v.minValue(0), v.maxValue(1)),
+  humHz: v.picklist([50, 60]),
+  sounds: v.object({
+    door: v.array(finite),
+    light: v.array(finite),
+    static: v.array(finite),
+    step: v.array(finite),
+    scare: v.array(finite),
+    dawn: v.array(finite),
+    blackout: v.array(finite),
+  }),
+});
+
+export type NightTextsData = v.InferOutput<typeof NightTextsSchema>;
+export type NightTextKey = keyof NightTextsData['texts'];
+export type NightSfxData = v.InferOutput<typeof NightSfxSchema>;
