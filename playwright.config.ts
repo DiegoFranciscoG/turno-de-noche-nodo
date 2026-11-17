@@ -4,6 +4,9 @@ const port = 4173;
 const inCi = Boolean(process.env.CI);
 // En local se usa el Chrome instalado; en CI, el Chromium que descarga Playwright.
 const channel = inCi ? undefined : 'chrome';
+const browser = channel ? { channel } : {};
+const phone = { ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, ...browser };
+const performanceSpec = /performance\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -13,7 +16,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${port}`,
-    trace: 'retain-on-failure',
+    // Sin capturas en la traza: fotografiar el canvas 3D en cada paso vuelve lentas las pruebas.
+    trace: { mode: 'retain-on-failure', screenshots: false },
   },
   // Siempre contra el build de producción: así se prueba la CSP real.
   webServer: {
@@ -23,17 +27,18 @@ export default defineConfig({
     timeout: 180_000,
   },
   projects: [
-    {
-      name: 'movil',
-      use: {
-        ...devices['Pixel 7'],
-        viewport: { width: 915, height: 412 },
-        ...(channel ? { channel } : {}),
-      },
-    },
+    { name: 'movil', testIgnore: performanceSpec, use: phone },
     {
       name: 'escritorio',
-      use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) },
+      testIgnore: performanceSpec,
+      use: { ...devices['Desktop Chrome'], ...browser },
+    },
+    // Al final y sin otras pruebas en paralelo: compartir la CPU falsearía los FPS.
+    {
+      name: 'rendimiento',
+      testMatch: performanceSpec,
+      dependencies: ['movil', 'escritorio'],
+      use: phone,
     },
   ],
 });

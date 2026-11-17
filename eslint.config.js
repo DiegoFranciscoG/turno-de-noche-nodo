@@ -22,4 +22,9 @@ export default defineConfig(
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    // Las pruebas pueden informar métricas (FPS, bytes) en la consola.
+    files: ['tests/**/*.ts'],
+    rules: { 'no-console': 'off' },
+  },
 );
