@@ -223,6 +223,10 @@ export function advanceNight(
     return next;
   }
 
+  // Jugador fuera del NOC: la figura puede esperar junto a una puerta, pero el plazo de ataque
+  // empieza a contar recién cuando el jugador vuelve (así siempre tiene tiempo de reaccionar).
+  if (room.door !== null && env.playerRoom !== null) next = { ...next, threatInRoomSeconds: 0 };
+
   if (next.blackout || elapsedSeconds < next.nextMoveAt) return next;
 
   const nextMoveAt = next.nextMoveAt + params.threat.moveEverySeconds;

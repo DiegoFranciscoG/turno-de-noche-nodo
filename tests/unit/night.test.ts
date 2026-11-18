@@ -126,6 +126,17 @@ describe('noche: la amenaza', () => {
     expect(night.status).toBe('lost');
   });
 
+  it('si esperó en la puerta mientras no estabas, al volver tienes todo el plazo para reaccionar', () => {
+    const atDoor = { ...createNight(relentless, 5), threatRoom: 'left-door', nextMoveAt: 1e9 };
+    const away = { ...CALM_ENVIRONMENT, playerRoom: 'cold-aisle' };
+    const waited = run(atDoor, relentless, 30, undefined, away);
+    expect(waited.status).toBe('playing');
+    expect(waited.threatRoom).toBe('left-door');
+    const back = run(waited, relentless, relentless.threat.attackDelaySeconds - 1);
+    expect(back.status).toBe('playing');
+    expect(run(back, relentless, 2).status).toBe('lost');
+  });
+
   it('la tensión vuelve más agresiva a la amenaza', () => {
     const calm = withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(0.1) });
     const moves = (factor: number): number => {
