@@ -278,6 +278,15 @@ export class GameHud {
     }
   }
 
+  /** La amenaza entró a la zona del jugador fuera del NOC: aviso visible y para lector. */
+  warnThreat(location: LocationId): void {
+    const text = fillTemplate(this.#t('threatHereText'), {
+      place: this.#t(LOCATION_TEXT[location]),
+    });
+    this.toast(this.#t('threatHereTitle'), text, 'bad');
+    this.caption(text);
+  }
+
   /** Letrero de la cinemática de apertura. */
   openingCue(index: number): void {
     const key = OPENING_TEXT[index];
@@ -536,9 +545,12 @@ export class GameHud {
     const won = state.session.status === 'won';
     const room = this.#params.rooms.find((candidate) => candidate.id === state.night.threatRoom);
     byId('ending-title').textContent = won ? t.wonTitle : t.lostTitle;
+    const away = state.session.player.location;
     byId('ending-text').textContent = won
       ? [t.wonText, ...this.#epilogue].join(' ')
-      : fillTemplate(t.lostText, { side: room?.door === 'right' ? t.sideRight : t.sideLeft });
+      : away !== 'noc'
+        ? fillTemplate(t.lostAwayText, { place: this.#t(LOCATION_TEXT[away]) })
+        : fillTemplate(t.lostText, { side: room?.door === 'right' ? t.sideRight : t.sideLeft });
     const report = shiftReport(state.session, content);
     byId('report-score').textContent = fillTemplate(t.reportScore, { score: report.score });
     byId('report-list').replaceChildren(

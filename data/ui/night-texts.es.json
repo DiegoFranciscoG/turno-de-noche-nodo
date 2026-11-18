@@ -141,7 +141,10 @@
     "categoryEnergia": "Energía",
     "categoryEnfriamiento": "Enfriamiento",
     "categoryRed": "Red",
-    "categoryRespaldo": "Respaldo"
+    "categoryRespaldo": "Respaldo",
+    "threatHereTitle": "No estás solo",
+    "threatHereText": "Algo entró a {place}. Aquí no hay puertas que cerrar: vuelve al NOC.",
+    "lostAwayText": "La figura te alcanzó en {place}. Fuera del NOC no hay puertas: sal apenas la oigas."
   },
   "captions": {
     "reception": "Se cerró la puerta de recepción.",

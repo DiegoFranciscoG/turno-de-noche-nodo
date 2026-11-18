@@ -18,7 +18,7 @@ import { atmosphereFor } from './app/atmosphere';
 import { buildContent } from './app/content';
 import { formatNumber } from './app/format';
 import { powerView } from './app/hud-model';
-import { shiftReport } from './app/session';
+import { shiftReport, type LocationId } from './app/session';
 import { SessionController, type GameViewState } from './app/session-controller';
 import { NightAudio } from './audio/night-audio';
 import {
@@ -179,6 +179,13 @@ async function boot(): Promise<void> {
     hud.setBestScore(progress.bestScore);
   };
 
+  /** Zona del jugador (fuera del NOC) donde está la amenaza, o null. */
+  const hunted = (state: GameViewState): LocationId | null => {
+    const { player } = state.session;
+    if (player.travel || player.location === 'noc') return null;
+    return state.night.threatRoom === player.location ? player.location : null;
+  };
+
   // Sonidos, subtítulos, alarma del UPS y monitores del NOC según lo que cambió.
   const near = audibleRooms(content.night);
   const log: string[] = [];
@@ -265,6 +272,12 @@ async function boot(): Promise<void> {
         hud.roomCaption(now.lastMove.to);
       }
       if (now.blackout && !before.blackout) audio.play('blackout');
+      // Fuera del NOC no hay puertas: si la amenaza llega a tu zona, se oye y se avisa.
+      const here = hunted(state);
+      if (here && !hunted(was)) {
+        audio.play('step', 1);
+        hud.warnThreat(here);
+      }
       if (alarm !== 'off' && was.session.power.utilityOk) hud.caption(texts.texts.upsBeep);
     }
     if (now.status !== before.status) {
