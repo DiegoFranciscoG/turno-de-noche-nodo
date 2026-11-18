@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "name": "Nodo Tomebamba",
+  "description": "Instalación ficticia. Valores didácticos (S-12): el UPS sostiene la sala unos 60 minutos de juego con toda la carga.",
+  "power": {
+    "usableEnergyKWh": 5.6,
+    "generatorStartMinutes": 2,
+    "rechargeKwPerHour": 3,
+    "initialAtsMode": "manual",
+    "circuits": [
+      {
+        "id": "racks-c-d",
+        "label": "Racks filas C y D (servicios del hospital)",
+        "kw": 3,
+        "critical": true
+      },
+      { "id": "cooling", "label": "Climatización de precisión", "kw": 1, "critical": true },
+      { "id": "noc-base", "label": "NOC: red y cámaras", "kw": 0.3, "critical": true },
+      { "id": "office-lights", "label": "Iluminación de oficinas", "kw": 0.5, "critical": false },
+      { "id": "comfort-ac", "label": "Aire de confort de oficinas", "kw": 0.6, "critical": false },
+      { "id": "outlets", "label": "Tomacorrientes generales", "kw": 0.2, "critical": false }
+    ]
+  },
+  "backup": {
+    "jobs": [
+      {
+        "id": "primary",
+        "label": "Datos en producción",
+        "media": "disco",
+        "offsite": false,
+        "okTonight": true,
+        "rerunMinutes": 1,
+        "failure": null
+      },
+      {
+        "id": "nas",
+        "label": "Copia diaria en el NAS",
+        "media": "disco",
+        "offsite": false,
+        "okTonight": true,
+        "rerunMinutes": 5,
+        "failure": null
+      },
+      {
+        "id": "tape",
+        "label": "Cinta semanal",
+        "media": "cinta",
+        "offsite": false,
+        "okTonight": false,
+        "rerunMinutes": 8,
+        "failure": "Cinta llena: no se hizo la rotación."
+      },
+      {
+        "id": "cloud",
+        "label": "Copia en la nube (otra ciudad)",
+        "media": "nube",
+        "offsite": true,
+        "okTonight": false,
+        "rerunMinutes": 6,
+        "failure": "Credenciales vencidas a las 01:05."
+      }
+    ]
+  },
+  "itsm": {
+    "matrix": {
+      "alto": { "alto": 1, "medio": 2, "bajo": 3 },
+      "medio": { "alto": 2, "medio": 3, "bajo": 4 },
+      "bajo": { "alto": 3, "medio": 4, "bajo": 5 }
+    },
+    "categories": ["acceso-fisico", "energia", "enfriamiento", "red", "respaldo"],
+    "scenarios": [
+      {
+        "id": "badge-0213",
+        "category": "acceso-fisico",
+        "facts": {
+          "servicesDown": 0,
+          "securityBreach": true,
+          "canWorsen": true,
+          "evidenceAtRisk": true
+        }
+      }
+    ]
+  }
+}
