@@ -240,6 +240,7 @@ erDiagram
   FACILITY ||--|{ BACKUP_JOB : "trabajos"
   FACILITY ||--|| PRIORITY_MATRIX : "impacto × urgencia"
   ITSM_STATE ||--o{ TICKET : "registra"
+  FACILITY ||--o{ ACCESS_ENTRY : "bitácora"
 ```
 
 | Entidad | Campo | Tipo | Restricción | Regla / fuente |
@@ -263,5 +264,7 @@ erDiagram
 | PRIORITY_MATRIX | `impact × urgency → priority` | `alto \| medio \| bajo` | 9 combinaciones | S-04 |
 | TICKET | `category`, `impact`, `urgency`, `priority`, `scenarioId` | `string` | prioridad calculada, nunca escrita por el jugador | S-04 |
 | ITSM_STATE | `accessLogReviewed`, `tickets` | `boolean`, `Ticket[]` | — | bitácora de accesos |
+| ACCESS_ENTRY | `time`, `badge`, `holder`, `zone`, `workOrder` | `"HH:MM"`, 4 dígitos, texto, texto, `string | null` | ficticios; solo se muestran los ya ocurridos | S-17; sin orden de trabajo = incidente |
+| GAME_TEXTS | `schemaVersion`, `texts`, `captions` | `2`, mapa clave → texto, mapa sala → subtítulo | toda clave declarada en el esquema | textos fuera del código (traducibles) |
 
 Reglas que verifican las pruebas: un buen operador completa las cinco misiones del turno 1 con 100 puntos; si nadie atiende el corte, la batería se agota y hay apagón; desconectar un circuito crítico o apagar el ATS cuenta como error con explicación; Aprendiz da más autonomía que Operador; cada acción solo funciona en su lugar (NOC, pasillo frío o sala eléctrica).

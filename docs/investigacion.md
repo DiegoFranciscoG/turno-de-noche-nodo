@@ -167,5 +167,7 @@ El juego no trata datos personales: no hay cuentas, formularios, analítica ni c
 - **S-12** Valores del UPS del nodo (5,6 kWh útiles y 5,6 kW de carga, es decir, 60 minutos de juego de autonomía): son didácticos, elegidos para que el corte se pueda resolver con calma; un UPS real de sala suele durar menos minutos. No describen un equipo real.
 - **S-14** El generador del juego tarda 2 minutos de juego en tomar la carga después de pasar el ATS a automático. Es una simplificación que incluye el arranque y la verificación del operador; un sistema Tipo 10 real entra en 10 s (F54).
 - **S-15** Tiempos de ejecución de los trabajos de respaldo y cargas por circuito del tablero: valores didácticos para el turno 1.
+- **S-16** El UPS pita mientras está en batería y más seguido con poca autonomía: comportamiento habitual de estos equipos; el intervalo exacto (aquí 2 s y 1 s) depende del fabricante.
+- **S-17** La bitácora de accesos, las tarjetas y sus titulares son ficticios; no representan a ninguna persona real (LOPDP).
 - **S-13** Las cámaras de seguridad con infrarrojo hacen brillar las cintas reflectivas: efecto conocido de la retrorreflexión; se presenta como recurso visual, sin afirmación técnica en el expediente.
 - **S-10** Compatibilidad entre Inky 0.15.2 (ink 1.2.1) e inkjs 2.4.0: la tabla oficial llega hasta ink 1.2.0 ↔ inkjs 2.3.0. Mitigación: el guión se compila durante el build con el compilador de inkjs 2.4.0, el mismo motor que lo ejecuta.

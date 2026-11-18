@@ -1,8 +1,8 @@
 # Turno de Noche — Nodo Tomebamba
 
-Terror en 3D en el turno de noche de un centro de datos ficticio de Cuenca: vigilas las cámaras, cuidas la batería del UPS y cierras puertas mientras algo recorre el edificio. Para sobrevivir hay que aplicar lo que un estudiante de TI y TICs necesita saber: energía, enfriamiento, cableado, redes, gestión de cambios, respaldo y protocolo contra incendios.
+Terror en 3D en el turno de noche de un centro de datos ficticio de Cuenca: cumples las tareas de tu hoja de turno antes de que venza su plazo mientras algo recorre el edificio. Cada tarea enseña algo que un estudiante de TI y TICs necesita saber (temperatura según ASHRAE, UPS, ATS y generador, respaldo 3-2-1, prioridad de incidentes) y, cuanto más cerca está un plazo, más se enrarece todo.
 
-![CI](https://github.com/DiegoFranciscoG/turno-de-noche-nodo/actions/workflows/ci.yml/badge.svg) ![Licencia](https://img.shields.io/badge/licencia-MIT-blue) ![Three.js](https://img.shields.io/badge/Three.js-r187-000000) ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6) ![Estado](https://img.shields.io/badge/estado-fase%201%20%C2%B7%20prototipo-orange)
+![CI](https://github.com/DiegoFranciscoG/turno-de-noche-nodo/actions/workflows/ci.yml/badge.svg) ![Licencia](https://img.shields.io/badge/licencia-MIT-blue) ![Three.js](https://img.shields.io/badge/Three.js-r187-000000) ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6) ![Estado](https://img.shields.io/badge/estado-turno%201%20jugable-orange)
 
 **Demo:** pendiente (se publicará en GitHub Pages en la fase 9). No hay cuentas ni registro.
 
@@ -12,21 +12,27 @@ Terror en 3D en el turno de noche de un centro de datos ficticio de Cuenca: vigi
 Las empresas no dejan entrar a estudiantes a una sala de cómputo, ni se puede provocar un corte de energía o una falla de enfriamiento para aprender. Se estudia con diapositivas y se llega al primer trabajo sin haber tomado nunca una decisión bajo presión. Este juego convierte esas decisiones en la forma de sobrevivir a la noche, sin riesgo y sin entregar datos personales.
 
 ## Funcionalidades
-Hechas (prototipos de la fase 1):
-- **Noche 3D "El corte"**: NOC con dos puertas, cinco cámaras de seguridad con visión nocturna, batería del UPS con carga y autonomía en vivo, apagón con cerraduras liberadas y una figura original que recorre el edificio.
-- La amenaza no se mueve mientras la miras en su cámara; su recorrido sale de una simulación con semilla (la misma semilla repite la noche).
-- Sustos desactivables, opción de reducir movimiento, subtítulos de los sonidos importantes y control completo con teclado o botones.
-- **Misión térmica de la fila C** (simulación lista; su versión 3D llega en la fase de interacción): baldosas perforadas, paneles ciegos y límite ASHRAE corregido por la altitud de Cuenca.
+Hechas (turno 1 "El corte", jugable de principio a fin):
+- **Hoja de turno con plazos reales**: cinco tareas entre las 22:00 y las 06:00 (recibir el turno, ronda de temperatura, corte de energía, respaldo nocturno y un acceso sin orden de trabajo). Cada una tiene pasos, contexto, tres pistas que cuestan puntos y una explicación al cumplirla o al vencer.
+- **El plazo es la física**: en el corte, el tiempo disponible es la autonomía del UPS (energía ÷ carga); bajar cargas no críticas lo alarga y el ATS en manual explica por qué el generador no entró.
+- **Tensión que se ve y se oye**: al acercarse un plazo crecen la niebla, el parpadeo suave de las luces, la pérdida de color, el tinte rojo, el latido y un dron grave. Todo bajo 3 cambios por segundo (WCAG 2.3.1).
+- **Tres lugares en 3D**: NOC (puertas, luces, monitor), pasillo frío de la fila C (cámara térmica, baldosas y paneles ciegos) y sala eléctrica (tablero de cargas, ATS y luces de fuente), con fundido al caminar. Todo se puede tocar en la escena o con botones accesibles.
+- **Monitor con consolas**: cámaras con visión nocturna, consola de respaldos (regla 3-2-1), bitácora de accesos y mesa de servicio con matriz impacto × urgencia.
+- **Amenaza ligada a la tensión**: se mueve más cuando estás bajo presión; no se mueve mientras la miras en su cámara; fuera del NOC no hay puertas y te avisa cuando entra a tu zona.
+- **Guion en ink**: cinemática de apertura, entrega de turno de Rosa y una llamada o mensaje por tarea; el reloj se detiene mientras se lee.
+- **Informe del turno** con puntaje por tarea y la lección de cada una; mejor puntaje y ajustes guardados en el dispositivo.
+- **Adaptable**: tres dificultades (Aprendiz, Operador, Turno real), sustos desactivables, reducir movimiento, subtítulos, teclado completo, celular horizontal y escritorio, resolución adaptativa.
 - **Guardado local con suma de verificación y migraciones**: si alguien edita el progreso, el juego lo detecta y empieza de cero sin romperse.
 
-Planificadas: nueve noches, salir del NOC a hacer tareas en la sala, expediente técnico, tablero de evidencias, voces, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
+Planificadas: más turnos, expediente técnico, tablero de evidencias, voces, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
 
 ## Arquitectura
 ```mermaid
 flowchart LR
   DATA[data/*.json<br/>normas, noches, textos] -->|validado con Valibot| SIM[src/sim<br/>TypeScript puro y determinista]
   INK[story/*.ink] -->|compilado en el build| STORY[src/story]
-  SIM --> CTRL[src/app<br/>controladores y estado]
+  SIM --> SESSION[src/app/session<br/>servicio del turno]
+  SESSION --> CTRL[src/app<br/>controlador, modelo de la interfaz]
   STORY --> CTRL
   CTRL --> VIEW3D[src/three<br/>Three.js: edificio, cámaras, figura]
   CTRL --> UI[src/ui<br/>HUD accesible en DOM]
@@ -82,7 +88,10 @@ GitHub Pages con GitHub Actions (fase 9). Límites verificados: sitio publicado 
 
 ## Decisiones técnicas
 - **Three.js en lugar de Babylon.js o Unity**: escenas en código y probables, paquete liviano (150 KB comprimido en el prototipo) y despliegue estático.
-- **Simulación separada del 3D**: las reglas de la noche viven en `src/sim` y se prueban sin navegador; la vista solo dibuja.
+- **Simulación separada del 3D**: las reglas viven en `src/sim` y `src/app/session.ts` y se prueban sin navegador; la vista y la interfaz solo dibujan.
+- **Validación por hechos, no por respuestas**: cada paso de una tarea revisa el estado simulado (por ejemplo, `power.source = generator`), así no hay respuestas guardadas que copiar.
+- **El plazo del corte sale de la batería**: la misión no tiene minutos fijos; su plazo es la autonomía del UPS calculada en cada paso.
+- **Tensión como función pura**: `atmosphereFor(tensión)` decide niebla, color, parpadeo y latido; se prueba que nada cambie más de 3 veces por segundo.
 - **Paso fijo de 0,1 s**: el resultado no depende de los FPS del dispositivo.
 - **Resolución adaptativa**: si el equipo no sostiene los cuadros por segundo, baja la resolución interna.
 - **TypeScript 6.0 y no 7.0**: typescript-eslint 8.73 solo admite TypeScript menor a 6.1.
@@ -90,6 +99,11 @@ GitHub Pages con GitHub Actions (fase 9). Límites verificados: sitio publicado 
 ## Roadmap
 - [x] Fase 1: verificación de versiones, licencias y normas; prototipos 2D y 3D.
 - [x] D2: CI con GitHub Actions, Dependabot, guardado versionado; se retira el prototipo 2D.
+- [x] D3: núcleo del turno (misiones, plazos, tensión, pistas, puntaje).
+- [x] D4: energía (UPS, ATS, generador), respaldos y gestión de incidentes; servicio de sesión.
+- [x] D5: atmósfera tétrica, cinemática, HUD de la hoja de turno y guion del turno 1.
+- [x] D6: tres lugares en 3D con objetos interactivos y consolas del monitor.
+- [x] D7: amenaza ligada a la tensión y al lugar, avisos accesibles e informe del turno.
 - [ ] Fases 2 a 10: ver [docs/plan.md](docs/plan.md).
 
 ## Fuentes de datos y licencias
