@@ -35,9 +35,9 @@ Con la misma estética, cada noche es un **turno de trabajo de 22:00 a 06:00** c
 | D2 | F2 Base sólida | CI (gitleaks, lint, formato, tipos, pruebas, build, e2e) con badge; Dependabot; guardado con versión, suma de verificación y migraciones; se retira Phaser y la página 2D | T-01, T-08 |
 | D3 | F2 Núcleo del turno | Hoja de turno por datos, misiones con pasos, plazos y consecuencias, tensión que crece con el plazo, dificultad adaptable, pistas automáticas, puntaje | Propiedades de plazos y tensión |
 | D4 | F2 Simulaciones de las misiones | Energía (red, ATS, generador, UPS, cargas críticas y no críticas, autonomía), tickets con prioridad impacto × urgencia, respaldo 3-2-1 y RPO; la térmica de la fila C se reutiliza | T-02, T-03 |
-| D5 | F3 Atmósfera y HUD | Capa tétrica según la tensión (luz, niebla, color, latido), cinemática de apertura, hoja de turno y cuenta regresiva en el HUD | Seguridad visual (WCAG 2.3.1) |
+| D5 | F3 Atmósfera y HUD | Capa tétrica según la tensión (luz, niebla, color, latido), cinemática de apertura, hoja de turno y cuenta regresiva en el HUD. Se adelantó el guion del turno 1 (entrega de Rosa y un nudo por tarea) porque la primera tarea lo necesita | Seguridad visual (WCAG 2.3.1), T-05 |
 | D6 | F3 Interacción 3D | Moverse por puntos de vista (NOC, pasillo frío, sala eléctrica), objetos interactivos (baldosas, paneles ciegos, tablero, ATS, generador) y el monitor con aplicaciones (cámaras, agenda, tickets, respaldo, bitácora) | T-10 |
-| D7 | F3 La amenaza y el cierre | Amenaza ligada a la tensión y a dónde está el jugador, sustos accesibles, informe del turno con lo aprendido, guion del turno 1 completo | T-05, T-09 (turno 1) |
+| D7 | F3 La amenaza y el cierre | Amenaza ligada a la tensión y a dónde está el jugador, sustos accesibles, informe del turno con lo aprendido | T-09 (turno 1) |
 | D8 | F4 Guion | Las 9 noches en ink con etiquetas de mecánica, música y voz | T-05 |
 | D9 | F5 Noches 0 y 1 | Recorrido y calor en la fila C en 3D | Integración |
 | D10 | F5 Noche 2 | El corte: transferencia ATS y generador | Integración |

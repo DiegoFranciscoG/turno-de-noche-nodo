@@ -27,8 +27,19 @@ export interface World {
   readonly seat: THREE.Vector3;
   setDoor(side: DoorSide, closed: boolean): void;
   setDoorLight(side: DoorSide, on: boolean): void;
-  setBlackout(on: boolean): void;
+  /** Qué alumbra el tablero: oficinas (circuito no crítico), emergencia y apagón total. */
+  setPower(power: WorldPower): void;
+  /** Densidad de la niebla y brillo relativo de las luces según la tensión. */
+  setDread(fogDensity: number, lightFactor: number): void;
+  /** Textos de los monitores del NOC (energía y bitácora). */
+  setScreens(power: readonly string[], log: readonly string[]): void;
   update(time: number, delta: number, reduceMotion: boolean): void;
+}
+
+export interface WorldPower {
+  readonly officeLights: boolean;
+  readonly emergency: boolean;
+  readonly blackout: boolean;
 }
 
 const mat = {
@@ -125,7 +136,7 @@ function anchor(position: [number, number, number], faces: [number, number, numb
 }
 
 /** NOC: escritorio, monitores, ventana a la sala de cómputo y dos puertas corredizas. */
-function buildNoc(scene: THREE.Scene): void {
+function buildNoc(scene: THREE.Scene): THREE.MeshBasicMaterial[] {
   floor(scene, -3, 3, -1, 3, mat.vinyl);
   ceiling(scene, -3, 3, -1, 3, 3);
   // Pared frontal con ventana hacia la sala de cómputo.
@@ -147,25 +158,26 @@ function buildNoc(scene: THREE.Scene): void {
   box(scene, [2.8, 0.06, 0.8], [0, 0.75, 0.4], mat.desk);
   box(scene, [2.8, 0.7, 0.05], [0, 0.38, 0.02], mat.desk);
   const screens: Array<[number, number, number, string[], string]> = [
-    [-0.78, 0.48, 0.38, ['UPS NOC', 'EN BATERÍA', 'GENERADOR: FALLA'], '#f2b84b'],
+    [-0.78, 0.48, 0.38, ['ENERGÍA', 'RED ELÉCTRICA', 'UPS 100 %'], '#f2b84b'],
     [0, 0.34, 0, ['CCTV · 5 CÁMARAS', 'REC ●', 'TURNO DE NOCHE'], '#8fd3ff'],
-    [0.78, 0.48, -0.38, ['BITÁCORA', '22:04 corte de red', '22:05 ATS sin fuente'], '#9be7a6'],
+    [0.78, 0.48, -0.38, ['BITÁCORA', '22:00 inicio de turno', ''], '#9be7a6'],
   ];
+  const materials: THREE.MeshBasicMaterial[] = [];
   for (const [x, z, rot, lines, tint] of screens) {
     const group = new THREE.Group();
     group.position.set(x, 0.98, z - 0.1);
     group.rotation.y = rot;
     box(group, [0.64, 0.4, 0.03], [0, 0, 0], mat.frame);
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.58, 0.34),
-      new THREE.MeshBasicMaterial({ map: monitorTexture(lines, tint) }),
-    );
+    const material = new THREE.MeshBasicMaterial({ map: monitorTexture(lines, tint) });
+    materials.push(material);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.34), material);
     screen.position.z = 0.017;
     group.add(screen);
     box(group, [0.06, 0.28, 0.06], [0, -0.3, -0.02], mat.frame);
     scene.add(group);
   }
   sign(scene, 'NOC', '#9fb3d9', '#10141c', [0, 2.45, 2.93], Math.PI, 0.8);
+  return materials;
 }
 
 interface RackField {
@@ -358,7 +370,7 @@ export function buildWorld(): World {
   scene.background = new THREE.Color(0x020306);
   scene.fog = new THREE.FogExp2(0x03050a, 0.045);
 
-  buildNoc(scene);
+  const screenMaterials = buildNoc(scene);
   const racks = buildDataHall(scene);
   buildLeftPassage(scene);
   buildEastWing(scene);
@@ -419,9 +431,30 @@ export function buildWorld(): World {
   const dim = new THREE.Color(0x0a1a12);
   const tmp = new THREE.Color();
   let nextBlink = 0;
-  let blackout = false;
-  const lit = [monitors, hall, hallFar, electrical, reception, corridor];
-  const baseIntensity = lit.map((light) => light.intensity);
+  let power: WorldPower = { officeLights: true, emergency: false, blackout: false };
+  let lightFactor = 1;
+  let corridorWave = 1;
+  // Luces del edificio: las de oficinas (recepción y pasillo) cuelgan del circuito no crítico.
+  const building = [hall, hallFar, electrical];
+  const office = [reception, corridor];
+  const base = new Map<THREE.PointLight, number>(
+    [monitors, ...building, ...office].map((light) => [light, light.intensity]),
+  );
+  const fog = scene.fog;
+  const applyLights = (): void => {
+    const on = power.blackout ? 0 : 1;
+    monitors.intensity = (base.get(monitors) ?? 0) * on;
+    for (const light of building) light.intensity = (base.get(light) ?? 0) * on * lightFactor;
+    for (const light of office) {
+      const wave = light === corridor ? corridorWave : 1;
+      light.intensity =
+        (base.get(light) ?? 0) * on * Number(power.officeLights) * lightFactor * wave;
+    }
+    nocEmergency.intensity = power.blackout ? 1.4 : power.emergency ? 3 : 0.5;
+  };
+  applyLights();
+  const screenKeys = ['', ''];
+  const screenTints = ['#f2b84b', '#9be7a6'];
 
   return {
     scene,
@@ -434,12 +467,24 @@ export function buildWorld(): World {
     setDoorLight(side, on) {
       doors[side].light.intensity = on ? 40 : 0;
     },
-    setBlackout(on) {
-      blackout = on;
-      lit.forEach((light, i) => {
-        light.intensity = on ? 0 : (baseIntensity[i] ?? 0);
+    setPower(next) {
+      power = next;
+      applyLights();
+    },
+    setDread(fogDensity, factor) {
+      if (fog instanceof THREE.FogExp2) fog.density = fogDensity;
+      lightFactor = factor;
+    },
+    setScreens(powerLines, logLines) {
+      [powerLines, logLines].forEach((lines, i) => {
+        const key = lines.join('|');
+        const material = screenMaterials[i === 0 ? 0 : 2];
+        if (key === screenKeys[i] || !material) return;
+        screenKeys[i] = key;
+        material.map?.dispose();
+        material.map = monitorTexture([...lines], screenTints[i] ?? '#9be7a6');
+        material.needsUpdate = true;
       });
-      nocEmergency.intensity = on ? 1.4 : 3;
     },
     update(time, delta, reduceMotion) {
       // Puertas corredizas: se deslizan hacia su posición (animación suave).
@@ -447,7 +492,11 @@ export function buildWorld(): World {
         const target = rig.closed ? rig.closedZ : rig.openZ;
         rig.panel.position.z += (target - rig.panel.position.z) * Math.min(1, delta * 10);
       }
-      if (blackout || reduceMotion) return;
+      corridorWave = reduceMotion
+        ? 1
+        : (2.2 + Math.sin(time * 1.7) * 0.6 + Math.sin(time * 0.37) * 0.4) / 3;
+      applyLights();
+      if (power.blackout || reduceMotion) return;
       // Parpadeo lento de LED (≤ 2 cambios por segundo; WCAG 2.3.1 permite hasta 3).
       if (time >= nextBlink) {
         nextBlink = time + 0.5;
@@ -461,8 +510,6 @@ export function buildWorld(): World {
         }
         if (racks.leds.instanceColor) racks.leds.instanceColor.needsUpdate = true;
       }
-      // Fluorescente del pasillo de servicio: variación suave, sin destellos.
-      corridor.intensity = 2.2 + Math.sin(time * 1.7) * 0.6 + Math.sin(time * 0.37) * 0.4;
     },
   };
 }

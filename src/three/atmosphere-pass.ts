@@ -14,6 +14,10 @@ uniform float uNoise;
 uniform float uVignette;
 uniform float uStatic;
 uniform float uFade;
+uniform float uDesaturate;
+uniform float uTint;
+uniform float uPulse;
+uniform float uBeat;
 uniform vec2 uResolution;
 varying vec2 vUv;
 
@@ -38,11 +42,16 @@ void main() {
     color += (hash(floor(vUv * uResolution * 0.5) + uTime) - 0.5) * 0.1;
     if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) color = vec3(0.0);
   }
+  // Tensión: menos color y un leve empuje al rojo (estable, sin parpadeo).
+  float grey = dot(color, vec3(0.299, 0.587, 0.114));
+  color = mix(color, vec3(grey), uDesaturate);
+  color *= vec3(1.0 + uTint, 1.0 - uTint * 0.6, 1.0 - uTint * 0.5);
   color += (hash(vUv * uResolution + fract(uTime) * 61.0) - 0.5) * uNoise;
   float staticNoise = 0.3 + 0.4 * hash(floor(vUv * uResolution * 0.25) + uTime * 7.0);
   color = mix(color, vec3(staticNoise), uStatic * 0.6);
   vec2 d = vUv - 0.5;
-  color *= clamp(1.0 - uVignette * dot(d, d) * 2.4, 0.0, 1.0);
+  float vignette = uVignette * (1.0 + uPulse * uBeat);
+  color *= clamp(1.0 - vignette * dot(d, d) * 2.4, 0.0, 1.0);
   color *= 1.0 - uFade;
   gl_FragColor = vec4(max(color, 0.0), 1.0);
 }
@@ -62,6 +71,10 @@ export interface AtmosphereUniforms {
   vignette: number;
   staticAmount: number;
   fade: number;
+  desaturate: number;
+  tint: number;
+  pulse: number;
+  beat: number;
 }
 
 export function createAtmospherePass(): ShaderPass {
@@ -75,6 +88,10 @@ export function createAtmospherePass(): ShaderPass {
       uVignette: { value: 0.9 },
       uStatic: { value: 0 },
       uFade: { value: 0 },
+      uDesaturate: { value: 0 },
+      uTint: { value: 0 },
+      uPulse: { value: 0 },
+      uBeat: { value: 0 },
       uResolution: { value: new THREE.Vector2(1280, 720) },
     },
     vertexShader,
@@ -90,6 +107,10 @@ export function applyAtmosphere(pass: ShaderPass, time: number, values: Atmosphe
   (uniforms['uVignette'] as THREE.IUniform).value = values.vignette;
   (uniforms['uStatic'] as THREE.IUniform).value = values.staticAmount;
   (uniforms['uFade'] as THREE.IUniform).value = values.fade;
+  (uniforms['uDesaturate'] as THREE.IUniform).value = values.desaturate;
+  (uniforms['uTint'] as THREE.IUniform).value = values.tint;
+  (uniforms['uPulse'] as THREE.IUniform).value = values.pulse;
+  (uniforms['uBeat'] as THREE.IUniform).value = values.beat;
 }
 
 export function resizeAtmosphere(pass: ShaderPass, width: number, height: number): void {

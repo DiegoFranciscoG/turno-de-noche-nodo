@@ -62,6 +62,7 @@ test('noche 3D: FPS y peso con CPU de gama media (T-11)', async ({ page }) => {
   const result = await measure(page, async () => {
     await page.goto('./?semilla=N1-0042');
     await page.getByRole('button', { name: 'Empezar turno' }).click();
+    await page.getByRole('button', { name: 'Saltar' }).click();
     await page.getByRole('button', { name: 'Monitor' }).click();
   });
   report('3D', result);

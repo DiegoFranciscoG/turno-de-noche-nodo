@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { atmosphereFor, flicker, heartbeatEnvelope } from '../app/atmosphere';
 import type { GameViewState, SessionController } from '../app/session-controller';
+import { powerSource } from '../sim/power';
 import type { DoorSide, NightParams } from '../sim/night';
 import { applyAtmosphere, createAtmospherePass, resizeAtmosphere } from './atmosphere-pass';
 import { buildThreatFigure, type ThreatFigure } from './threat-figure';
@@ -19,6 +21,23 @@ const PLAYER_EXPOSURE = 1.25;
 const CCTV_EXPOSURE = 3.4;
 const MAX_PIXEL_RATIO = 1.5;
 const QUALITY_STEPS = [1, 0.75, 0.5] as const;
+/** Cinemática de apertura: recepción → pasillo de servicio → NOC (segundos). */
+const OPENING_SECONDS = 13;
+const OPENING_CUES = [0, 0.33, 0.66] as const;
+const OPENING_PATH: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]> = [
+  [new THREE.Vector3(16.6, 1.65, 3.6), new THREE.Vector3(17.9, 1.4, 1.0)],
+  [new THREE.Vector3(13.4, 1.6, 0.9), new THREE.Vector3(6.0, 1.4, 0.9)],
+  [new THREE.Vector3(6.2, 1.55, 0.9), new THREE.Vector3(2.0, 1.3, 1.0)],
+  [new THREE.Vector3(2.0, 1.4, 1.3), new THREE.Vector3(0, 1.0, -1.5)],
+  [new THREE.Vector3(0, 1.32, 1.6), new THREE.Vector3(0, 1.15, -2.0)],
+];
+
+interface OpeningRun {
+  readonly startedAt: number;
+  readonly onCue: (index: number) => void;
+  readonly onDone: () => void;
+  cue: number;
+}
 const SLOW_FRAME_MS = 28;
 const FAST_FRAME_MS = 14;
 
@@ -50,6 +69,10 @@ export class NightView {
   #frameSeconds = 0;
   #frames = 0;
   #qualityCheckAt = 2;
+  #opening: OpeningRun | null = null;
+  #openingRequest: Omit<OpeningRun, 'startedAt' | 'cue'> | null = null;
+  readonly #openingPositions = new THREE.CatmullRomCurve3(OPENING_PATH.map(([p]) => p.clone()));
+  readonly #openingTargets = new THREE.CatmullRomCurve3(OPENING_PATH.map(([, l]) => l.clone()));
 
   constructor(container: HTMLElement, controller: SessionController) {
     this.#container = container;
@@ -123,6 +146,58 @@ export class NightView {
     this.#renderer.setAnimationLoop((timestamp) => this.#frame(timestamp));
   }
 
+  /** Textos de los monitores del NOC (los arma la interfaz, que tiene los textos). */
+  setScreens(power: readonly string[], log: readonly string[]): void {
+    this.#world.setScreens(power, log);
+  }
+
+  /** Recorrido de apertura con letreros; `skipOpening` lo termina de inmediato. */
+  playOpening(onCue: (index: number) => void, onDone: () => void): void {
+    this.#openingRequest = { onCue, onDone };
+  }
+
+  skipOpening(): void {
+    // También si se salta antes del primer cuadro (la solicitud aún no empezó).
+    const done = this.#opening?.onDone ?? this.#openingRequest?.onDone;
+    this.#opening = null;
+    this.#openingRequest = null;
+    this.#resetSeat();
+    done?.();
+  }
+
+  #resetSeat(): void {
+    this.#player.position.copy(this.#world.seat);
+    this.#yaw = 0;
+    this.#targetYaw = 0;
+    this.#player.rotation.set(0, 0, 0);
+  }
+
+  #updateOpening(time: number, reduceMotion: boolean): void {
+    if (this.#openingRequest) {
+      this.#opening = { ...this.#openingRequest, startedAt: time, cue: -1 };
+      this.#openingRequest = null;
+    }
+    const run = this.#opening;
+    if (!run) return;
+    const progress = Math.min(1, (time - run.startedAt) / OPENING_SECONDS);
+    const cue = OPENING_CUES.reduce<number>(
+      (last, at, index) => (progress >= at ? index : last),
+      0,
+    );
+    if (cue !== run.cue) {
+      run.cue = cue;
+      run.onCue(cue);
+    }
+    if (progress >= 1) {
+      this.skipOpening();
+      return;
+    }
+    // Con "reducir movimiento" son tres planos fijos con cortes, sin desplazamiento.
+    const eased = reduceMotion ? ([0, 0.5, 1][cue] ?? 1) : progress * progress * (3 - 2 * progress);
+    this.#player.position.copy(this.#openingPositions.getPoint(eased));
+    this.#player.lookAt(this.#openingTargets.getPoint(eased));
+  }
+
   /** Gira la vista hacia una puerta (lo usan los atajos y los botones de luz). */
   lookAt(side: DoorSide | 'center'): void {
     this.#targetYaw = side === 'left' ? DOOR_YAW : side === 'right' ? -DOOR_YAW : 0;
@@ -176,15 +251,19 @@ export class NightView {
     this.#controller.tick(delta);
     const state = this.#controller.store.state;
     const reduceMotion = state.settings.reduceMotion;
+    const opening = state.phase === 'opening';
+    if (opening) this.#updateOpening(time, reduceMotion);
 
-    if (!state.night.monitorOpen && state.phase === 'playing') {
+    if (!opening && !state.night.monitorOpen && state.phase === 'playing') {
       if (this.#pressed.has('ArrowLeft')) this.#targetYaw += KEY_TURN_SPEED * delta;
       if (this.#pressed.has('ArrowRight')) this.#targetYaw -= KEY_TURN_SPEED * delta;
       this.#targetYaw = THREE.MathUtils.clamp(this.#targetYaw, -YAW_LIMIT, YAW_LIMIT);
     }
-    const smoothing = reduceMotion ? 1 : Math.min(1, delta * 8);
-    this.#yaw += (this.#targetYaw - this.#yaw) * smoothing;
-    this.#player.rotation.set(0, this.#yaw, 0);
+    if (!opening) {
+      const smoothing = reduceMotion ? 1 : Math.min(1, delta * 8);
+      this.#yaw += (this.#targetYaw - this.#yaw) * smoothing;
+      this.#player.rotation.set(0, this.#yaw, 0);
+    }
 
     this.#syncWorld(state);
     this.#world.update(time, delta, reduceMotion);
@@ -202,12 +281,21 @@ export class NightView {
     this.#static = Math.max(0, this.#static - delta * 4);
 
     const fade = this.#ending(state, time, reduceMotion);
+    const look = atmosphereFor(opening ? 0 : state.session.shift.dread, {
+      reduceMotion,
+      blackout: state.night.blackout,
+    });
+    this.#world.setDread(look.fogDensity, flicker(time, look.flickerDepth));
     applyAtmosphere(this.#atmosphere, time, {
       mode: cctv ? 1 : 0,
-      noise: cctv ? 0.07 : 0.035,
-      vignette: cctv ? 0.6 : 0.9,
+      noise: cctv ? 0.07 : look.noise,
+      vignette: cctv ? 0.6 : look.vignette,
       staticAmount: this.#static,
       fade,
+      desaturate: cctv ? 0 : look.desaturate,
+      tint: cctv ? 0 : look.tint,
+      pulse: cctv ? 0 : look.pulseDepth,
+      beat: heartbeatEnvelope(time, look.heartbeatBpm),
     });
     this.#composer.render(delta);
   }
@@ -218,7 +306,12 @@ export class NightView {
     this.#world.setDoor('right', night.doors.right);
     this.#world.setDoorLight('left', night.lights.left);
     this.#world.setDoorLight('right', night.lights.right);
-    this.#world.setBlackout(night.blackout);
+    const { power } = state.session;
+    this.#world.setPower({
+      officeLights: power.circuitsOn['office-lights'] !== false,
+      emergency: powerSource(power) !== 'utility',
+      blackout: night.blackout,
+    });
 
     if (this.#endedAt >= 0 && night.status === 'lost' && state.settings.scares) return;
     const room = this.#params.rooms.find((candidate) => candidate.id === night.threatRoom);

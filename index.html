@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
-      content="Terror en 3D en el turno de noche de un centro de datos: vigila las cámaras, cuida la batería del UPS y sobrevive hasta las 06:00."
+      content="Terror en 3D en el turno de noche de un centro de datos: cumple las tareas de la hoja de turno antes de que venzan, aprende operación de centros de datos y sobrevive hasta las 06:00."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Turno de Noche — Nodo Tomebamba</title>
@@ -20,6 +20,10 @@
         <h1 id="intro-title"></h1>
         <p id="intro-subtitle" class="subtitle"></p>
         <p id="intro-warning" class="warning" role="note"></p>
+        <fieldset class="difficulty">
+          <legend id="difficulty-title"></legend>
+          <div id="difficulty-options" class="difficulty-options"></div>
+        </fieldset>
         <fieldset class="settings">
           <label
             ><input id="setting-scares" type="checkbox" /> <span id="label-scares"></span
@@ -29,6 +33,7 @@
           ></label>
           <label><input id="setting-sound" type="checkbox" /> <span id="label-sound"></span></label>
         </fieldset>
+        <p id="best-score" class="subtitle" hidden></p>
         <button id="start" class="primary" type="button"></button>
         <h2 id="controls-title"></h2>
         <p id="controls-text"></p>
@@ -38,10 +43,25 @@
       </div>
     </section>
 
+    <section id="opening" class="opening" hidden>
+      <p id="opening-text" class="opening-text" role="status" aria-live="polite"></p>
+      <button id="skip" class="skip" type="button"></button>
+    </section>
+
     <div id="hud" class="hud" hidden>
       <header class="hud-top">
-        <p class="clock"><span id="clock">22:00</span></p>
-        <div class="power" aria-live="off">
+        <div class="hud-time">
+          <p class="clock"><span id="clock">22:00</span></p>
+          <p id="location" class="location"></p>
+        </div>
+        <div id="tension" class="tension" role="img">
+          <span id="tension-label" class="tension-label" aria-hidden="true"></span>
+          <span class="tension-bar" aria-hidden="true"
+            ><span id="tension-fill" class="tension-fill"></span
+          ></span>
+        </div>
+        <div class="power">
+          <p id="power-source" class="power-source"></p>
           <div class="battery" aria-hidden="true">
             <div id="battery-fill" class="battery-fill"></div>
           </div>
@@ -53,12 +73,27 @@
       </header>
       <p id="blackout" class="blackout" role="alert" hidden></p>
 
+      <aside class="agenda" aria-labelledby="agenda-toggle">
+        <div id="mission-cards" class="mission-cards"></div>
+        <p id="agenda-next" class="agenda-next"></p>
+        <button
+          id="agenda-toggle"
+          class="agenda-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="agenda-list"
+        ></button>
+        <ol id="agenda-list" class="agenda-list" hidden></ol>
+      </aside>
+
+      <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
       <nav id="cctv" class="cctv" hidden>
         <p class="cctv-label"><span id="rec" class="rec"></span> <span id="cctv-label"></span></p>
         <div id="cctv-buttons" class="cctv-buttons"></div>
       </nav>
 
-      <div class="controls">
+      <div id="controls-noc" class="controls">
         <button id="btn-door-left" type="button" aria-pressed="false"></button>
         <button id="btn-light-left" type="button" aria-pressed="false"></button>
         <button id="btn-monitor" class="monitor" type="button" aria-pressed="false"></button>
@@ -67,12 +102,22 @@
       </div>
     </div>
 
+    <section id="dialogue" class="dialogue" aria-labelledby="dialogue-speaker" hidden>
+      <p id="dialogue-speaker" class="dialogue-speaker"></p>
+      <p id="dialogue-text" class="dialogue-text" aria-live="polite"></p>
+      <div id="dialogue-actions" class="dialogue-actions"></div>
+    </section>
+
     <p id="captions" class="captions" role="status" aria-live="polite" data-visible="false"></p>
 
     <section id="ending" class="ending" aria-labelledby="ending-title" hidden>
-      <div class="intro-card">
+      <div class="intro-card report-card">
         <h2 id="ending-title"></h2>
         <p id="ending-text"></p>
+        <h3 id="report-title"></h3>
+        <p id="report-score" class="report-score"></p>
+        <ol id="report-list" class="report-list"></ol>
+        <p id="report-best" class="subtitle"></p>
         <p id="ending-seed" class="subtitle"></p>
         <div class="ending-actions">
           <button id="replay" type="button"></button>

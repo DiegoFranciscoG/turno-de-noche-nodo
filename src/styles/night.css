@@ -326,6 +326,435 @@ button.primary {
   background: #0e1528;
 }
 
+.difficulty {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.difficulty legend {
+  margin-bottom: 0.35rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.difficulty-options {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.difficulty-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.6rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.difficulty-option:has(input:checked) {
+  border-color: var(--accent);
+  background: rgb(80 62 16 / 35%);
+}
+
+.difficulty-option input {
+  grid-row: span 2;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+}
+
+.difficulty-name {
+  font-weight: 700;
+}
+
+.difficulty-text {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Cinemática: franjas negras arriba y abajo, letrero centrado. */
+.opening {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding: 0 1rem calc(13vh + 1rem);
+  pointer-events: none;
+  background: linear-gradient(#000 0 11vh, transparent 11vh calc(100% - 11vh), #000 0);
+}
+
+.opening[hidden] {
+  display: none;
+}
+
+.opening-text {
+  max-width: 40rem;
+  font-size: 1.25rem;
+  text-align: center;
+  text-shadow: 0 0 10px #000;
+}
+
+.skip {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(11vh + 0.5rem);
+  pointer-events: auto;
+}
+
+.hud-time {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.location {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.tension {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-width: 9rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.tension-bar {
+  width: 9rem;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 12%);
+}
+
+.tension-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #8fb3ff;
+  transition: width 0.6s linear;
+}
+
+.tension[data-stage='uneasy'] .tension-fill {
+  background: var(--accent);
+}
+
+.tension[data-stage='tense'] .tension-fill,
+.tension[data-stage='panic'] .tension-fill {
+  background: var(--danger);
+}
+
+.tension[data-stage='panic'] {
+  color: var(--danger);
+}
+
+.power-source {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.power-source[data-source='battery'],
+.power-source[data-source='none'] {
+  color: var(--danger);
+}
+
+.power-source[data-source='generator'] {
+  color: var(--accent);
+}
+
+/* Hoja de turno y tareas en curso. */
+.agenda {
+  position: absolute;
+  top: 5.2rem;
+  left: 0.6rem;
+  width: min(21rem, 44vw);
+  max-height: calc(100% - 11rem);
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  pointer-events: auto;
+}
+
+.mission-cards {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.mission-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid #8fb3ff;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.mission-card[data-kind='incident'] {
+  border-left-color: var(--danger);
+}
+
+.mission-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.mission-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.countdown {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.mission-card[data-urgency='mid'] .countdown {
+  color: var(--accent);
+}
+
+.mission-card[data-urgency='high'] .countdown {
+  color: var(--danger);
+  animation: urgent 1.2s ease-in-out infinite;
+}
+
+/* Un pulso suave por segundo como mucho (WCAG 2.3.1): no es un destello. */
+@keyframes urgent {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.deadline {
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 10%);
+}
+
+.deadline-fill {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.mission-card[data-urgency='mid'] .deadline-fill {
+  background: var(--accent);
+}
+
+.mission-card[data-urgency='high'] .deadline-fill {
+  background: var(--danger);
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+
+.steps li[data-done='true'] {
+  color: var(--ok);
+  text-decoration: line-through;
+}
+
+.briefing {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.briefing summary {
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.hint {
+  padding: 0.3rem 0.5rem;
+  border-left: 3px solid var(--accent);
+  font-size: 0.82rem;
+  background: rgb(80 62 16 / 30%);
+}
+
+.hint-button {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.hint-button[data-offered='true'] {
+  border-color: var(--accent);
+}
+
+.agenda-next {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.agenda-next:empty {
+  display: none;
+}
+
+.agenda-toggle {
+  justify-self: start;
+  min-height: 36px;
+  font-size: 0.85rem;
+}
+
+.agenda-list {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 0.82rem;
+}
+
+.agenda-list li {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr auto;
+  gap: 0.4rem;
+  padding: 0.15rem 0;
+}
+
+.agenda-time {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.agenda-list li[data-status='completed'] .agenda-status {
+  color: var(--ok);
+}
+
+.agenda-list li[data-status='failed'] .agenda-status {
+  color: var(--danger);
+}
+
+.agenda-list li[data-status='active'] .agenda-status {
+  color: var(--accent);
+}
+
+/* Avisos: tarea nueva, cumplida, vencida o error. */
+.toasts {
+  position: absolute;
+  top: 5.2rem;
+  right: 0.6rem;
+  width: min(22rem, 44vw);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.toast {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid #8fb3ff;
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+.toast[data-tone='ok'] {
+  border-left-color: var(--ok);
+}
+
+.toast[data-tone='bad'] {
+  border-left-color: var(--danger);
+}
+
+.toast-title {
+  font-weight: 700;
+}
+
+.toast-body {
+  color: var(--muted);
+}
+
+.report-card {
+  width: min(44rem, 100%);
+}
+
+.report-card h3 {
+  margin: 0.3rem 0 0;
+  color: var(--accent);
+}
+
+.report-score {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+}
+
+.report-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.report-list li[data-status='completed'] .report-line-title {
+  color: var(--ok);
+}
+
+.report-list li[data-status='failed'] .report-line-title {
+  color: var(--danger);
+}
+
+.report-line-title {
+  font-weight: 700;
+}
+
+.report-line-score {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.report-line-lesson {
+  font-size: 0.9rem;
+}
+
+/* Diálogo del guion: subtítulos siempre visibles y opciones como botones reales. */
+.dialogue {
+  position: fixed;
+  left: 50%;
+  bottom: 4.6rem;
+  transform: translateX(-50%);
+  width: min(40rem, calc(100vw - 1.2rem));
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: rgb(6 9 18 / 94%);
+  box-shadow: 0 0 24px rgb(0 0 0 / 70%);
+}
+
+.dialogue[hidden] {
+  display: none;
+}
+
+.dialogue-speaker {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.dialogue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 @media (max-height: 500px) {
   html,
   body {
@@ -342,6 +771,21 @@ button.primary {
 
   .captions {
     bottom: 8rem;
+  }
+
+  .agenda,
+  .toasts {
+    top: 4.4rem;
+    max-height: calc(100% - 9rem);
+  }
+
+  .toast {
+    font-size: 0.8rem;
+  }
+
+  .dialogue {
+    bottom: 3.9rem;
+    padding: 0.5rem 0.8rem;
   }
 }
 
