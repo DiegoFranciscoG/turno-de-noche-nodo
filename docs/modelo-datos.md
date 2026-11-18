@@ -210,6 +210,7 @@ erDiagram
 | NIGHT_STATE | `energyKWh` | `number` | 0 ≤ x ≤ útil | energía = carga × tiempo |
 | NIGHT_STATE | `doors`, `lights`, `monitorOpen`, `camera` | estado de la interfaz | — | carga del UPS |
 | NIGHT_STATE | `threatRoom`, `threatInRoomSeconds`, `nextMoveAt` | posición y relojes de la amenaza | — | — |
+| NIGHT_STATE | `contactSeconds` | `number` | ≥ 0 | tiempo que el jugador lleva en la sala de la amenaza; el ataque cuenta desde el encuentro |
 | NIGHT_STATE | `rngState` | `number` | entero de 32 bits | azar guardado en el estado (determinismo) |
 | NIGHT_STATE | `status` | `'playing' \| 'won' \| 'lost'` | — | — |
 
@@ -268,3 +269,16 @@ erDiagram
 | GAME_TEXTS | `schemaVersion`, `texts`, `captions` | `2`, mapa clave → texto, mapa sala → subtítulo | toda clave declarada en el esquema | textos fuera del código (traducibles) |
 
 Reglas que verifican las pruebas: un buen operador completa las cinco misiones del turno 1 con 100 puntos; si nadie atiende el corte, la batería se agota y hay apagón; desconectar un circuito crítico o apagar el ATS cuenta como error con explicación; Aprendiz da más autonomía que Operador; cada acción solo funciona en su lugar (NOC, pasillo frío o sala eléctrica).
+
+## 9. Plano caminable (rediseño en primera y tercera persona)
+
+El jugador ya no viaja con un temporizador: camina. `src/app/walkable.ts` describe el piso como rectángulos que se tocan en puertas y pasillos; cada rectángulo pertenece a una **zona**, que es el NOC o una sala de la simulación de la amenaza. La escena 3D avisa a la sesión cuando el operador cambia de zona.
+
+| Entidad | Campo | Tipo | Restricción | Regla |
+|---|---|---|---|---|
+| WALK_AREA | `zone`, `x0`, `x1`, `z0`, `z1` | zona, metros | x0 < x1, z0 < z1 | el orden decide la zona en las uniones (el pasillo frío antes que la sala) |
+| WALK_AREA | `door` | `left \| right` opcional | vano de una puerta del NOC | con la puerta cerrada deja de ser caminable |
+| PLAYER_STATE | `location`, `seated` | zona, `boolean` | sentado solo en el NOC | monitor, luces y consolas solo sentado; puertas también de pie dentro del NOC |
+| WAYPOINT / LINK | puntos y tramos de "Ir a" | metros | cada tramo cabe con un cuerpo de 0,26 m de radio | Dijkstra evita las puertas cerradas |
+
+Reglas que verifican las pruebas: cada punto cae en su zona; el escritorio y los racks no se pisan; una puerta cerrada no se atraviesa; al chocar el operador se desliza por la pared; desde el escritorio hay camino caminable a cada destino y el operador llega sin trabarse; con las dos puertas cerradas no hay salida.

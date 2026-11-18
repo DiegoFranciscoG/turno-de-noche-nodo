@@ -62,6 +62,8 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | F52 | W3C — *Understanding SC 2.3.1: Three Flashes or Below Threshold* (WCAG 2.2) | https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html | 2026-11-17 | No más de tres destellos por segundo, o quedar bajo los umbrales de destello general y rojo; aplica a los sustos y luces del juego |
 | F53 | Foro de three.js y guías técnicas sobre CSP con decodificadores WASM | https://discourse.threejs.org/t/how-to-set-content-security-policy-for-usegltfs/51398 | 2026-11-17 | DRACO y KTX2 compilan WebAssembly: con la CSP actual fallarían; harían falta `'wasm-unsafe-eval'` y workers. Fuentes no oficiales: por eso el prototipo no usa esos formatos |
 | F54 | NFPA — respuestas a comentarios públicos de NFPA 110 (ciclo 2024, comité EPS-AAA) | https://docinfofiles.nfpa.org/files/AboutTheCodes/110/110_A2024_EPS_AAA_FD_PIResponses.pdf | 2026-11-17 | Tabla 4.1(b): un sistema "Tipo 10" restablece la energía en 10 s o menos. Si un UPS sostiene la carga crítica, no es obligatorio que el generador entre en menos de 10 s: la capacidad de las baterías fija cuánto tiempo hay para que entre |
+| F55 | npm — paquete `@fontsource/cormorant-garamond` | https://www.npmjs.com/package/@fontsource/cormorant-garamond | 2026-11-18 | Versión 5.3.0, licencia SIL OFL 1.1 (metadatos del registro); títulos y voces del rediseño |
+| F56 | npm — paquete `@fontsource/jost` | https://www.npmjs.com/package/@fontsource/jost | 2026-11-18 | Versión 5.3.0, licencia SIL OFL 1.1 (metadatos del registro); textos de la interfaz |
 
 ## 2. Reglas derivadas
 

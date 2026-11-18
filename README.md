@@ -16,12 +16,14 @@ Hechas (turno 1 "El corte", jugable de principio a fin):
 - **Hoja de turno con plazos reales**: cinco tareas entre las 22:00 y las 06:00 (recibir el turno, ronda de temperatura, corte de energía, respaldo nocturno y un acceso sin orden de trabajo). Cada una tiene pasos, contexto, tres pistas que cuestan puntos y una explicación al cumplirla o al vencer.
 - **El plazo es la física**: en el corte, el tiempo disponible es la autonomía del UPS (energía ÷ carga); bajar cargas no críticas lo alarga y el ATS en manual explica por qué el generador no entró.
 - **Tensión que se ve y se oye**: al acercarse un plazo crecen la niebla, el parpadeo suave de las luces, la pérdida de color, el tinte rojo, el latido y un dron grave. Todo bajo 3 cambios por segundo (WCAG 2.3.1).
-- **Tres lugares en 3D**: NOC (puertas, luces, monitor), pasillo frío de la fila C (cámara térmica, baldosas y paneles ciegos) y sala eléctrica (tablero de cargas, ATS y luces de fuente), con fundido al caminar. Todo se puede tocar en la escena o con botones accesibles.
+- **Caminas por el Nodo en primera o tercera persona**: un operador con chaleco de alta visibilidad y linterna recorre el NOC, los pasillos, la recepción, la sala de cómputo y la sala eléctrica, con colisiones contra paredes y puertas. Teclado (WASD), ratón o pantalla táctil (palanca virtual); "Ir a" lo hace caminar solo, para quien juega solo con teclado.
+- **Equipos que se usan de verdad**: en el pasillo frío, cámara térmica, baldosas y paneles ciegos; en la sala eléctrica, tablero de cargas, ATS y luces de fuente; en el NOC, puertas, luces y monitor. Te acercas, apuntas y pulsas E (o tocas), y cada acción también tiene un botón accesible.
+- **Menú de videojuego**: advertencia de contenido, menú sobre la escena 3D (con la figura esperando al fondo del pasillo), dificultad, ajustes, controles y créditos; tipografía Cormorant Garamond y Jost, sin íconos.
 - **Monitor con consolas**: cámaras con visión nocturna, consola de respaldos (regla 3-2-1), bitácora de accesos y mesa de servicio con matriz impacto × urgencia.
 - **Amenaza ligada a la tensión**: se mueve más cuando estás bajo presión; no se mueve mientras la miras en su cámara; fuera del NOC no hay puertas y te avisa cuando entra a tu zona.
 - **Guion en ink**: cinemática de apertura, entrega de turno de Rosa y una llamada o mensaje por tarea; el reloj se detiene mientras se lee.
 - **Informe del turno** con puntaje por tarea y la lección de cada una; mejor puntaje y ajustes guardados en el dispositivo.
-- **Adaptable**: tres dificultades (Aprendiz, Operador, Turno real), sustos desactivables, reducir movimiento, subtítulos, teclado completo, celular horizontal y escritorio, resolución adaptativa.
+- **Adaptable**: tres dificultades (Aprendiz, Operador, Turno real), sustos desactivables, reducir movimiento, subtítulos, teclado completo, celular horizontal y escritorio, resolución adaptativa, cámara en primera o tercera persona.
 - **Guardado local con suma de verificación y migraciones**: si alguien edita el progreso, el juego lo detecta y empieza de cero sin romperse.
 
 Planificadas: más turnos, expediente técnico, tablero de evidencias, voces, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
@@ -109,7 +111,7 @@ GitHub Pages con GitHub Actions (fase 9). Límites verificados: sitio publicado 
 ## Fuentes de datos y licencias
 - Rangos térmicos: ASHRAE TC 9.9, *Thermal Guidelines for Data Processing Environments*, 5.ª ed. (2021); valores citados con palabras propias.
 - Infraestructura: ANSI/TIA-942-C (2024). Gestión de servicios: ITIL® (Version 5); ITIL® es marca registrada de AXELOS Limited (grupo PeopleCert).
-- Fuentes tipográficas: Atkinson Hyperlegible Next y JetBrains Mono (SIL OFL 1.1).
+- Fuentes tipográficas: Cormorant Garamond y Jost (SIL OFL 1.1), autoalojadas con Fontsource.
 - Lista completa con enlaces y fechas en [docs/investigacion.md](docs/investigacion.md).
 
 ## Autor

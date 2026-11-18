@@ -33,8 +33,8 @@ Todas las dependencias se instalan con versión exacta (`save-exact`), sin rango
 ## c) Licencias de arte y fuentes
 | Recurso | Licencia | Fuente | Estado |
 |---|---|---|---|
-| Atkinson Hyperlegible Next | SIL OFL 1.1 | F20 | En uso (autoalojada, solo subconjunto latino) |
-| JetBrains Mono | SIL OFL 1.1 | F21 | En uso (autoalojada) |
+| Atkinson Hyperlegible Next | SIL OFL 1.1 | F20 | Reemplazada en el rediseño (nov-2026) por Cormorant Garamond y Jost (F55, F56) |
+| JetBrains Mono | SIL OFL 1.1 | F21 | Reemplazada en el rediseño (nov-2026) |
 | Kenney (UI Pack Sci-Fi y paquetes 3D) | CC0 | F22, F51 | Propuesto para la fase 8 |
 | Poly Haven, ambientCG | CC0 | F49, F50 | Propuesto para materiales y HDRI de la fase 8 |
 | Arte de los prototipos | Original del proyecto | — | Geometría y texturas generadas en código; sin imágenes externas |
