@@ -137,6 +137,22 @@ describe('noche: la amenaza', () => {
     expect(run(back, relentless, 2).status).toBe('lost');
   });
 
+  it('si la amenaza ya estaba en la sala, el plazo cuenta desde que entras; dormida no ataca', () => {
+    const config = withThreat({ activeFromHour: 0 });
+    const waiting = {
+      ...createNight(config, 5),
+      threatRoom: 'reception',
+      threatInRoomSeconds: 500,
+    };
+    const visitor = { ...CALM_ENVIRONMENT, playerRoom: 'reception' };
+    const limit = config.threat.attackDelaySeconds;
+    expect(run(waiting, config, limit - 1, undefined, visitor).status).toBe('playing');
+    expect(run(waiting, config, limit + 1, undefined, visitor).status).toBe('lost');
+    const asleep = withThreat({ activeFromHour: 1 });
+    const early = { ...createNight(asleep, 5), threatRoom: 'reception' };
+    expect(run(early, asleep, 30, undefined, visitor).status).toBe('playing');
+  });
+
   it('la tensión vuelve más agresiva a la amenaza', () => {
     const calm = withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(0.1) });
     const moves = (factor: number): number => {

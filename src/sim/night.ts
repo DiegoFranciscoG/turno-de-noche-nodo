@@ -62,6 +62,8 @@ export interface NightState {
   readonly blackout: boolean;
   readonly threatRoom: string;
   readonly threatInRoomSeconds: number;
+  /** Segundos que el jugador lleva en la misma sala que la amenaza (fuera del NOC). */
+  readonly contactSeconds: number;
   readonly nextMoveAt: number;
   readonly status: NightStatus;
   readonly rngState: number;
@@ -102,6 +104,7 @@ export function createNight(params: NightParams, seed: number): NightState {
     blackout: false,
     threatRoom: params.threat.startRoom,
     threatInRoomSeconds: 0,
+    contactSeconds: 0,
     nextMoveAt: params.threat.activeFromHour * params.realSecondsPerGameHour,
     status: 'playing',
     rngState: seed >>> 0,
@@ -194,14 +197,19 @@ export function advanceNight(
     return { ...next, status: 'won' };
   }
 
-  // Fuera del NOC no hay puertas: si la amenaza llega a la sala del jugador, se queda
-  // acechando y ataca al cumplirse el plazo; el jugador tiene ese tiempo para huir al NOC.
+  // Fuera del NOC no hay puertas: si el jugador y la amenaza coinciden en una sala, ella
+  // acecha y ataca al cumplirse el plazo, contado desde el encuentro (nunca desde antes):
+  // el jugador siempre tiene ese tiempo para huir. Dormida (antes de su hora) no ataca.
+  const awake = elapsedSeconds >= params.threat.activeFromHour * params.realSecondsPerGameHour;
   if (env.playerRoom !== null && next.threatRoom === env.playerRoom) {
+    const contactSeconds = state.contactSeconds + dtSeconds;
+    next = { ...next, contactSeconds };
     const limit = next.blackout
       ? params.threat.blackoutAttackSeconds
       : params.threat.attackDelaySeconds;
-    return next.threatInRoomSeconds >= limit ? { ...next, status: 'lost' } : next;
+    return awake && contactSeconds >= limit ? { ...next, status: 'lost' } : next;
   }
+  if (next.contactSeconds !== 0) next = { ...next, contactSeconds: 0 };
 
   const room = roomById(params, next.threatRoom);
   if (room.door !== null && env.playerRoom === null) {
