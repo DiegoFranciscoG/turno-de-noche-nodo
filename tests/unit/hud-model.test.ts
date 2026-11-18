@@ -9,16 +9,26 @@ import {
 import { buildContent } from '../../src/app/content';
 import { formatDuration } from '../../src/app/format';
 import {
+  accessLogView,
   activeViews,
+  backupView,
+  circuitViews,
   dreadStage,
   missionViews,
   nextUpcoming,
   powerView,
+  thermalView,
 } from '../../src/app/hud-model';
 import {
   createSession,
   markHandoverRead,
+  measureThermal,
+  moveTo,
+  openBackupConsole,
+  pressCircuit,
+  rerunBackupJob,
   tickSession,
+  type GameContent,
   type SessionState,
 } from '../../src/app/session';
 import { SessionController } from '../../src/app/session-controller';
@@ -34,11 +44,31 @@ const content = buildContent({
   rowMission: readJson('data/missions/ch01-row-c.json'),
 });
 
-function until(state: SessionState, clock: string): SessionState {
+/** Sin amenaza: estas pruebas miran la interfaz, no la supervivencia. */
+const calm: GameContent = {
+  ...content,
+  night: {
+    ...content.night,
+    threat: { ...content.night.threat, aggressionByHour: Array(8).fill(0) },
+  },
+};
+
+/** Sin corte de energía: para llegar a la madrugada sin apagón. */
+const quiet: GameContent = {
+  ...calm,
+  shift: {
+    ...calm.shift,
+    missions: calm.shift.missions.map((mission) =>
+      mission.id === 'utility-outage' ? { ...mission, trigger: undefined } : mission,
+    ),
+  },
+};
+
+function until(state: SessionState, clock: string, def: GameContent = calm): SessionState {
   const target = minutesFromStart(clock, content.shift.startHour);
   let next = state;
   while (next.status === 'playing' && next.shift.minute < target)
-    next = tickSession(next, content, 0.25);
+    next = tickSession(next, def, 0.25);
   return next;
 }
 
@@ -89,6 +119,58 @@ describe('modelo de la interfaz', () => {
   it('con la red eléctrica no hay autonomía que contar', () => {
     const power = powerView(createSession(content, 1, 'operador'), content);
     expect(power).toMatchObject({ source: 'utility', minutesLeft: null, percent: 100 });
+  });
+});
+
+describe('vistas de las estaciones y consolas', () => {
+  it('la fila C se ve igual hasta medir; al medir aparecen temperaturas y el panel caliente', () => {
+    let s = moveTo(createSession(content, 4242, 'operador'), content, 'cold-aisle');
+    s = until(s, '22:04');
+    const before = thermalView(s, content);
+    expect(before.measured).toBe(false);
+    expect(before.racks.map((rack) => rack.id)).toEqual(['C5', 'C6', 'C7', 'C8', 'C9']);
+    expect(before.racks.flatMap((r) => r.slots).every((slot) => slot.inletC === null)).toBe(true);
+    const c7 = before.racks.find((rack) => rack.id === 'C7');
+    expect(c7?.slots.filter((slot) => slot.look === 'panel')).toHaveLength(2);
+
+    const after = thermalView(measureThermal(s), content);
+    expect(after.measured).toBe(true);
+    const servers = after.racks.flatMap((r) => r.slots).filter((slot) => slot.look === 'server');
+    expect(servers.every((slot) => slot.inletC !== null && slot.inRange !== null)).toBe(true);
+    const hot = after.racks
+      .flatMap((r) => r.slots)
+      .filter((slot) => slot.surfaceC !== null && slot.surfaceC > after.range.max);
+    expect(hot.length).toBeGreaterThan(0);
+    expect(after.perforatedMax).toBe(3);
+  });
+
+  it('el tablero muestra cada circuito y su estado', () => {
+    let s = until(createSession(content, 1, 'operador'), '23:41');
+    s = moveTo(s, content, 'electrical-room');
+    s = until(s, '23:44');
+    s = pressCircuit(s, content, 'office-lights', false);
+    const circuits = circuitViews(s, content);
+    expect(circuits.find((c) => c.id === 'office-lights')).toMatchObject({
+      on: false,
+      critical: false,
+    });
+    expect(circuits.find((c) => c.id === 'racks-c-d')).toMatchObject({ on: true, critical: true });
+  });
+
+  it('la consola de respaldos explica la regla 3-2-1 y el reintento', () => {
+    let s = openBackupConsole(createSession(content, 1, 'operador'));
+    const initial = backupView(s, content);
+    expect(initial.rule.met).toBe(false);
+    expect(initial.jobs.find((job) => job.id === 'cloud')).toMatchObject({ status: 'failed' });
+    s = rerunBackupJob(s, content, 'cloud');
+    expect(backupView(s, content).jobs.find((job) => job.id === 'cloud')?.status).toBe('running');
+  });
+
+  it('la bitácora solo muestra los accesos que ya ocurrieron y marca el de 02:13', () => {
+    const early = accessLogView(until(createSession(content, 1, 'operador'), '22:10'), content);
+    expect(early.map((entry) => entry.time)).toEqual(['22:04']);
+    const late = accessLogView(until(createSession(quiet, 1, 'operador'), '02:14', quiet), quiet);
+    expect(late.filter((entry) => entry.suspicious).map((entry) => entry.badge)).toEqual(['0213']);
   });
 });
 

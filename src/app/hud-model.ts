@@ -1,4 +1,10 @@
+import { evaluateRule321, type Rule321 } from '../sim/backup';
+import type { AccessEntry } from '../sim/itsm';
+import { evaluateInlets } from '../sim/objectives';
 import { batteryMinutesLeft, powerLoadKw, powerSource, type PowerSource } from '../sim/power';
+import { countPerforated } from '../sim/row';
+import { surfaceTemperatureC, toSensorReading } from '../sim/thermal';
+import type { RangeC, TileKind } from '../sim/types';
 import { minutesFromStart, missionScore, urgency, type MissionStatus } from '../sim/shift';
 import type { GameContent, SessionState } from './session';
 
@@ -105,4 +111,143 @@ export function powerView(session: SessionState, content: GameContent): PowerVie
     minutesLeft: source === 'battery' && Number.isFinite(left) ? left : null,
     generatorStarting: power.generatorStartElapsed !== null,
   };
+}
+
+// ——— Pasillo frío: fila C vista con la cámara térmica ———
+
+export type SlotLook = 'server' | 'panel' | 'open' | 'blanked';
+
+export interface SlotView {
+  readonly level: number;
+  /** Lo que ve el operador: un equipo oculto parece un panel ciego más. */
+  readonly look: SlotLook;
+  readonly serverId: string | null;
+  /** Temperatura medida a la entrada (solo servidores registrados y después de medir). */
+  readonly inletC: number | null;
+  readonly inRange: boolean | null;
+  /** Temperatura de superficie del panel (delata un equipo oculto al medir). */
+  readonly surfaceC: number | null;
+}
+
+export interface RackView {
+  readonly index: number;
+  readonly id: string;
+  readonly tile: TileKind;
+  readonly slots: readonly SlotView[];
+}
+
+export interface ThermalView {
+  readonly measured: boolean;
+  readonly range: RangeC;
+  readonly perforatedUsed: number;
+  readonly perforatedMax: number;
+  readonly outOfRange: number;
+  readonly racks: readonly RackView[];
+}
+
+export function thermalView(session: SessionState, content: GameContent): ThermalView {
+  const row = session.thermalRow;
+  const { spec, range } = content.thermal;
+  const result = evaluateInlets(row, spec.thermal, range);
+  const measured = session.thermalMeasured;
+  return {
+    measured,
+    range,
+    perforatedUsed: countPerforated(row),
+    perforatedMax: spec.perforatedTiles,
+    outOfRange: result.outOfRange,
+    racks: row.racks.map((rack, index) => ({
+      index,
+      id: rack.id,
+      tile: row.tiles[index] ?? 'solid',
+      slots: rack.slots.map((slot, level) => {
+        const reading = result.readings.find((r) => r.rackIndex === index && r.level === level);
+        const look: SlotLook =
+          slot.kind === 'server'
+            ? 'server'
+            : slot.kind === 'hidden'
+              ? 'panel'
+              : slot.blanked
+                ? 'blanked'
+                : 'open';
+        return {
+          level,
+          look,
+          serverId: slot.kind === 'server' ? slot.id : null,
+          inletC: measured && reading ? reading.temperatureC : null,
+          inRange: measured && reading ? reading.inRange : null,
+          surfaceC:
+            measured && slot.kind === 'hidden'
+              ? toSensorReading(surfaceTemperatureC(row, index, level, spec.thermal), spec.thermal)
+              : null,
+        };
+      }),
+    })),
+  };
+}
+
+// ——— Sala eléctrica ———
+
+export interface CircuitView {
+  readonly id: string;
+  readonly label: string;
+  readonly kw: number;
+  readonly critical: boolean;
+  readonly on: boolean;
+}
+
+export function circuitViews(session: SessionState, content: GameContent): CircuitView[] {
+  return content.power.circuits.map((circuit) => ({
+    ...circuit,
+    on: session.power.circuitsOn[circuit.id] !== false,
+  }));
+}
+
+// ——— Consolas del monitor ———
+
+export type JobStatus = 'ok' | 'failed' | 'running';
+
+export interface BackupJobView {
+  readonly id: string;
+  readonly label: string;
+  readonly media: string;
+  readonly offsite: boolean;
+  readonly status: JobStatus;
+  readonly failure: string | null;
+  readonly minutesLeft: number | null;
+}
+
+export function backupView(
+  session: SessionState,
+  content: GameContent,
+): { jobs: BackupJobView[]; rule: Rule321 } {
+  const { backup } = session;
+  return {
+    jobs: content.backup.jobs.map((job) => {
+      const running = backup.running[job.id];
+      const ok = backup.ok[job.id] === true;
+      const status: JobStatus = running !== undefined ? 'running' : ok ? 'ok' : 'failed';
+      return {
+        id: job.id,
+        label: job.label,
+        media: job.media,
+        offsite: job.offsite,
+        status,
+        failure: status === 'failed' ? job.failure : null,
+        minutesLeft: running ?? null,
+      };
+    }),
+    rule: evaluateRule321(backup, content.backup),
+  };
+}
+
+/** Accesos registrados hasta la hora actual del turno; marca los que no tienen orden de trabajo. */
+export function accessLogView(
+  session: SessionState,
+  content: GameContent,
+): (AccessEntry & { readonly suspicious: boolean })[] {
+  const now = session.shift.minute;
+  return content.itsm.accessLog
+    .filter((entry) => minutesFromStart(entry.time, content.shift.startHour) <= now)
+    .map((entry) => ({ ...entry, suspicious: entry.workOrder === null }));
 }

@@ -14,11 +14,36 @@
         "kw": 3,
         "critical": true
       },
-      { "id": "cooling", "label": "Climatización de precisión", "kw": 1, "critical": true },
-      { "id": "noc-base", "label": "NOC: red y cámaras", "kw": 0.3, "critical": true },
-      { "id": "office-lights", "label": "Iluminación de oficinas", "kw": 0.5, "critical": false },
-      { "id": "comfort-ac", "label": "Aire de confort de oficinas", "kw": 0.6, "critical": false },
-      { "id": "outlets", "label": "Tomacorrientes generales", "kw": 0.2, "critical": false }
+      {
+        "id": "cooling",
+        "label": "Climatización de precisión",
+        "kw": 1,
+        "critical": true
+      },
+      {
+        "id": "noc-base",
+        "label": "NOC: red y cámaras",
+        "kw": 0.3,
+        "critical": true
+      },
+      {
+        "id": "office-lights",
+        "label": "Iluminación de oficinas",
+        "kw": 0.5,
+        "critical": false
+      },
+      {
+        "id": "comfort-ac",
+        "label": "Aire de confort de oficinas",
+        "kw": 0.6,
+        "critical": false
+      },
+      {
+        "id": "outlets",
+        "label": "Tomacorrientes generales",
+        "kw": 0.2,
+        "critical": false
+      }
     ]
   },
   "backup": {
@@ -63,9 +88,21 @@
   },
   "itsm": {
     "matrix": {
-      "alto": { "alto": 1, "medio": 2, "bajo": 3 },
-      "medio": { "alto": 2, "medio": 3, "bajo": 4 },
-      "bajo": { "alto": 3, "medio": 4, "bajo": 5 }
+      "alto": {
+        "alto": 1,
+        "medio": 2,
+        "bajo": 3
+      },
+      "medio": {
+        "alto": 2,
+        "medio": 3,
+        "bajo": 4
+      },
+      "bajo": {
+        "alto": 3,
+        "medio": 4,
+        "bajo": 5
+      }
     },
     "categories": ["acceso-fisico", "energia", "enfriamiento", "red", "respaldo"],
     "scenarios": [
@@ -78,6 +115,36 @@
           "canWorsen": true,
           "evidenceAtRisk": true
         }
+      }
+    ],
+    "accessLog": [
+      {
+        "time": "22:04",
+        "badge": "0102",
+        "holder": "Rosa Guamán · jefa de turno",
+        "zone": "Salida principal",
+        "workOrder": "Fin de turno"
+      },
+      {
+        "time": "23:15",
+        "badge": "0045",
+        "holder": "Carmen Sigüenza · guardia",
+        "zone": "Recepción",
+        "workOrder": "Ronda nocturna"
+      },
+      {
+        "time": "01:02",
+        "badge": "0045",
+        "holder": "Carmen Sigüenza · guardia",
+        "zone": "Pasillo de servicio",
+        "workOrder": "Ronda nocturna"
+      },
+      {
+        "time": "02:13",
+        "badge": "0213",
+        "holder": "Contratista de climatización",
+        "zone": "Sala de cómputo",
+        "workOrder": null
       }
     ]
   }

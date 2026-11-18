@@ -19,10 +19,21 @@ export interface IncidentScenario {
   readonly facts: IncidentFacts;
 }
 
+/** Una pasada de tarjeta por una puerta controlada (datos ficticios). */
+export interface AccessEntry {
+  readonly time: string;
+  readonly badge: string;
+  readonly holder: string;
+  readonly zone: string;
+  /** Orden de trabajo que justifica el acceso; `null` si no hay ninguna. */
+  readonly workOrder: string | null;
+}
+
 export interface ItsmParams {
   readonly matrix: Readonly<Record<Level, Readonly<Record<Level, number>>>>;
   readonly categories: readonly string[];
   readonly scenarios: readonly IncidentScenario[];
+  readonly accessLog: readonly AccessEntry[];
 }
 
 export interface Ticket {

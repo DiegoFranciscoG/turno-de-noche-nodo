@@ -56,6 +56,15 @@ export const FacilitySchema = v.pipe(
           }),
         }),
       ),
+      accessLog: v.array(
+        v.object({
+          time: v.pipe(v.string(), v.regex(/^\d{2}:\d{2}$/)),
+          badge: v.pipe(v.string(), v.regex(/^\d{4}$/)),
+          holder: text,
+          zone: text,
+          workOrder: v.nullable(text),
+        }),
+      ),
     }),
   }),
   v.check(
