@@ -4,28 +4,50 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { atmosphereFor, flicker, heartbeatEnvelope } from '../app/atmosphere';
 import { circuitViews, thermalView } from '../app/hud-model';
-import type { LocationId } from '../app/session';
 import type { GameViewState, SessionController } from '../app/session-controller';
+import {
+  canStand,
+  routeTo,
+  SEAT,
+  slide,
+  zoneAt,
+  type Destination,
+  type Point,
+  type ZoneId,
+} from '../app/walkable';
 import type { DoorSide, NightParams } from '../sim/night';
 import { powerSource } from '../sim/power';
 import { applyAtmosphere, createAtmospherePass, resizeAtmosphere } from './atmosphere-pass';
+import { buildOperator, type Operator } from './operator';
 import { buildStations, type StationAction, type Stations } from './stations';
 import { buildThreatFigure, type ThreatFigure } from './threat-figure';
 import { buildWorld, type World } from './world';
 
+// Sentado en el escritorio del NOC (vista clásica de vigilancia).
 const YAW_LIMIT = 1.3;
 const DOOR_YAW = 1.15;
 const KEY_TURN_SPEED = 1.8;
 const DRAG_SENSITIVITY = 0.005;
-/** Un toque que se mueve menos que esto es un clic, no un giro de cabeza. */
+// Caminando.
+const LOOK_SENSITIVITY = 0.0042;
+const PITCH_UP = 0.6;
+const PITCH_DOWN = -0.9;
+const WALK_SPEED = 2.4;
+const RUN_SPEED = 4.0;
+const AUTO_SPEED = 3.0;
+const BODY_RADIUS = 0.26;
+const EYE_HEIGHT = 1.62;
+const THIRD_PERSON_DISTANCE = 2.6;
+/** Distancia máxima para usar un objeto (metros desde el cuerpo del operador). */
+const REACH = 2.4;
+const STICK_RADIUS_PX = 60;
 const CLICK_SLOP_PX = 6;
 const SCARE_SECONDS = 1.4;
 const FADE_SECONDS = 1.6;
-/** Fundido al caminar entre zonas (por segundo). */
-const TRAVEL_FADE_RATE = 4;
-/** Las cámaras de seguridad ven con infrarrojo: más exposición que el ojo del jugador. */
 const PLAYER_EXPOSURE = 1.25;
+const MENU_EXPOSURE = 1.6;
 const OPENING_EXPOSURE = 1.8;
+/** Las cámaras de seguridad ven con infrarrojo: más exposición que el ojo del jugador. */
 const CCTV_EXPOSURE = 3.4;
 const MAX_PIXEL_RATIO = 1.5;
 const QUALITY_STEPS = [1, 0.75, 0.5] as const;
@@ -41,6 +63,22 @@ const OPENING_PATH: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]> = [
   [new THREE.Vector3(2.0, 1.4, 1.3), new THREE.Vector3(0, 1.0, -1.5)],
   [new THREE.Vector3(0, 1.32, 1.6), new THREE.Vector3(0, 1.15, -2.0)],
 ];
+const DOOR_SPOTS: Record<DoorSide, Point> = {
+  left: { x: -2.6, z: 0.8 },
+  right: { x: 2.6, z: 0.8 },
+};
+const NO_DOORS: ReadonlySet<DoorSide> = new Set();
+
+export type CameraMode = 'first' | 'third';
+
+export interface ViewCallbacks {
+  /** Lo que se puede usar ahora mismo (para el aviso en pantalla), o `null`. */
+  readonly onFocus: (target: StationAction | null) => void;
+  /** "Ir a" no encontró paso: las puertas del NOC están cerradas. */
+  readonly onBlocked: () => void;
+  /** Palanca virtual táctil: centro y desplazamiento en píxeles, o `null` al soltar. */
+  readonly onStick: (stick: { x: number; y: number; dx: number; dy: number } | null) => void;
+}
 
 interface OpeningRun {
   readonly startedAt: number;
@@ -49,19 +87,25 @@ interface OpeningRun {
   cue: number;
 }
 
-interface Viewpoint {
-  readonly position: THREE.Vector3;
-  /** Hacia dónde mira al llegar (giro sobre el eje vertical). */
-  readonly yaw: number;
+function forward(yaw: number): Point {
+  return { x: -Math.sin(yaw), z: -Math.cos(yaw) };
+}
+
+function angleTowards(current: number, target: number, step: number): number {
+  let difference = target - current;
+  while (difference > Math.PI) difference -= Math.PI * 2;
+  while (difference < -Math.PI) difference += Math.PI * 2;
+  return current + Math.max(-step, Math.min(step, difference));
 }
 
 /**
- * Vista 3D del turno: dibuja el estado del controlador, mueve la cámara del jugador entre
- * el NOC, el pasillo frío y la sala eléctrica, y traduce arrastres y clics en acciones.
- * No contiene reglas del juego.
+ * Vista 3D del turno: menú, cinemática, el escritorio del NOC y el operador caminando en
+ * primera o tercera persona. Traduce teclado, ratón y toques en acciones del controlador;
+ * no contiene reglas del juego.
  */
 export class NightView {
   readonly #controller: SessionController;
+  readonly #callbacks: ViewCallbacks;
   readonly #params: NightParams;
   readonly #container: HTMLElement;
   readonly #renderer: THREE.WebGLRenderer;
@@ -71,21 +115,41 @@ export class NightView {
   readonly #world: World;
   readonly #stations: Stations;
   readonly #figure: ThreatFigure;
-  readonly #player: THREE.PerspectiveCamera;
+  readonly #operator: Operator;
+  readonly #flashlight = new THREE.SpotLight(0xfff1d6, 0, 16, 0.5, 0.6, 1.3);
+  readonly #camera: THREE.PerspectiveCamera;
   readonly #timer = new THREE.Timer();
-  readonly #pressed = new Set<string>();
+  readonly #keys = new Set<string>();
   readonly #raycaster = new THREE.Raycaster();
-  readonly #viewpoints: Record<LocationId, Viewpoint>;
-  #viewpoint: LocationId = 'noc';
-  #travelFade = 0;
+  // Caminando.
+  #position: Point = SEAT;
+  #bodyYaw = 0;
   #yaw = 0;
-  #targetYaw = 0;
-  #dragX: number | null = null;
+  #pitch = -0.08;
+  #speed = 0;
+  #mode: CameraMode = 'third';
+  #route: Point[] | null = null;
+  #routeDestination: Destination | null = null;
+  #zone: ZoneId = 'noc';
+  #wasSeated = true;
+  #focusKey = '';
+  #focus: StationAction | null = null;
+  // Sentado.
+  #seatYaw = 0;
+  #seatTarget = 0;
+  // Punteros: mirar con arrastre, palanca virtual en el lado izquierdo de la pantalla táctil.
+  #lookPointer: number | null = null;
+  #lookLast = { x: 0, y: 0 };
   #down: { readonly x: number; readonly y: number } | null = null;
+  #stickPointer: number | null = null;
+  #stickOrigin = { x: 0, y: 0 };
+  #stick: Point = { x: 0, z: 0 };
+  // Efectos.
   #lastCamera = '';
   #lastMonitor = false;
   #static = 0;
   #endedAt = -1;
+  readonly #scareBase = new THREE.Vector3();
   #quality = 0;
   #frameSeconds = 0;
   #frames = 0;
@@ -99,9 +163,10 @@ export class NightView {
   readonly #openingPositions = new THREE.CatmullRomCurve3(OPENING_PATH.map(([p]) => p.clone()));
   readonly #openingTargets = new THREE.CatmullRomCurve3(OPENING_PATH.map(([, l]) => l.clone()));
 
-  constructor(container: HTMLElement, controller: SessionController) {
+  constructor(container: HTMLElement, controller: SessionController, callbacks: ViewCallbacks) {
     this.#container = container;
     this.#controller = controller;
+    this.#callbacks = callbacks;
     this.#params = controller.nightParams;
     this.#renderer = new THREE.WebGLRenderer({
       antialias: false,
@@ -122,6 +187,9 @@ export class NightView {
     );
     this.#figure = buildThreatFigure();
     this.#world.scene.add(this.#figure.group);
+    this.#operator = buildOperator();
+    this.#operator.group.visible = false;
+    this.#world.scene.add(this.#operator.group, this.#flashlight, this.#flashlight.target);
     for (const room of this.#params.rooms) {
       if (!this.#world.anchors.has(room.id))
         throw new Error(`La sala ${room.id} no tiene lugar en el mundo 3D`);
@@ -129,19 +197,13 @@ export class NightView {
         throw new Error(`La cámara ${room.camera} no existe en el mundo 3D`);
       }
     }
-    this.#viewpoints = {
-      noc: { position: this.#world.seat.clone(), yaw: 0 },
-      // Frente a la fila C, mirando los racks C5 a C9 y sus baldosas.
-      'cold-aisle': { position: new THREE.Vector3(0.35, 1.5, -5.6), yaw: 0.46 },
-      // Frente al UPS, el ATS y el tablero de cargas.
-      'electrical-room': { position: new THREE.Vector3(11.6, 1.55, -6.2), yaw: 0 },
-    };
 
-    this.#player = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 60);
-    this.#player.position.copy(this.#world.seat);
+    this.#camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 60);
+    this.#camera.rotation.order = 'YXZ';
+    this.#camera.position.copy(this.#world.seat);
     this.#composer = new EffectComposer(this.#renderer);
     this.#composer.setPixelRatio(this.#pixelRatio());
-    this.#renderPass = new RenderPass(this.#world.scene, this.#player);
+    this.#renderPass = new RenderPass(this.#world.scene, this.#camera);
     this.#composer.addPass(this.#renderPass);
     // Primero el tono y el espacio de color; el grano y la viñeta se aplican después, en sRGB,
     // para que el ruido no se amplifique en las zonas oscuras.
@@ -185,6 +247,17 @@ export class NightView {
     this.#renderer.setAnimationLoop((timestamp) => this.#frame(timestamp));
   }
 
+  get cameraMode(): CameraMode {
+    return this.#mode;
+  }
+
+  /** Alterna primera y tercera persona (al caminar). */
+  toggleCamera(): CameraMode {
+    this.#mode = this.#mode === 'third' ? 'first' : 'third';
+    if (this.#mode === 'first') this.#yaw = this.#bodyYaw;
+    return this.#mode;
+  }
+
   /** Textos de los monitores del NOC (los arma la interfaz, que tiene los textos). */
   setScreens(power: readonly string[], log: readonly string[]): void {
     this.#world.setScreens(power, log);
@@ -200,23 +273,47 @@ export class NightView {
     const done = this.#opening?.onDone ?? this.#openingRequest?.onDone;
     this.#opening = null;
     this.#openingRequest = null;
-    this.#goTo('noc');
+    this.#resetToSeat();
     done?.();
   }
 
-  /** Gira la vista hacia una puerta del NOC (lo usan los atajos y los botones de luz). */
+  /** Sentado: gira la vista hacia una puerta (atajos y botones de luz). */
   lookAt(side: DoorSide | 'center'): void {
-    if (this.#viewpoint !== 'noc') return;
-    this.#targetYaw = side === 'left' ? DOOR_YAW : side === 'right' ? -DOOR_YAW : 0;
+    this.#seatTarget = side === 'left' ? DOOR_YAW : side === 'right' ? -DOOR_YAW : 0;
   }
 
-  #goTo(location: LocationId): void {
-    const viewpoint = this.#viewpoints[location];
-    this.#viewpoint = location;
-    this.#player.position.copy(viewpoint.position);
+  /** "Ir a": el operador camina solo hasta el destino. Devuelve `false` si no hay paso. */
+  walkTo(destination: Destination): boolean {
+    const state = this.#controller.store.state;
+    if (state.phase !== 'playing') return false;
+    const closed = this.#closedDoors(state);
+    const path = routeTo(this.#position, destination, closed);
+    if (!path) {
+      this.#callbacks.onBlocked();
+      return false;
+    }
+    if (state.session.player.seated) this.#controller.stand();
+    this.#route = path;
+    this.#routeDestination = destination;
+    return true;
+  }
+
+  /** Usa lo que el operador tiene enfrente (tecla E o el botón del aviso). */
+  interact(): void {
+    if (this.#focus) this.#perform(this.#focus);
+  }
+
+  #resetToSeat(): void {
+    this.#camera.position.copy(this.#world.seat);
+    this.#camera.rotation.set(0, 0, 0);
+    this.#seatYaw = 0;
+    this.#seatTarget = 0;
+    this.#position = SEAT;
+    this.#bodyYaw = 0;
     this.#yaw = 0;
-    this.#targetYaw = 0;
-    this.#player.rotation.set(0, viewpoint.yaw, 0);
+    this.#pitch = -0.08;
+    this.#zone = 'noc';
+    this.#route = null;
   }
 
   #updateOpening(time: number, reduceMotion: boolean): void {
@@ -241,74 +338,165 @@ export class NightView {
     }
     // Con "reducir movimiento" son tres planos fijos con cortes, sin desplazamiento.
     const eased = reduceMotion ? ([0, 0.5, 1][cue] ?? 1) : progress * progress * (3 - 2 * progress);
-    this.#player.position.copy(this.#openingPositions.getPoint(eased));
-    this.#player.lookAt(this.#openingTargets.getPoint(eased));
+    this.#camera.position.copy(this.#openingPositions.getPoint(eased));
+    this.#camera.lookAt(this.#openingTargets.getPoint(eased));
+  }
+
+  /** Menú principal: la cámara avanza muy lento por el pasillo frío; al fondo, algo espera. */
+  #updateMenu(time: number, reduceMotion: boolean): void {
+    const t = reduceMotion ? 20 : time;
+    const z = -5.8 + 3.0 * Math.sin(t * 0.06);
+    this.#camera.position.set(0.12 * Math.sin(t * 0.11), 1.62, z);
+    this.#camera.lookAt(0.35 * Math.sin(t * 0.045), 1.32, z - 6);
+    this.#figure.place(new THREE.Vector3(0, 0, -13.8), this.#camera.position);
+    this.#figure.setRevealed(true);
+    this.#figure.watch(this.#camera.position);
+  }
+
+  #closedDoors(state: GameViewState): ReadonlySet<DoorSide> {
+    const closed = new Set<DoorSide>();
+    if (state.night.doors.left) closed.add('left');
+    if (state.night.doors.right) closed.add('right');
+    return closed;
   }
 
   #bindInput(): void {
     const canvas = this.#renderer.domElement;
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', (event) => {
-      this.#dragX = event.clientX;
-      this.#down = { x: event.clientX, y: event.clientY };
+      const state = this.#controller.store.state;
+      const walking = state.phase === 'playing' && !state.session.player.seated;
       canvas.setPointerCapture(event.pointerId);
+      if (
+        event.pointerType === 'touch' &&
+        walking &&
+        event.clientX < canvas.clientWidth * 0.4 &&
+        this.#stickPointer === null
+      ) {
+        this.#stickPointer = event.pointerId;
+        this.#stickOrigin = { x: event.clientX, y: event.clientY };
+        this.#callbacks.onStick({ x: event.clientX, y: event.clientY, dx: 0, dy: 0 });
+        return;
+      }
+      this.#lookPointer = event.pointerId;
+      this.#lookLast = { x: event.clientX, y: event.clientY };
+      this.#down = { x: event.clientX, y: event.clientY };
     });
     canvas.addEventListener('pointermove', (event) => {
-      if (this.#dragX === null) {
+      if (event.pointerId === this.#stickPointer) {
+        let dx = event.clientX - this.#stickOrigin.x;
+        let dy = event.clientY - this.#stickOrigin.y;
+        const length = Math.hypot(dx, dy);
+        if (length > STICK_RADIUS_PX) {
+          dx = (dx / length) * STICK_RADIUS_PX;
+          dy = (dy / length) * STICK_RADIUS_PX;
+        }
+        this.#stick = { x: dx / STICK_RADIUS_PX, z: -dy / STICK_RADIUS_PX };
+        this.#callbacks.onStick({ ...this.#stickOrigin, dx, dy });
+        return;
+      }
+      if (event.pointerId !== this.#lookPointer) {
         canvas.style.cursor = this.#pick(event.clientX, event.clientY) ? 'pointer' : '';
         return;
       }
-      if (this.#controller.store.state.night.monitorOpen) return;
-      this.#targetYaw = THREE.MathUtils.clamp(
-        this.#targetYaw + (event.clientX - this.#dragX) * DRAG_SENSITIVITY,
-        -YAW_LIMIT,
-        YAW_LIMIT,
-      );
-      this.#dragX = event.clientX;
+      const dx = event.clientX - this.#lookLast.x;
+      const dy = event.clientY - this.#lookLast.y;
+      this.#lookLast = { x: event.clientX, y: event.clientY };
+      const state = this.#controller.store.state;
+      if (state.night.monitorOpen) return;
+      if (state.session.player.seated) {
+        this.#seatTarget = THREE.MathUtils.clamp(
+          this.#seatTarget + dx * DRAG_SENSITIVITY,
+          -YAW_LIMIT,
+          YAW_LIMIT,
+        );
+      } else {
+        this.#yaw -= dx * LOOK_SENSITIVITY;
+        this.#pitch = THREE.MathUtils.clamp(
+          this.#pitch - dy * LOOK_SENSITIVITY * 0.8,
+          PITCH_DOWN,
+          PITCH_UP,
+        );
+      }
     });
-    canvas.addEventListener('pointerup', (event) => {
+    const release = (event: PointerEvent, cancelled: boolean): void => {
+      if (event.pointerId === this.#stickPointer) {
+        this.#stickPointer = null;
+        this.#stick = { x: 0, z: 0 };
+        this.#callbacks.onStick(null);
+        return;
+      }
+      if (event.pointerId !== this.#lookPointer) return;
+      this.#lookPointer = null;
       const down = this.#down;
-      this.#dragX = null;
       this.#down = null;
-      if (!down) return;
+      if (cancelled || !down) return;
       if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP_PX) return;
       const action = this.#pick(event.clientX, event.clientY);
       if (action) this.#perform(action);
-    });
-    canvas.addEventListener('pointercancel', () => {
-      this.#dragX = null;
-      this.#down = null;
-    });
+    };
+    canvas.addEventListener('pointerup', (event) => release(event, false));
+    canvas.addEventListener('pointercancel', (event) => release(event, true));
+    const typing = (event: KeyboardEvent): boolean =>
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLSelectElement ||
+      event.target instanceof HTMLTextAreaElement;
     window.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') this.#pressed.add(event.key);
+      if (!typing(event)) this.#keys.add(event.code);
     });
-    window.addEventListener('keyup', (event) => this.#pressed.delete(event.key));
+    window.addEventListener('keyup', (event) => this.#keys.delete(event.code));
+    window.addEventListener('blur', () => this.#keys.clear());
   }
 
-  /** Objeto tocable bajo el puntero (solo en el lugar donde está el jugador). */
+  /** Objeto tocable bajo el puntero y al alcance del operador. */
   #pick(clientX: number, clientY: number): StationAction | null {
     const state = this.#controller.store.state;
-    const { player } = state.session;
-    if (state.phase !== 'playing' || state.night.monitorOpen || player.travel) return null;
-    if (player.location === 'noc') return null;
+    if (state.phase !== 'playing' || state.session.player.seated) return null;
     const rect = this.#renderer.domElement.getBoundingClientRect();
     const pointer = new THREE.Vector2(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
-    this.#raycaster.setFromCamera(pointer, this.#player);
-    const [hit] = this.#raycaster.intersectObjects([...this.#stations.pickables], false);
-    return (hit?.object.userData['action'] as StationAction | undefined) ?? null;
+    return this.#hitAt(pointer);
+  }
+
+  #hitAt(pointer: THREE.Vector2): StationAction | null {
+    this.#raycaster.setFromCamera(pointer, this.#camera);
+    for (const hit of this.#raycaster.intersectObjects([...this.#stations.pickables], false)) {
+      const reach = Math.hypot(hit.point.x - this.#position.x, hit.point.z - this.#position.z);
+      if (reach <= REACH)
+        return (hit.object.userData['action'] as StationAction | undefined) ?? null;
+    }
+    return null;
   }
 
   #perform(action: StationAction): void {
     const controller = this.#controller;
-    if (action.kind === 'tile') controller.pressTile(action.rack);
-    else if (action.kind === 'slot') controller.pressSlot(action.rack, action.level);
-    else if (action.kind === 'ats') controller.pressAts(action.mode);
-    else {
-      const on = controller.store.state.session.power.circuitsOn[action.id] !== false;
-      controller.pressCircuit(action.id, !on);
+    switch (action.kind) {
+      case 'tile':
+        controller.pressTile(action.rack);
+        break;
+      case 'slot':
+        controller.pressSlot(action.rack, action.level);
+        break;
+      case 'ats':
+        controller.pressAts(action.mode);
+        break;
+      case 'circuit': {
+        const on = controller.store.state.session.power.circuitsOn[action.id] !== false;
+        controller.pressCircuit(action.id, !on);
+        break;
+      }
+      case 'sit':
+        this.#route = null;
+        controller.sit();
+        break;
+      case 'door':
+        controller.toggleDoor(action.side);
+        break;
+      case 'measure':
+        controller.measureThermal();
+        break;
     }
   }
 
@@ -319,22 +507,167 @@ export class NightView {
     this.#composer.setSize(width, height);
     resizeAtmosphere(this.#atmosphere, width, height);
     const aspect = width / height;
-    for (const camera of [this.#player, ...this.#world.cameras.values()]) {
+    for (const camera of [this.#camera, ...this.#world.cameras.values()]) {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
     }
   }
 
-  /** Fundido al caminar: se apaga la vista, se cambia de lugar a oscuras y se vuelve a ver. */
-  #updateTravel(state: GameViewState, delta: number): void {
-    const { player } = state.session;
-    const desired: LocationId = player.travel ? player.travel.to : player.location;
-    const moving = player.travel !== null || desired !== this.#viewpoint;
-    const step = delta * TRAVEL_FADE_RATE;
-    this.#travelFade = moving
-      ? Math.min(1, this.#travelFade + step)
-      : Math.max(0, this.#travelFade - step);
-    if (desired !== this.#viewpoint && this.#travelFade >= 0.98) this.#goTo(desired);
+  /** Teclado (WASD o flechas) y palanca táctil, relativos a hacia dónde mira la cámara. */
+  #manualInput(): Point {
+    const keys = this.#keys;
+    const ahead =
+      Number(keys.has('KeyW') || keys.has('ArrowUp')) -
+      Number(keys.has('KeyS') || keys.has('ArrowDown'));
+    const side = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+    return { x: side + this.#stick.x, z: ahead + this.#stick.z };
+  }
+
+  #updateWalking(delta: number, state: GameViewState): void {
+    const closed = this.#closedDoors(state);
+    if (this.#keys.has('ArrowLeft')) this.#yaw += KEY_TURN_SPEED * delta;
+    if (this.#keys.has('ArrowRight')) this.#yaw -= KEY_TURN_SPEED * delta;
+    const input = this.#manualInput();
+    let direction: Point | null = null;
+    let speed = 0;
+    if (input.x !== 0 || input.z !== 0) {
+      this.#route = null;
+      const ahead = forward(this.#yaw);
+      const right = { x: Math.cos(this.#yaw), z: -Math.sin(this.#yaw) };
+      const x = ahead.x * input.z + right.x * input.x;
+      const z = ahead.z * input.z + right.z * input.x;
+      const length = Math.hypot(x, z);
+      direction = { x: x / length, z: z / length };
+      const running = this.#keys.has('ShiftLeft') || this.#keys.has('ShiftRight');
+      speed = (running ? RUN_SPEED : WALK_SPEED) * Math.min(1, length);
+    } else if (this.#route) {
+      const target = this.#route[0];
+      if (target) {
+        const dx = target.x - this.#position.x;
+        const dz = target.z - this.#position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < 0.18) {
+          this.#route.shift();
+        } else {
+          direction = { x: dx / distance, z: dz / distance };
+          speed = Math.min(AUTO_SPEED, distance / Math.max(delta, 1e-3));
+          // La cámara acompaña el recorrido.
+          this.#yaw = angleTowards(this.#yaw, Math.atan2(-dx, -dz), delta * 2.5);
+        }
+      }
+      if (this.#route.length === 0) {
+        const arrivedAt = this.#routeDestination;
+        this.#route = null;
+        this.#routeDestination = null;
+        if (arrivedAt === 'noc') this.#controller.sit();
+      }
+    }
+
+    const previous = this.#position;
+    if (direction && speed > 0) {
+      const next = {
+        x: previous.x + direction.x * speed * delta,
+        z: previous.z + direction.z * speed * delta,
+      };
+      // Si una puerta se cerró encima del operador, se le deja salir del vano.
+      const blocking = canStand(previous, BODY_RADIUS, closed) ? closed : NO_DOORS;
+      this.#position = slide(previous, next, BODY_RADIUS, blocking);
+      this.#bodyYaw = angleTowards(
+        this.#bodyYaw,
+        Math.atan2(-direction.x, -direction.z),
+        delta * 10,
+      );
+    }
+    const moved = Math.hypot(this.#position.x - previous.x, this.#position.z - previous.z);
+    this.#speed = delta > 0 ? moved / delta : 0;
+    if (this.#mode === 'first') this.#bodyYaw = this.#yaw;
+
+    const zone = zoneAt(this.#position);
+    if (zone && zone !== this.#zone) {
+      this.#zone = zone;
+      this.#controller.enterZone(zone);
+    }
+    this.#updateFocus(state);
+  }
+
+  /** Qué puede usar el operador: lo que mira (al alcance) o lo que tiene al lado. */
+  #updateFocus(state: GameViewState): void {
+    let target = this.#hitAt(new THREE.Vector2(0, 0));
+    if (!target) {
+      const near = (point: Point, radius: number): boolean =>
+        Math.hypot(point.x - this.#position.x, point.z - this.#position.z) < radius;
+      if (this.#zone === 'noc' && near(SEAT, 1.0)) target = { kind: 'sit' };
+      else if (this.#zone === 'noc' && near(DOOR_SPOTS.left, 0.9))
+        target = { kind: 'door', side: 'left' };
+      else if (this.#zone === 'noc' && near(DOOR_SPOTS.right, 0.9))
+        target = { kind: 'door', side: 'right' };
+      else if (this.#zone === 'cold-aisle' && !state.session.thermalMeasured)
+        target = { kind: 'measure' };
+    }
+    const key = JSON.stringify(target);
+    if (key === this.#focusKey) return;
+    this.#focusKey = key;
+    this.#focus = target;
+    this.#callbacks.onFocus(target);
+  }
+
+  #clearFocus(): void {
+    if (this.#focusKey === 'null') return;
+    this.#focusKey = 'null';
+    this.#focus = null;
+    this.#callbacks.onFocus(null);
+  }
+
+  #placeWalkingCamera(): void {
+    const head = new THREE.Vector3(this.#position.x, EYE_HEIGHT, this.#position.z);
+    this.#operator.group.position.set(this.#position.x, 0, this.#position.z);
+    this.#operator.group.rotation.y = this.#bodyYaw;
+    if (this.#mode === 'first') {
+      this.#camera.position.copy(head);
+      this.#camera.rotation.set(this.#pitch, this.#yaw, 0);
+      return;
+    }
+    // Tercera persona: detrás y un poco a la derecha del hombro; se acerca si choca con una pared.
+    const ahead = new THREE.Vector3(
+      -Math.sin(this.#yaw) * Math.cos(this.#pitch),
+      Math.sin(this.#pitch),
+      -Math.cos(this.#yaw) * Math.cos(this.#pitch),
+    );
+    const right = new THREE.Vector3(Math.cos(this.#yaw), 0, -Math.sin(this.#yaw));
+    const pivot = new THREE.Vector3(this.#position.x, 1.5, this.#position.z);
+    const camera = new THREE.Vector3();
+    let distance = THIRD_PERSON_DISTANCE;
+    for (; distance >= 0.5; distance -= 0.15) {
+      camera
+        .copy(pivot)
+        .addScaledVector(ahead, -distance)
+        .addScaledVector(right, 0.5 * (distance / THIRD_PERSON_DISTANCE));
+      camera.y += 0.25;
+      if (canStand({ x: camera.x, z: camera.z }, 0.12, NO_DOORS)) break;
+    }
+    // En espacios estrechos (el NOC) la cámara sube y mira por encima del hombro.
+    const closeness = 1 - Math.max(0, distance) / THIRD_PERSON_DISTANCE;
+    camera.y = THREE.MathUtils.clamp(camera.y + closeness * 0.6, 0.4, 2.8);
+    this.#camera.position.copy(camera);
+    this.#camera.rotation.set(this.#pitch, this.#yaw, 0);
+  }
+
+  #updateFlashlight(on: boolean): void {
+    this.#flashlight.intensity = on ? 28 : 0;
+    if (!on) return;
+    const dirX = -Math.sin(this.#yaw) * Math.cos(this.#pitch);
+    const dirZ = -Math.cos(this.#yaw) * Math.cos(this.#pitch);
+    this.#flashlight.position.set(
+      this.#position.x + dirX * 0.3,
+      1.35,
+      this.#position.z + dirZ * 0.3,
+    );
+    this.#flashlight.target.position.set(
+      this.#flashlight.position.x + dirX * 4,
+      1.35 + Math.sin(this.#pitch) * 4,
+      this.#flashlight.position.z + dirZ * 4,
+    );
+    this.#flashlight.target.updateMatrixWorld();
   }
 
   #frame(timestamp: number): void {
@@ -345,34 +678,59 @@ export class NightView {
     this.#controller.tick(delta);
     const state = this.#controller.store.state;
     const reduceMotion = state.settings.reduceMotion;
-    const opening = state.phase === 'opening';
-    if (opening) this.#updateOpening(time, reduceMotion);
-    else if (state.phase === 'playing') this.#updateTravel(state, delta);
+    const { phase } = state;
+    const seated = state.session.player.seated;
+    const walking = (phase === 'playing' || phase === 'ended') && !seated;
 
-    if (!opening) {
-      if (!state.night.monitorOpen && state.phase === 'playing') {
-        if (this.#pressed.has('ArrowLeft')) this.#targetYaw += KEY_TURN_SPEED * delta;
-        if (this.#pressed.has('ArrowRight')) this.#targetYaw -= KEY_TURN_SPEED * delta;
-        this.#targetYaw = THREE.MathUtils.clamp(this.#targetYaw, -YAW_LIMIT, YAW_LIMIT);
+    if (phase === 'intro') {
+      this.#updateMenu(time, reduceMotion);
+    } else if (phase === 'opening') {
+      this.#updateOpening(time, reduceMotion);
+    } else if (seated) {
+      if (!this.#wasSeated) this.#resetToSeat();
+      if (!state.night.monitorOpen && phase === 'playing') {
+        if (this.#keys.has('ArrowLeft')) this.#seatTarget += KEY_TURN_SPEED * delta;
+        if (this.#keys.has('ArrowRight')) this.#seatTarget -= KEY_TURN_SPEED * delta;
+        this.#seatTarget = THREE.MathUtils.clamp(this.#seatTarget, -YAW_LIMIT, YAW_LIMIT);
       }
       const smoothing = reduceMotion ? 1 : Math.min(1, delta * 8);
-      this.#yaw += (this.#targetYaw - this.#yaw) * smoothing;
-      this.#player.rotation.set(0, this.#viewpoints[this.#viewpoint].yaw + this.#yaw, 0);
+      this.#seatYaw += (this.#seatTarget - this.#seatYaw) * smoothing;
+      if (this.#endedAt < 0) {
+        this.#camera.position.copy(this.#world.seat);
+        this.#camera.rotation.set(0, this.#seatYaw, 0);
+      }
+    } else {
+      if (this.#wasSeated) {
+        // Se levanta junto al asiento, mirando al escritorio.
+        this.#position = SEAT;
+        this.#bodyYaw = 0;
+        this.#yaw = 0;
+        this.#pitch = -0.08;
+      }
+      if (phase === 'playing') this.#updateWalking(delta, state);
+      if (this.#endedAt < 0) this.#placeWalkingCamera();
     }
+    if (phase === 'playing' || phase === 'opening' || phase === 'intro') this.#wasSeated = seated;
+    if (!walking || phase !== 'playing') this.#clearFocus();
 
-    this.#syncWorld(state);
+    this.#operator.group.visible = walking && this.#mode === 'third' && this.#endedAt < 0;
+    this.#operator.update(delta, walking ? this.#speed : 0, reduceMotion);
+    this.#updateFlashlight(walking && phase === 'playing');
+    if (phase !== 'intro') this.#syncWorld(state, walking);
     this.#syncStations(state);
     this.#world.update(time, delta, reduceMotion);
     this.#figure.update(time, delta, reduceMotion);
 
-    const cctv = state.phase === 'playing' && state.night.monitorOpen;
+    const cctv = phase === 'playing' && state.night.monitorOpen;
     const camera = cctv ? this.#world.cameras.get(state.night.camera) : undefined;
-    this.#renderPass.camera = camera ?? this.#player;
+    this.#renderPass.camera = camera ?? this.#camera;
     this.#renderer.toneMappingExposure = camera
       ? CCTV_EXPOSURE
-      : opening
-        ? OPENING_EXPOSURE
-        : PLAYER_EXPOSURE;
+      : phase === 'intro'
+        ? MENU_EXPOSURE
+        : phase === 'opening'
+          ? OPENING_EXPOSURE
+          : PLAYER_EXPOSURE;
     if (cctv && (state.night.camera !== this.#lastCamera || !this.#lastMonitor)) {
       this.#static = reduceMotion ? 0 : 1;
     }
@@ -380,8 +738,9 @@ export class NightView {
     this.#lastMonitor = cctv;
     this.#static = Math.max(0, this.#static - delta * 4);
 
-    const fade = Math.max(this.#ending(state, time, reduceMotion), this.#travelFade * 0.97);
-    const look = atmosphereFor(opening ? 0 : state.session.shift.dread, {
+    const fade = this.#ending(state, time, reduceMotion);
+    const calm = phase === 'intro' || phase === 'opening';
+    const look = atmosphereFor(calm ? 0 : state.session.shift.dread, {
       reduceMotion,
       blackout: state.night.blackout,
     });
@@ -421,7 +780,7 @@ export class NightView {
     }
   }
 
-  #syncWorld(state: GameViewState): void {
+  #syncWorld(state: GameViewState, walking: boolean): void {
     const { night } = state;
     this.#world.setDoor('left', night.doors.left);
     this.#world.setDoor('right', night.doors.right);
@@ -434,20 +793,20 @@ export class NightView {
       blackout: night.blackout,
     });
 
-    if (this.#endedAt >= 0 && night.status === 'lost' && state.settings.scares) return;
+    if (this.#endedAt >= 0 && state.session.status === 'lost' && state.settings.scares) return;
     const room = this.#params.rooms.find((candidate) => candidate.id === night.threatRoom);
     const spot = this.#world.anchors.get(night.threatRoom);
     if (!room || !spot) return;
     this.#figure.place(spot.position, spot.faces);
     // Fuera del NOC no hay puertas: si la figura está en la misma zona, se ve y te mira.
-    const sameRoom = this.#viewpoint !== 'noc' && night.threatRoom === this.#viewpoint;
+    const sameZone = walking && night.threatRoom === state.session.player.location;
     const litDoor = room.door !== null && night.lights[room.door];
-    this.#figure.setRevealed(night.monitorOpen || litDoor || sameRoom);
+    this.#figure.setRevealed(night.monitorOpen || litDoor || sameZone);
     const watchedCamera = room.camera ? this.#world.cameras.get(room.camera) : undefined;
     if (night.monitorOpen && room.camera === night.camera && watchedCamera) {
       this.#figure.watch(watchedCamera.position);
-    } else if (sameRoom) {
-      this.#figure.watch(this.#player.position);
+    } else if (sameZone) {
+      this.#figure.watch(new THREE.Vector3(this.#position.x, EYE_HEIGHT, this.#position.z));
     } else if (room.door !== null) {
       this.#figure.watch(this.#world.seat);
     } else {
@@ -464,41 +823,49 @@ export class NightView {
     const lost = state.session.status === 'lost';
     if (this.#endedAt < 0) {
       this.#endedAt = time;
+      this.#scareBase.copy(this.#camera.position);
       if (lost && state.settings.scares) this.#placeScare(state);
     }
     const elapsed = time - this.#endedAt;
     if (lost && state.settings.scares) {
-      const base = this.#viewpoints[this.#viewpoint].position;
+      const base = this.#scareBase;
       if (!reduceMotion && elapsed < 0.8) {
-        this.#player.position.set(
+        this.#camera.position.set(
           base.x + (Math.random() - 0.5) * 0.04,
           base.y + (Math.random() - 0.5) * 0.04,
           base.z,
         );
       } else {
-        this.#player.position.copy(base);
+        this.#camera.position.copy(base);
       }
       return elapsed < SCARE_SECONDS ? 0 : Math.min(1, (elapsed - SCARE_SECONDS) / 0.4);
     }
     return Math.min(1, elapsed / FADE_SECONDS);
   }
 
-  /** La figura aparece frente al jugador: por la puerta abierta en el NOC, o de frente afuera. */
+  /** La figura aparece de golpe frente al jugador: por la puerta del NOC o donde camina. */
   #placeScare(state: GameViewState): void {
-    const base = this.#viewpoints[this.#viewpoint];
-    if (this.#viewpoint === 'noc') {
+    let eye: THREE.Vector3;
+    let yaw: number;
+    if (state.session.player.seated) {
       const room = this.#params.rooms.find((candidate) => candidate.id === state.night.threatRoom);
       const side: DoorSide = room?.door ?? 'left';
-      this.#yaw = side === 'left' ? DOOR_YAW : -DOOR_YAW;
+      this.#seatYaw = side === 'left' ? DOOR_YAW : -DOOR_YAW;
+      this.#seatTarget = this.#seatYaw;
+      eye = this.#world.seat.clone();
+      yaw = this.#seatYaw;
+    } else {
+      eye = new THREE.Vector3(this.#position.x, EYE_HEIGHT, this.#position.z);
+      yaw = this.#bodyYaw;
     }
-    this.#targetYaw = this.#yaw;
-    this.#player.rotation.set(0, base.yaw + this.#yaw, 0);
-    const forward = new THREE.Vector3(0, 0, -1).applyEuler(this.#player.rotation);
-    const position = base.position.clone().addScaledVector(forward, 0.75);
-    position.y = 0;
-    this.#figure.place(position, base.position);
+    this.#camera.position.copy(eye);
+    this.#camera.rotation.set(0, yaw, 0);
+    this.#scareBase.copy(eye);
+    const ahead = forward(yaw);
+    const position = new THREE.Vector3(eye.x + ahead.x * 0.75, 0, eye.z + ahead.z * 0.75);
+    this.#figure.place(position, eye);
     this.#figure.group.rotateX(-0.28);
     this.#figure.setRevealed(true);
-    this.#figure.watch(base.position);
+    this.#figure.watch(eye);
   }
 }

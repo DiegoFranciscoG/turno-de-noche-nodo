@@ -22,8 +22,8 @@ import {
 import {
   createSession,
   markHandoverRead,
+  enterZone,
   measureThermal,
-  moveTo,
   openBackupConsole,
   pressCircuit,
   rerunBackupJob,
@@ -124,7 +124,7 @@ describe('modelo de la interfaz', () => {
 
 describe('vistas de las estaciones y consolas', () => {
   it('la fila C se ve igual hasta medir; al medir aparecen temperaturas y el panel caliente', () => {
-    let s = moveTo(createSession(content, 4242, 'operador'), content, 'cold-aisle');
+    let s = enterZone(createSession(content, 4242, 'operador'), 'cold-aisle');
     s = until(s, '22:04');
     const before = thermalView(s, content);
     expect(before.measured).toBe(false);
@@ -146,7 +146,7 @@ describe('vistas de las estaciones y consolas', () => {
 
   it('el tablero muestra cada circuito y su estado', () => {
     let s = until(createSession(content, 1, 'operador'), '23:41');
-    s = moveTo(s, content, 'electrical-room');
+    s = enterZone(s, 'electrical-room');
     s = until(s, '23:44');
     s = pressCircuit(s, content, 'office-lights', false);
     const circuits = circuitViews(s, content);

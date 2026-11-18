@@ -14,9 +14,6 @@ export interface RawContent {
   readonly rowMission: unknown;
 }
 
-/** Minutos de juego que tarda moverse entre el NOC, el pasillo frío y la sala eléctrica. */
-const TRAVEL_MINUTES = 2;
-
 /**
  * Valida todos los archivos de datos y arma el contenido del juego. Si un archivo está mal,
  * falla aquí con un mensaje claro, antes de empezar el turno.
@@ -39,6 +36,5 @@ export function buildContent(raw: RawContent): GameContent {
     ...facility,
     thermal: { spec: rowMission.row, range },
     difficulties,
-    travelMinutes: TRAVEL_MINUTES,
   };
 }

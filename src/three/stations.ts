@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { colorForTemperature } from '../app/format';
 import type { CircuitView, ThermalView } from '../app/hud-model';
+import type { DoorSide } from '../sim/night';
 import type { AtsMode, PowerSource } from '../sim/power';
 import { signTexture } from './textures';
 
@@ -9,7 +10,10 @@ export type StationAction =
   | { readonly kind: 'tile'; readonly rack: number }
   | { readonly kind: 'slot'; readonly rack: number; readonly level: number }
   | { readonly kind: 'circuit'; readonly id: string }
-  | { readonly kind: 'ats'; readonly mode: AtsMode };
+  | { readonly kind: 'ats'; readonly mode: AtsMode }
+  | { readonly kind: 'sit' }
+  | { readonly kind: 'door'; readonly side: DoorSide }
+  | { readonly kind: 'measure' };
 
 export interface Stations {
   readonly pickables: readonly THREE.Object3D[];

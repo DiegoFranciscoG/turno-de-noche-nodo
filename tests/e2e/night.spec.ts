@@ -44,16 +44,28 @@ async function closeDialogues(page: Page): Promise<void> {
   }
 }
 
+/** Advertencia de contenido → menú principal. */
+async function openMenu(page: Page): Promise<void> {
+  await page.goto(NIGHT_URL);
+  await page.clock.runFor(500);
+  await page.locator('#boot').click();
+  await expect(page.getByRole('heading', { name: 'Turno de Noche' })).toBeVisible();
+}
+
 async function startShift(
   page: Page,
   options: { scares?: boolean; difficulty?: RegExp } = {},
 ): Promise<void> {
-  await page.goto(NIGHT_URL);
-  await page.clock.runFor(500);
-  await expect(page.getByRole('heading', { name: 'Turno de Noche' })).toBeVisible();
-  if (options.scares === false) await page.getByLabel('Sustos repentinos').uncheck();
-  if (options.difficulty) await page.getByRole('radio', { name: options.difficulty }).check();
-  await page.getByRole('button', { name: 'Empezar turno' }).click();
+  await openMenu(page);
+  if (options.scares === false) {
+    await page.getByRole('button', { name: 'Ajustes' }).click();
+    await page.getByLabel('Sustos repentinos').uncheck();
+  }
+  if (options.difficulty) {
+    await page.getByRole('button', { name: 'Dificultad' }).click();
+    await page.getByRole('radio', { name: options.difficulty }).check();
+  }
+  await page.getByRole('button', { name: 'Comenzar turno' }).click();
   await page.getByRole('button', { name: 'Saltar' }).click();
   // La primera tarea abre la entrega de turno de Rosa.
   await page.clock.runFor(1000);
@@ -61,6 +73,16 @@ async function startShift(
   await closeDialogues(page);
   await page.clock.runFor(1000);
   await expect(page.locator('#clock')).toHaveText(/^22:0\d$/);
+}
+
+/** "Ir a": el operador camina solo hasta el lugar. */
+async function walkTo(page: Page, place: string, millis = 12_000): Promise<void> {
+  const stand = page.getByRole('button', { name: 'Levantarse' });
+  if (await stand.isVisible()) await stand.click();
+  await page.getByRole('button', { name: place, exact: true }).click();
+  await page.clock.runFor(millis);
+  await closeDialogues(page);
+  await expect(page.locator('#location')).toHaveText(place);
 }
 
 test('el turno arranca sin errores, sin red externa, sin cookies ni violaciones de CSP', async ({
@@ -119,7 +141,9 @@ test('cada sistema del NOC suma a la carga del tablero (5,6 kW de base)', async 
   await expect(page.locator('#autonomy-text')).toHaveText('Autonomía —');
 });
 
-test('los atajos de teclado controlan puertas, monitor y cámaras', async ({ page }) => {
+test('los atajos de teclado del escritorio controlan puertas, monitor y cámaras', async ({
+  page,
+}) => {
   await startShift(page);
   await page.keyboard.press('e');
   await expect(page.getByRole('button', { name: 'Puerta der.' })).toHaveAttribute(
@@ -132,20 +156,32 @@ test('los atajos de teclado controlan puertas, monitor y cámaras', async ({ pag
   await expect(page.locator('#cctv-label')).toContainText('CAM 3 · Sala eléctrica');
 });
 
+test('se levanta, cambia de cámara y vuelve solo al escritorio', async ({ page }) => {
+  await startShift(page);
+  await page.getByRole('button', { name: 'Levantarse' }).click();
+  await expect(page.locator('#controls-noc')).toBeHidden();
+  const camera = page.locator('#camera-toggle');
+  await expect(camera).toHaveText('Cámara: tercera persona');
+  await camera.click();
+  await expect(camera).toHaveText('Cámara: primera persona');
+  await page.getByRole('button', { name: 'NOC', exact: true }).click();
+  await page.clock.runFor(2000);
+  await expect(page.getByRole('button', { name: 'Monitor' })).toBeVisible();
+});
+
 test('la dificultad elegida se guarda en el dispositivo', async ({ page }) => {
   await startShift(page, { difficulty: /^Aprendiz/ });
-  await page.reload();
-  await page.clock.runFor(500);
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Dificultad' }).click();
   await expect(page.getByRole('radio', { name: /^Aprendiz/ })).toBeChecked();
 });
 
-test('la pantalla inicial y el HUD no tienen violaciones graves de accesibilidad (T-10)', async ({
+test('la advertencia, el menú y el HUD no tienen violaciones graves de accesibilidad (T-10)', async ({
   page,
 }) => {
   await page.goto(NIGHT_URL);
   // axe usa temporizadores: esta prueba corre con el reloj real.
   await page.clock.resume();
-  await expect(page.getByRole('button', { name: 'Empezar turno' })).toBeVisible();
   const scan = (): Promise<string[]> =>
     new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -154,11 +190,16 @@ test('la pantalla inicial y el HUD no tienen violaciones graves de accesibilidad
       .then((result) =>
         result.violations
           .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-          .map((v) => v.id),
+          // El selector de cada elemento dice cuál falla, no solo qué regla.
+          .map((v) => `${v.id}: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`),
       );
+  await expect(page.locator('#boot-continue')).toBeVisible();
+  expect(await scan()).toEqual([]);
+  await page.locator('#boot').click();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
   expect(await scan()).toEqual([]);
 
-  await page.getByRole('button', { name: 'Empezar turno' }).click();
+  await page.getByRole('button', { name: 'Comenzar turno' }).click();
   await page.getByRole('button', { name: 'Saltar' }).click();
   await expect(page.locator('#dialogue')).toBeVisible();
   expect(await scan()).toEqual([]);
@@ -189,15 +230,7 @@ test('el turno termina con su informe y ofrece repetir la misma semilla', async 
   await expect(page.locator('#clock')).toHaveText(/^22:0\d$/);
 });
 
-async function walkTo(page: Page, place: string): Promise<void> {
-  await page.getByRole('button', { name: place, exact: true }).click();
-  await expect(page.locator('#location')).toHaveText(/^En camino a/);
-  await page.clock.runFor(3500);
-  await closeDialogues(page);
-  await expect(page.locator('#location')).toHaveText(place);
-}
-
-test('en el pasillo frío se mide la fila C con la cámara térmica', async ({ page }) => {
+test('caminando al pasillo frío se mide la fila C con la cámara térmica', async ({ page }) => {
   await startShift(page);
   await walkTo(page, 'Pasillo frío · fila C');
   await expect(page.locator('#controls-noc')).toBeHidden();
@@ -213,7 +246,7 @@ test('en la sala eléctrica se bajan cargas, el ATS cambia y lo crítico no se t
   page,
 }) => {
   await startShift(page);
-  await walkTo(page, 'Sala eléctrica');
+  await walkTo(page, 'Sala eléctrica', 15_000);
   const lights = page.getByRole('button', { name: /^Iluminación de oficinas/ });
   await expect(lights).toHaveAttribute('aria-pressed', 'true');
   await lights.click();

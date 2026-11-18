@@ -5,16 +5,20 @@ import {
   missionViews,
   nextUpcoming,
   powerView,
+  thermalView,
   type DreadStage,
   type MissionView,
 } from '../app/hud-model';
 import { shiftReport, type LocationId } from '../app/session';
 import type { GameSettings, GameViewState, SessionController } from '../app/session-controller';
+import type { Destination } from '../app/walkable';
 import type { NightTextKey, NightTextsData } from '../data/schemas';
 import type { Difficulty } from '../save/save-game';
 import type { DoorSide, NightParams } from '../sim/night';
-import type { PowerSource } from '../sim/power';
+import type { AtsMode, PowerSource } from '../sim/power';
 import { clockLabel, type MissionStatus, type ShiftEvent } from '../sim/shift';
+import type { CameraMode } from '../three/night-view';
+import type { StationAction } from '../three/stations';
 import { byId, create } from './dom';
 import { MonitorConsole } from './monitor-console';
 import { StationPanels } from './station-panels';
@@ -24,16 +28,22 @@ const TOAST_MS = 7000;
 const LONG_TOAST_MS = 11000;
 const MAX_TOASTS = 3;
 const DIFFICULTIES: readonly Difficulty[] = ['aprendiz', 'operador', 'turno-real'];
+const MENU_PANELS = ['difficulty', 'settings', 'howto', 'credits'] as const;
 
 const DIFFICULTY_TEXT: Record<Difficulty, readonly [NightTextKey, NightTextKey]> = {
   aprendiz: ['difficultyAprendiz', 'difficultyAprendizText'],
   operador: ['difficultyOperador', 'difficultyOperadorText'],
   'turno-real': ['difficultyTurnoReal', 'difficultyTurnoRealText'],
 };
-const LOCATION_TEXT: Record<LocationId, NightTextKey> = {
+export const LOCATION_TEXT: Record<LocationId, NightTextKey> = {
   noc: 'locationNoc',
   'cold-aisle': 'locationColdAisle',
   'electrical-room': 'locationElectrical',
+  'row-c': 'locationRowC',
+  reception: 'locationReception',
+  'service-corridor': 'locationServiceCorridor',
+  'left-door': 'locationLeftDoor',
+  'right-door': 'locationRightDoor',
 };
 const STAGE_TEXT: Record<DreadStage, NightTextKey> = {
   calm: 'tensionCalm',
@@ -53,14 +63,25 @@ const STATUS_TEXT: Record<MissionStatus, NightTextKey> = {
   completed: 'statusCompleted',
   failed: 'statusFailed',
 };
+const ATS_TEXT: Record<AtsMode, NightTextKey> = {
+  auto: 'atsAuto',
+  manual: 'atsManual',
+  off: 'atsOff',
+};
 const OPENING_TEXT: readonly NightTextKey[] = ['opening1', 'opening2', 'opening3'];
 
 export interface HudActions {
+  /** Primer gesto del jugador (necesario para el audio del navegador). */
+  readonly onBoot: () => void;
   readonly onStart: (settings: GameSettings) => void;
   readonly onSkipOpening: () => void;
   readonly onRetry: () => void;
   readonly onReplay: () => void;
   readonly onLook: (side: DoorSide) => void;
+  readonly onStand: () => void;
+  readonly onInteract: () => void;
+  readonly onToggleCamera: () => void;
+  readonly onWalkTo: (destination: Destination) => void;
 }
 
 function setText(element: HTMLElement, value: string): void {
@@ -81,13 +102,14 @@ function urgencyLevel(urgency: number): 'low' | 'mid' | 'high' {
 }
 
 /**
- * Interfaz en DOM sobre el canvas 3D: hoja de turno, tareas con su plazo, energía, tensión
- * y controles. Accesible con teclado y lector de pantalla; no contiene reglas del juego.
+ * Interfaz en DOM sobre el canvas 3D: advertencia, menú, hoja de turno, tareas con su plazo,
+ * energía, tensión y controles. Accesible con teclado y lector de pantalla; sin reglas del juego.
  */
 export class GameHud {
   readonly #texts: NightTextsData;
   readonly #controller: SessionController;
   readonly #params: NightParams;
+  readonly #boot = byId('boot');
   readonly #intro = byId('intro');
   readonly #opening = byId('opening');
   readonly #openingText = byId('opening-text');
@@ -113,13 +135,23 @@ export class GameHud {
   readonly #cameraLabel = byId('cctv-label');
   readonly #cameraButtons = new Map<string, HTMLButtonElement>();
   readonly #buttons: Record<string, HTMLButtonElement>;
+  readonly #nocControls = byId('controls-noc');
+  readonly #travel = byId('travel');
+  readonly #cameraToggle = byId<HTMLButtonElement>('camera-toggle');
+  readonly #interact = byId<HTMLButtonElement>('interact');
+  readonly #interactLabel = byId('interact-label');
+  readonly #stick = byId('stick');
+  readonly #stickKnob = byId('stick-knob');
   readonly #captions = byId('captions');
   readonly #difficulty = new Map<Difficulty, HTMLInputElement>();
-  readonly #nocControls = byId('controls-noc');
+  readonly #menuItems = new Map<string, HTMLButtonElement>();
   readonly #stations: StationPanels;
   readonly #console: MonitorConsole;
+  #booted = false;
   #bestScore: number | null;
   #epilogue: readonly string[] = [];
+  #focus: StationAction | null = null;
+  #cameraMode: CameraMode = 'third';
   #cardsKey = '';
   #agendaKey = '';
   #feedbackSerial = 0;
@@ -139,14 +171,26 @@ export class GameHud {
     const t = (key: NightTextKey): string => texts.texts[key];
 
     const staticTexts: ReadonlyArray<readonly [string, NightTextKey]> = [
+      ['boot-kicker', 'bootKicker'],
+      ['boot-warning', 'warning'],
+      ['boot-continue', 'bootContinue'],
+      ['intro-kicker', 'menuKicker'],
       ['intro-title', 'title'],
       ['intro-subtitle', 'subtitle'],
-      ['intro-warning', 'warning'],
+      ['start', 'start'],
+      ['menu-difficulty', 'menuDifficulty'],
+      ['menu-settings', 'menuSettings'],
+      ['menu-howto', 'menuHowto'],
+      ['menu-credits', 'menuCredits'],
       ['difficulty-title', 'difficultyTitle'],
+      ['difficulty-legend', 'difficultyTitle'],
+      ['settings-title', 'settingsTitle'],
       ['controls-title', 'controlsTitle'],
       ['controls-text', 'controlsText'],
       ['learn-title', 'learnTitle'],
       ['learn-text', 'learnText'],
+      ['credits-title', 'creditsTitle'],
+      ['credits-text', 'creditsText'],
       ['label-scares', 'settingScares'],
       ['label-motion', 'settingMotion'],
       ['label-sound', 'settingSound'],
@@ -157,9 +201,38 @@ export class GameHud {
       ['replay', 'replay'],
       ['report-title', 'reportTitle'],
       ['agenda-toggle', 'agendaToggle'],
+      ['btn-stand', 'standUp'],
+      ['interact-key', 'useKey'],
     ];
     for (const [id, key] of staticTexts) byId(id).textContent = t(key);
     byId('cctv').setAttribute('aria-label', t('camerasNav'));
+    byId('menu-list').setAttribute('aria-label', t('menuLabel'));
+
+    // Advertencia de contenido: cualquier tecla o toque pasa al menú.
+    const dismissBoot = (): void => {
+      if (this.#booted) return;
+      this.#booted = true;
+      actions.onBoot();
+      this.render(controller.store.state);
+      byId<HTMLButtonElement>('start').focus({ preventScroll: true });
+    };
+    this.#boot.addEventListener('click', dismissBoot);
+    window.addEventListener('keydown', (event) => {
+      if (!this.#booted && !event.repeat) dismissBoot();
+    });
+
+    // Menú: una sección abierta a la vez.
+    for (const panel of MENU_PANELS) {
+      const item = byId<HTMLButtonElement>(`menu-${panel}`);
+      this.#menuItems.set(panel, item);
+      item.addEventListener('click', () => {
+        const open = item.getAttribute('aria-expanded') !== 'true';
+        for (const [name, other] of this.#menuItems) {
+          other.setAttribute('aria-expanded', String(open && name === panel));
+          byId(`panel-${name}`).hidden = !(open && name === panel);
+        }
+      });
+    }
 
     const settings = controller.store.state.settings;
     const options = byId('difficulty-options');
@@ -174,6 +247,7 @@ export class GameHud {
         },
       });
       input.checked = difficulty === settings.difficulty;
+      input.addEventListener('change', () => this.#renderMenuFooter());
       const label = create('label', { className: 'difficulty-option', attrs: { for: input.id } });
       label.append(
         input,
@@ -183,7 +257,7 @@ export class GameHud {
       options.append(label);
       this.#difficulty.set(difficulty, input);
     }
-    this.#renderBestScore();
+    this.#renderMenuFooter();
 
     const scares = byId<HTMLInputElement>('setting-scares');
     const motion = byId<HTMLInputElement>('setting-motion');
@@ -191,15 +265,12 @@ export class GameHud {
     scares.checked = settings.scares;
     motion.checked = settings.reduceMotion;
     sound.checked = settings.sound;
-    const start = byId<HTMLButtonElement>('start');
-    start.textContent = t('start');
-    start.addEventListener('click', () => {
-      const chosen = DIFFICULTIES.find((d) => this.#difficulty.get(d)?.checked) ?? 'operador';
+    byId('start').addEventListener('click', () => {
       actions.onStart({
         scares: scares.checked,
         reduceMotion: motion.checked,
         sound: sound.checked,
-        difficulty: chosen,
+        difficulty: this.#chosenDifficulty(),
       });
     });
     byId('skip').addEventListener('click', actions.onSkipOpening);
@@ -210,6 +281,9 @@ export class GameHud {
       this.#agendaToggle.setAttribute('aria-expanded', String(open));
       this.#agendaList.hidden = !open;
     });
+    this.#interact.addEventListener('click', actions.onInteract);
+    this.#cameraToggle.addEventListener('click', actions.onToggleCamera);
+    byId('btn-stand').addEventListener('click', actions.onStand);
 
     this.#buttons = {
       doorLeft: this.#controlButton('btn-door-left', t('doorLeft'), () =>
@@ -243,7 +317,7 @@ export class GameHud {
       list.append(button);
     }
 
-    this.#stations = new StationPanels(texts, controller);
+    this.#stations = new StationPanels(texts, controller, actions.onWalkTo);
     this.#console = new MonitorConsole(texts, controller);
     controller.store.subscribe((state) => this.render(state));
     this.render(controller.store.state);
@@ -260,6 +334,22 @@ export class GameHud {
     return this.#texts.texts[key];
   }
 
+  #chosenDifficulty(): Difficulty {
+    return DIFFICULTIES.find((d) => this.#difficulty.get(d)?.checked) ?? 'operador';
+  }
+
+  #renderMenuFooter(): void {
+    const name = this.#t(DIFFICULTY_TEXT[this.#chosenDifficulty()][0]);
+    byId('menu-difficulty-current').textContent = fillTemplate(this.#t('difficultyCurrent'), {
+      name,
+    });
+    const best = byId('best-score');
+    best.hidden = this.#bestScore === null;
+    if (this.#bestScore !== null) {
+      best.textContent = fillTemplate(this.#t('bestScore'), { score: this.#bestScore });
+    }
+  }
+
   /** Líneas finales del guion para el informe (solo al sobrevivir el turno). */
   setEpilogue(lines: readonly string[]): void {
     this.#epilogue = lines;
@@ -267,15 +357,33 @@ export class GameHud {
 
   setBestScore(score: number | null): void {
     this.#bestScore = score;
-    this.#renderBestScore();
+    this.#renderMenuFooter();
   }
 
-  #renderBestScore(): void {
-    const best = byId('best-score');
-    best.hidden = this.#bestScore === null;
-    if (this.#bestScore !== null) {
-      best.textContent = fillTemplate(this.#t('bestScore'), { score: this.#bestScore });
-    }
+  setCameraMode(mode: CameraMode): void {
+    this.#cameraMode = mode;
+    this.render(this.#controller.store.state);
+  }
+
+  /** Lo que el operador puede usar ahora (aviso "E · …"), o nada. */
+  setFocus(target: StationAction | null): void {
+    this.#focus = target;
+    this.#renderFocus(this.#controller.store.state);
+  }
+
+  /** Palanca virtual táctil (solo un dibujo; la vista calcula el movimiento). */
+  setStick(stick: { x: number; y: number; dx: number; dy: number } | null): void {
+    this.#stick.hidden = stick === null;
+    if (!stick) return;
+    this.#stick.style.left = `${stick.x}px`;
+    this.#stick.style.top = `${stick.y}px`;
+    this.#stickKnob.style.transform = `translate(${stick.dx}px, ${stick.dy}px)`;
+  }
+
+  /** Letrero de la cinemática de apertura. */
+  openingCue(index: number): void {
+    const key = OPENING_TEXT[index];
+    if (key) setText(this.#openingText, this.#t(key));
   }
 
   /** La amenaza entró a la zona del jugador fuera del NOC: aviso visible y para lector. */
@@ -285,12 +393,6 @@ export class GameHud {
     });
     this.toast(this.#t('threatHereTitle'), text, 'bad');
     this.caption(text);
-  }
-
-  /** Letrero de la cinemática de apertura. */
-  openingCue(index: number): void {
-    const key = OPENING_TEXT[index];
-    if (key) setText(this.#openingText, this.#t(key));
   }
 
   caption(text: string): void {
@@ -340,12 +442,68 @@ export class GameHud {
     }
   }
 
+  #focusLabel(target: StationAction, state: GameViewState): string {
+    const t = this.#texts.texts;
+    const side = (s: DoorSide): string => (s === 'left' ? t.sideLeft : t.sideRight);
+    switch (target.kind) {
+      case 'sit':
+        return t.focusSit;
+      case 'measure':
+        return t.focusMeasure;
+      case 'door':
+        return fillTemplate(state.night.doors[target.side] ? t.focusDoorOpen : t.focusDoorClose, {
+          side: side(target.side),
+        });
+      case 'ats':
+        return fillTemplate(t.focusAts, { mode: this.#t(ATS_TEXT[target.mode]) });
+      case 'circuit': {
+        const circuit = this.#controller.content.power.circuits.find((c) => c.id === target.id);
+        const on = state.session.power.circuitsOn[target.id] !== false;
+        return fillTemplate(t.focusCircuit, {
+          label: circuit?.label ?? target.id,
+          state: on ? t.circuitOn : t.circuitOff,
+        });
+      }
+      case 'tile': {
+        const rack = thermalView(state.session, this.#controller.content).racks[target.rack];
+        return fillTemplate(t.focusTile, {
+          rack: rack?.id ?? '',
+          state: rack?.tile === 'perforated' ? t.tilePerforated : t.tileSolid,
+        });
+      }
+      case 'slot': {
+        const rack = thermalView(state.session, this.#controller.content).racks[target.rack];
+        const slot = rack?.slots[target.level];
+        const look =
+          slot?.inletC !== null && slot?.inletC !== undefined
+            ? `${formatNumber(slot.inletC)} °C`
+            : slot?.look === 'open'
+              ? t.slotOpen
+              : slot?.look === 'server'
+                ? t.slotServer
+                : t.slotPanel;
+        return fillTemplate(t.focusSlot, {
+          rack: rack?.id ?? '',
+          level: target.level + 1,
+          state: look,
+        });
+      }
+    }
+  }
+
+  #renderFocus(state: GameViewState): void {
+    const target = state.phase === 'playing' ? this.#focus : null;
+    setHidden(this.#interact, target === null);
+    if (target) setText(this.#interactLabel, this.#focusLabel(target, state));
+  }
+
   render(state: GameViewState): void {
     const { night, session } = state;
     const content = this.#controller.content;
     const t = this.#texts.texts;
     // El estado cambia 10 veces por segundo: solo se toca el DOM cuando un valor visible cambia.
-    setHidden(this.#intro, state.phase !== 'intro');
+    setHidden(this.#boot, this.#booted);
+    setHidden(this.#intro, !this.#booted || state.phase !== 'intro');
     setHidden(this.#opening, state.phase !== 'opening');
     setHidden(this.#hud, state.phase === 'intro' || state.phase === 'opening');
     if (state.phase === 'intro' || state.phase === 'opening') return;
@@ -363,17 +521,11 @@ export class GameHud {
 
     const clock = clockLabel(session.shift.minute, content.shift.startHour);
     setText(this.#clock, clock);
-    const travel = session.player.travel;
-    setText(
-      this.#location,
-      travel
-        ? fillTemplate(t.travelling, { place: this.#t(LOCATION_TEXT[travel.to]) })
-        : this.#t(LOCATION_TEXT[session.player.location]),
-    );
+    setText(this.#location, this.#t(LOCATION_TEXT[session.player.location]));
 
     const stage = dreadStage(session.shift.dread);
     const stageText = this.#t(STAGE_TEXT[stage]);
-    setText(this.#tensionLabel, `${t.tensionLabel}: ${stageText}`);
+    setText(this.#tensionLabel, `${t.tensionLabel} · ${stageText}`);
     setAttribute(this.#tension, 'aria-label', `${t.tensionLabel}: ${stageText}`);
     setAttribute(this.#tension, 'data-stage', stage);
     const tensionWidth = `${Math.round(session.shift.dread * 100)}%`;
@@ -401,8 +553,15 @@ export class GameHud {
     this.#renderMissions(state);
     this.#stations.render(state);
     this.#console.render(state);
+    this.#renderFocus(state);
 
-    const inNoc = session.player.location === 'noc' && !travel;
+    const playing = state.phase === 'playing';
+    const atDesk = session.player.location === 'noc' && session.player.seated;
+    setHidden(this.#nocControls, !atDesk);
+    // Sentado manda el escritorio; de pie aparecen "Ir a" y la cámara.
+    setHidden(this.#travel, !playing || session.player.seated);
+    setHidden(this.#cameraToggle, !playing || session.player.seated);
+    setText(this.#cameraToggle, this.#cameraMode === 'third' ? t.cameraThird : t.cameraFirst);
     const pressed: Record<string, boolean> = {
       doorLeft: night.doors.left,
       lightLeft: night.lights.left,
@@ -410,14 +569,13 @@ export class GameHud {
       lightRight: night.lights.right,
       doorRight: night.doors.right,
     };
-    setHidden(this.#nocControls, !inNoc);
-    const disabled = state.phase !== 'playing' || night.blackout || !inNoc;
+    const disabled = !playing || night.blackout || !atDesk;
     for (const [key, button] of Object.entries(this.#buttons)) {
       setAttribute(button, 'aria-pressed', String(pressed[key] ?? false));
       if (button.disabled !== disabled) button.disabled = disabled;
     }
 
-    setHidden(this.#cctv, !night.monitorOpen || state.phase !== 'playing');
+    setHidden(this.#cctv, !night.monitorOpen || !playing);
     const room = this.#params.rooms.find((candidate) => candidate.camera === night.camera);
     setText(this.#cameraLabel, `${night.camera} · ${room?.label ?? ''} · ${clock}`);
     for (const [camera, button] of this.#cameraButtons) {
@@ -497,7 +655,10 @@ export class GameHud {
           item.append(
             create('span', { className: 'agenda-time', text: view.startsAt }),
             create('span', { className: 'agenda-title', text: view.title }),
-            create('span', { className: 'agenda-status', text: this.#t(STATUS_TEXT[view.status]) }),
+            create('span', {
+              className: 'agenda-status',
+              text: this.#t(STATUS_TEXT[view.status]),
+            }),
           );
           return item;
         }),
@@ -570,10 +731,11 @@ export class GameHud {
     );
     const best = byId('report-best');
     best.hidden = this.#bestScore === null;
-    if (this.#bestScore !== null)
+    if (this.#bestScore !== null) {
       best.textContent = fillTemplate(t.reportBest, { score: this.#bestScore });
+    }
     byId('ending-seed').textContent = `${t.seedLabel}: ${state.seedCode}`;
     this.#ending.hidden = false;
-    byId<HTMLButtonElement>('replay').focus();
+    byId<HTMLButtonElement>('retry').focus();
   }
 }

@@ -10,6 +10,8 @@ const performanceSpec = /performance\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // El 3D se dibuja por software sin GPU: cada prueba necesita más margen que el habitual.
+  timeout: 60_000,
   fullyParallel: true,
   forbidOnly: inCi,
   retries: inCi ? 1 : 0,

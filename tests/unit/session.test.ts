@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { buildContent } from '../../src/app/content';
 import {
   createSession,
+  enterZone,
   markHandoverRead,
   measureThermal,
-  moveTo,
   openBackupConsole,
   pressAts,
   pressCircuit,
@@ -16,6 +16,8 @@ import {
   reviewAccess,
   sessionFacts,
   shiftReport,
+  sit,
+  stand,
   submitTicket,
   tickSession,
   viewCamera,
@@ -89,8 +91,8 @@ function playPerfectShift(def: GameContent): SessionState {
   s = pressMonitor(s, def);
   // 22:30 · Ronda de temperatura en la fila C.
   s = until(s, def, '22:31');
-  s = moveTo(s, def, 'cold-aisle');
-  s = wait(s, def, def.travelMinutes + 1);
+  s = enterZone(s, 'cold-aisle');
+  s = wait(s, def, 1);
   s = measureThermal(s);
   s = wait(s, def, 1);
   const solution = findTileSolution(s.thermalRow, def.thermal.spec, def.thermal.range) ?? [];
@@ -108,17 +110,17 @@ function playPerfectShift(def: GameContent): SessionState {
     }),
   );
   s = wait(s, def, 1);
-  s = moveTo(s, def, 'noc');
+  s = sit(enterZone(s, 'noc'));
   // 23:40 · Corte de energía.
   s = until(s, def, '23:41');
-  s = moveTo(s, def, 'electrical-room');
-  s = wait(s, def, def.travelMinutes + 1);
+  s = enterZone(s, 'electrical-room');
+  s = wait(s, def, 1);
   for (const circuit of def.power.circuits.filter((c) => !c.critical)) {
     s = pressCircuit(s, def, circuit.id, false);
   }
   s = pressAts(s, 'auto');
   s = wait(s, def, def.power.generatorStartMinutes + 1);
-  s = moveTo(s, def, 'noc');
+  s = sit(enterZone(s, 'noc'));
   // 01:30 · Respaldo nocturno.
   s = until(s, def, '01:31');
   s = openBackupConsole(s);
@@ -178,10 +180,8 @@ describe('reglas de la sesión', () => {
     let s = createSession(calm, 1, 'operador');
     expect(measureThermal(s)).toBe(s);
     expect(pressAts(s, 'auto')).toBe(s);
-    s = moveTo(s, calm, 'cold-aisle');
+    s = enterZone(s, 'cold-aisle');
     expect(pressDoor(s, 'left')).toBe(s);
-    expect(sessionFacts(s, calm)['player.location']).toBe('transit');
-    s = wait(s, calm, calm.travelMinutes + 0.5);
     expect(sessionFacts(s, calm)['player.location']).toBe('cold-aisle');
     expect(measureThermal(s).thermalMeasured).toBe(true);
   });
@@ -189,14 +189,25 @@ describe('reglas de la sesión', () => {
   it('salir del NOC cierra el monitor', () => {
     let s = pressMonitor(createSession(calm, 1, 'operador'), calm);
     expect(s.night.monitorOpen).toBe(true);
-    s = moveTo(s, calm, 'electrical-room');
+    s = enterZone(s, 'electrical-room');
     expect(s.night.monitorOpen).toBe(false);
+  });
+
+  it('el monitor y las luces se usan sentado; las puertas también de pie en el NOC', () => {
+    let s = pressMonitor(createSession(calm, 1, 'operador'), calm);
+    s = stand(s);
+    expect(s.night.monitorOpen).toBe(false);
+    expect(pressMonitor(s, calm)).toBe(s);
+    expect(pressDoor(s, 'left').night.doors.left).toBe(true);
+    s = sit(s);
+    expect(pressMonitor(s, calm).night.monitorOpen).toBe(true);
+    expect(sit(enterZone(s, 'reception')).player.seated).toBe(false);
   });
 
   it('un error genera retroalimentación y baja el puntaje de la misión', () => {
     let s = until(createSession(calm, 2, 'operador'), calm, '23:41');
-    s = moveTo(s, calm, 'electrical-room');
-    s = wait(s, calm, calm.travelMinutes + 1);
+    s = enterZone(s, 'electrical-room');
+    s = wait(s, calm, 1);
     s = pressCircuit(s, calm, 'racks-c-d', false);
     expect(s.feedback).toMatchObject({ missionId: 'utility-outage', mistakeId: 'shed-critical' });
     expect(s.shift.missions.find((m) => m.id === 'utility-outage')?.mistakes).toEqual([

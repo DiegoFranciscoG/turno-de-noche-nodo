@@ -195,7 +195,11 @@ function buildDataHall(scene: THREE.Scene): RackField {
   box(scene, [0.12, 3.4, 6.2], [8, 1.7, -4.1], mat.wallDark);
   box(scene, [0.12, 3.4, 7.2], [8, 1.7, -12.4], mat.wallDark);
   // Frente de la sala (fuera de la ventana del NOC).
-  box(scene, [5, 3.4, 0.12], [-5.5, 1.7, -1.06], mat.wallDark);
+  // Vano entre el pasillo izquierdo y la sala de cómputo (x −6,7 a −5,7).
+  box(scene, [1.3, 3.4, 0.12], [-7.35, 1.7, -1.06], mat.wallDark);
+  box(scene, [2.7, 3.4, 0.12], [-4.35, 1.7, -1.06], mat.wallDark);
+  box(scene, [1.0, 1.2, 0.12], [-6.2, 2.8, -1.06], mat.wallDark);
+  sign(scene, 'SALA DE CÓMPUTO', '#9fb3d9', '#10141c', [-6.2, 2.45, -0.99], 0, 1.0);
   box(scene, [5, 3.4, 0.12], [5.5, 1.7, -1.06], mat.wallDark);
 
   // Baldosas perforadas del pasillo frío.

@@ -7,9 +7,9 @@ import type { ShiftEvent } from '../sim/shift';
 import {
   askHint,
   createSession,
+  enterZone,
   markHandoverRead,
   measureThermal,
-  moveTo,
   openBackupConsole,
   pressAts,
   pressCircuit,
@@ -20,6 +20,8 @@ import {
   pressTile,
   rerunBackupJob,
   reviewAccess,
+  sit,
+  stand,
   submitTicket,
   tickSession,
   viewCamera,
@@ -176,8 +178,17 @@ export class SessionController {
     this.#act((session) => pressLight(session, side));
   }
 
-  moveTo(location: LocationId): void {
-    this.#act((session) => moveTo(session, this.content, location));
+  /** La escena 3D avisa cuando el jugador entra a otra zona. */
+  enterZone(zone: LocationId): void {
+    this.#act((session) => enterZone(session, zone));
+  }
+
+  sit(): void {
+    this.#act((session) => sit(session));
+  }
+
+  stand(): void {
+    this.#act((session) => stand(session));
   }
 
   markHandoverRead(): void {

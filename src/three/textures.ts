@@ -73,7 +73,7 @@ export function signTexture(text: string, color: string, background: string): TH
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, 512, 128);
     ctx.fillStyle = color;
-    ctx.font = '700 64px "Atkinson Hyperlegible Next", sans-serif';
+    ctx.font = '500 60px "Jost", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 256, 68);
@@ -86,7 +86,7 @@ export function monitorTexture(lines: readonly string[], tint: string): THREE.Ca
     ctx.fillStyle = '#05080d';
     ctx.fillRect(0, 0, 256, 160);
     ctx.fillStyle = tint;
-    ctx.font = '400 16px "JetBrains Mono", monospace';
+    ctx.font = '400 17px "Jost", sans-serif';
     lines.forEach((line, index) => ctx.fillText(line, 12, 26 + index * 22));
   });
 }

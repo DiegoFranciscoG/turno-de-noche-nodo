@@ -60,13 +60,15 @@ import {
   type ShiftState,
 } from '../sim/shift';
 import type { RangeC, Row } from '../sim/types';
+import type { ZoneId } from './walkable';
 
 /**
  * Sesión de juego: une el turno, la amenaza, la energía, la térmica, los respaldos y los
  * incidentes. Es la "capa de servicio" del juego: pura, determinista y probada sin navegador.
  */
 
-export type LocationId = 'noc' | 'cold-aisle' | 'electrical-room';
+/** Zona donde está el jugador: el NOC o una sala de la simulación de la amenaza. */
+export type LocationId = ZoneId;
 
 export interface GameContent {
   readonly shift: ShiftDef;
@@ -76,13 +78,12 @@ export interface GameContent {
   readonly itsm: ItsmParams;
   readonly thermal: { readonly spec: RowMissionSpec; readonly range: RangeC };
   readonly difficulties: Readonly<Record<Difficulty, DifficultyDef>>;
-  /** Minutos de juego que tarda ir de una zona a otra. */
-  readonly travelMinutes: number;
 }
 
 export interface PlayerState {
   readonly location: LocationId;
-  readonly travel: { readonly to: LocationId; readonly minutesLeft: number } | null;
+  /** Sentado en el escritorio del NOC: monitor, puertas y luces al alcance. */
+  readonly seated: boolean;
   readonly camerasViewed: readonly string[];
   readonly handoverRead: boolean;
 }
@@ -126,7 +127,7 @@ export function createSession(
     itsm: createItsm(),
     thermalRow: generateScenario(seed, content.thermal.spec, content.thermal.range).row,
     thermalMeasured: false,
-    player: { location: 'noc', travel: null, camerasViewed: [], handoverRead: false },
+    player: { location: 'noc', seated: true, camerasViewed: [], handoverRead: false },
     status: 'playing',
     feedback: null,
   };
@@ -137,7 +138,7 @@ export function sessionFacts(state: SessionState, content: GameContent): Facts {
   return {
     'story.handoverRead': state.player.handoverRead,
     'cctv.viewedCount': state.player.camerasViewed.length,
-    'player.location': state.player.travel ? 'transit' : state.player.location,
+    'player.location': state.player.location,
     'thermal.measured': state.thermalMeasured,
     'thermal.outOfRange': evaluateInlets(
       state.thermalRow,
@@ -174,18 +175,11 @@ export function tickSession(
   if (state.status !== 'playing' || realSeconds <= 0) return state;
   const dtMinutes = realSeconds / content.shift.realSecondsPerGameMinute;
 
-  let player = state.player;
-  if (player.travel) {
-    const left = player.travel.minutesLeft - dtMinutes;
-    player =
-      left <= 0
-        ? { ...player, location: player.travel.to, travel: null }
-        : { ...player, travel: { ...player.travel, minutesLeft: left } };
-  }
+  const { player } = state;
   let power = setExtraLoad(state.power, nocLoadKw(state.night, content.night.noc));
   power = advancePower(power, content.power, dtMinutes);
   const backup = advanceBackup(state.backup, dtMinutes);
-  let next: SessionState = { ...state, player, power, backup };
+  let next: SessionState = { ...state, power, backup };
 
   let shift = advanceShift(
     next.shift,
@@ -204,7 +198,7 @@ export function tickSession(
   const night = advanceNight(next.night, content.night, realSeconds, {
     blackout: powerSource(power) === 'none',
     aggressionFactor: aggressionFactor(next, content),
-    playerRoom: player.location === 'noc' && !player.travel ? null : player.location,
+    playerRoom: player.location === 'noc' ? null : player.location,
   });
   shift = next.shift;
   const status = night.status === 'lost' ? 'lost' : shift.ended ? 'won' : 'playing';
@@ -212,7 +206,12 @@ export function tickSession(
 }
 
 function inLocation(state: SessionState, location: LocationId): boolean {
-  return state.status === 'playing' && !state.player.travel && state.player.location === location;
+  return state.status === 'playing' && state.player.location === location;
+}
+
+/** Monitor, luces y consolas: solo sentado en el escritorio del NOC. */
+function atDesk(state: SessionState): boolean {
+  return inLocation(state, 'noc') && state.player.seated;
 }
 
 function withMistake(state: SessionState, missionId: string, mistakeId: string): SessionState {
@@ -223,15 +222,28 @@ function withMistake(state: SessionState, missionId: string, mistakeId: string):
   };
 }
 
-// ——— Movimiento ———
+// ——— Movimiento: la escena 3D informa la zona por la que camina el jugador ———
 
-export function moveTo(state: SessionState, content: GameContent, to: LocationId): SessionState {
-  if (state.status !== 'playing' || state.player.travel || state.player.location === to)
-    return state;
+export function enterZone(state: SessionState, zone: LocationId): SessionState {
+  if (state.status !== 'playing' || state.player.location === zone) return state;
   return {
     ...state,
     night: closeMonitor(state.night),
-    player: { ...state.player, travel: { to, minutesLeft: content.travelMinutes } },
+    player: { ...state.player, location: zone, seated: false },
+  };
+}
+
+export function sit(state: SessionState): SessionState {
+  if (!inLocation(state, 'noc') || state.player.seated) return state;
+  return { ...state, player: { ...state.player, seated: true } };
+}
+
+export function stand(state: SessionState): SessionState {
+  if (state.status !== 'playing' || !state.player.seated) return state;
+  return {
+    ...state,
+    night: closeMonitor(state.night),
+    player: { ...state.player, seated: false },
   };
 }
 
@@ -248,7 +260,7 @@ export function viewCamera(
   content: GameContent,
   camera: string,
 ): SessionState {
-  if (!inLocation(state, 'noc')) return state;
+  if (!atDesk(state)) return state;
   const night = selectCamera(state.night, content.night, camera);
   const viewed = state.player.camerasViewed.includes(camera)
     ? state.player.camerasViewed
@@ -257,23 +269,24 @@ export function viewCamera(
 }
 
 export function pressMonitor(state: SessionState, content: GameContent): SessionState {
-  if (!inLocation(state, 'noc')) return state;
+  if (!atDesk(state)) return state;
   const night = toggleMonitor(state.night);
   return night.monitorOpen
     ? viewCamera({ ...state, night }, content, night.camera)
     : { ...state, night };
 }
 
+/** Las puertas se manejan desde el escritorio o de pie junto a ellas, dentro del NOC. */
 export function pressDoor(state: SessionState, side: DoorSide): SessionState {
   return inLocation(state, 'noc') ? { ...state, night: toggleDoor(state.night, side) } : state;
 }
 
 export function pressLight(state: SessionState, side: DoorSide): SessionState {
-  return inLocation(state, 'noc') ? { ...state, night: toggleLight(state.night, side) } : state;
+  return atDesk(state) ? { ...state, night: toggleLight(state.night, side) } : state;
 }
 
 export function openBackupConsole(state: SessionState): SessionState {
-  return inLocation(state, 'noc') ? { ...state, backup: openConsole(state.backup) } : state;
+  return atDesk(state) ? { ...state, backup: openConsole(state.backup) } : state;
 }
 
 export function rerunBackupJob(
@@ -281,12 +294,12 @@ export function rerunBackupJob(
   content: GameContent,
   jobId: string,
 ): SessionState {
-  if (!inLocation(state, 'noc')) return state;
+  if (!atDesk(state)) return state;
   return { ...state, backup: rerunJob(openConsole(state.backup), content.backup, jobId) };
 }
 
 export function reviewAccess(state: SessionState): SessionState {
-  return inLocation(state, 'noc') ? { ...state, itsm: reviewAccessLog(state.itsm) } : state;
+  return atDesk(state) ? { ...state, itsm: reviewAccessLog(state.itsm) } : state;
 }
 
 export function submitTicket(
@@ -294,7 +307,7 @@ export function submitTicket(
   content: GameContent,
   draft: Omit<Ticket, 'priority' | 'scenarioId'>,
 ): SessionState {
-  if (!inLocation(state, 'noc')) return state;
+  if (!atDesk(state)) return state;
   const result = fileTicket(state.itsm, content.itsm, { ...draft, scenarioId: INCIDENT_SCENARIO });
   const next = { ...state, itsm: result.state };
   return result.correct ? next : withMistake(next, 'badge-0213', 'ticket-wrong-priority');

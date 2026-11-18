@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#020306" />
+    <meta name="theme-color" content="#030407" />
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
-      content="Terror en 3D en el turno de noche de un centro de datos: cumple las tareas de la hoja de turno antes de que venzan, aprende operación de centros de datos y sobrevive hasta las 06:00."
+      content="Terror en 3D en el turno de noche de un centro de datos: camina por el edificio, cumple las tareas de la hoja de turno antes de que venzan y sobrevive hasta las 06:00."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Turno de Noche — Nodo Tomebamba</title>
@@ -15,32 +15,83 @@
   <body class="night">
     <div id="viewport" class="viewport" aria-hidden="true"></div>
 
-    <section id="intro" class="intro" aria-labelledby="intro-title">
-      <div class="intro-card">
-        <h1 id="intro-title"></h1>
-        <p id="intro-subtitle" class="subtitle"></p>
-        <p id="intro-warning" class="warning" role="note"></p>
+    <section id="boot" class="boot" aria-labelledby="boot-kicker">
+      <p id="boot-kicker" class="kicker"></p>
+      <p id="boot-warning" class="boot-text"></p>
+      <button id="boot-continue" class="boot-continue" type="button"></button>
+    </section>
+
+    <section id="intro" class="menu" aria-labelledby="intro-title" hidden>
+      <div class="menu-brand">
+        <p id="intro-kicker" class="kicker"></p>
+        <h1 id="intro-title" class="menu-title"></h1>
+        <p id="intro-subtitle" class="menu-subtitle"></p>
+      </div>
+      <nav id="menu-list" class="menu-list">
+        <button id="start" class="menu-item menu-item-primary" type="button"></button>
+        <button
+          id="menu-difficulty"
+          class="menu-item"
+          type="button"
+          aria-expanded="false"
+          aria-controls="panel-difficulty"
+        ></button>
+        <button
+          id="menu-settings"
+          class="menu-item"
+          type="button"
+          aria-expanded="false"
+          aria-controls="panel-settings"
+        ></button>
+        <button
+          id="menu-howto"
+          class="menu-item"
+          type="button"
+          aria-expanded="false"
+          aria-controls="panel-howto"
+        ></button>
+        <button
+          id="menu-credits"
+          class="menu-item"
+          type="button"
+          aria-expanded="false"
+          aria-controls="panel-credits"
+        ></button>
+      </nav>
+      <section id="panel-difficulty" class="menu-panel" aria-labelledby="difficulty-title" hidden>
+        <h2 id="difficulty-title"></h2>
         <fieldset class="difficulty">
-          <legend id="difficulty-title"></legend>
+          <legend id="difficulty-legend" class="visually-hidden"></legend>
           <div id="difficulty-options" class="difficulty-options"></div>
         </fieldset>
-        <fieldset class="settings">
-          <label
-            ><input id="setting-scares" type="checkbox" /> <span id="label-scares"></span
-          ></label>
-          <label
-            ><input id="setting-motion" type="checkbox" /> <span id="label-motion"></span
-          ></label>
-          <label><input id="setting-sound" type="checkbox" /> <span id="label-sound"></span></label>
-        </fieldset>
-        <p id="best-score" class="subtitle" hidden></p>
-        <button id="start" class="primary" type="button"></button>
+      </section>
+      <section id="panel-settings" class="menu-panel" aria-labelledby="settings-title" hidden>
+        <h2 id="settings-title"></h2>
+        <label class="switch"
+          ><input id="setting-scares" type="checkbox" /> <span id="label-scares"></span
+        ></label>
+        <label class="switch"
+          ><input id="setting-motion" type="checkbox" /> <span id="label-motion"></span
+        ></label>
+        <label class="switch"
+          ><input id="setting-sound" type="checkbox" /> <span id="label-sound"></span
+        ></label>
+      </section>
+      <section id="panel-howto" class="menu-panel" aria-labelledby="controls-title" hidden>
         <h2 id="controls-title"></h2>
         <p id="controls-text"></p>
         <h2 id="learn-title"></h2>
         <p id="learn-text"></p>
-        <p id="disclaimer" class="disclaimer"></p>
-      </div>
+      </section>
+      <section id="panel-credits" class="menu-panel" aria-labelledby="credits-title" hidden>
+        <h2 id="credits-title"></h2>
+        <p id="credits-text"></p>
+        <p id="disclaimer" class="fine"></p>
+      </section>
+      <footer class="menu-footer">
+        <p id="menu-difficulty-current"></p>
+        <p id="best-score" hidden></p>
+      </footer>
     </section>
 
     <section id="opening" class="opening" hidden>
@@ -56,16 +107,16 @@
         </div>
         <div id="tension" class="tension" role="img">
           <span id="tension-label" class="tension-label" aria-hidden="true"></span>
-          <span class="tension-bar" aria-hidden="true"
-            ><span id="tension-fill" class="tension-fill"></span
+          <span class="hairline" aria-hidden="true"
+            ><span id="tension-fill" class="hairline-fill"></span
           ></span>
         </div>
         <div class="power">
           <p id="power-source" class="power-source"></p>
-          <div class="battery" aria-hidden="true">
-            <div id="battery-fill" class="battery-fill"></div>
-          </div>
-          <p>
+          <span class="hairline" aria-hidden="true"
+            ><span id="battery-fill" class="hairline-fill battery-fill"></span
+          ></span>
+          <p class="power-detail">
             <span id="battery-text"></span> · <span id="load-text"></span> ·
             <span id="autonomy-text"></span>
           </p>
@@ -78,7 +129,7 @@
         <p id="agenda-next" class="agenda-next"></p>
         <button
           id="agenda-toggle"
-          class="agenda-toggle"
+          class="text-button"
           type="button"
           aria-expanded="false"
           aria-controls="agenda-list"
@@ -88,18 +139,33 @@
 
       <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
-      <nav class="travel" aria-labelledby="travel-title">
+      <nav id="travel" class="travel" aria-labelledby="travel-title">
         <span id="travel-title" class="travel-title"></span>
-        <button id="go-noc" type="button" aria-pressed="true"></button>
-        <button id="go-cold-aisle" type="button" aria-pressed="false"></button>
-        <button id="go-electrical-room" type="button" aria-pressed="false"></button>
+        <button id="go-noc" class="text-button" type="button" aria-pressed="true"></button>
+        <button id="go-cold-aisle" class="text-button" type="button" aria-pressed="false"></button>
+        <button
+          id="go-electrical-room"
+          class="text-button"
+          type="button"
+          aria-pressed="false"
+        ></button>
+        <button id="camera-toggle" class="text-button" type="button"></button>
       </nav>
+
+      <button id="interact" class="interact" type="button" hidden>
+        <span id="interact-key" class="interact-key" aria-hidden="true"></span>
+        <span id="interact-label"></span>
+      </button>
+
+      <div id="stick" class="stick" aria-hidden="true" hidden>
+        <span id="stick-knob" class="stick-knob"></span>
+      </div>
 
       <section id="station-cold" class="station" aria-labelledby="cold-title" hidden>
         <h2 id="cold-title"></h2>
         <p id="thermal-range" class="station-note"></p>
         <div class="station-row">
-          <button id="thermal-measure" class="primary" type="button"></button>
+          <button id="thermal-measure" class="text-button" type="button"></button>
           <span id="thermal-status" class="station-note"></span>
           <span id="tiles-used" class="station-note"></span>
         </div>
@@ -141,7 +207,7 @@
               ><span id="label-urgency"></span>
               <select id="ticket-urgency"></select
             ></label>
-            <button id="ticket-submit" class="primary" type="submit"></button>
+            <button id="ticket-submit" class="text-button" type="submit"></button>
           </form>
           <p id="ticket-matrix-title" class="station-note"></p>
           <table id="ticket-matrix" class="matrix"></table>
@@ -155,6 +221,7 @@
         <button id="btn-monitor" class="monitor" type="button" aria-pressed="false"></button>
         <button id="btn-light-right" type="button" aria-pressed="false"></button>
         <button id="btn-door-right" type="button" aria-pressed="false"></button>
+        <button id="btn-stand" type="button"></button>
       </div>
     </div>
 
@@ -167,17 +234,17 @@
     <p id="captions" class="captions" role="status" aria-live="polite" data-visible="false"></p>
 
     <section id="ending" class="ending" aria-labelledby="ending-title" hidden>
-      <div class="intro-card report-card">
-        <h2 id="ending-title"></h2>
-        <p id="ending-text"></p>
-        <h3 id="report-title"></h3>
+      <div class="report">
+        <h2 id="ending-title" class="report-title"></h2>
+        <p id="ending-text" class="report-lead"></p>
+        <h3 id="report-title" class="kicker"></h3>
         <p id="report-score" class="report-score"></p>
         <ol id="report-list" class="report-list"></ol>
-        <p id="report-best" class="subtitle"></p>
-        <p id="ending-seed" class="subtitle"></p>
+        <p id="report-best" class="fine"></p>
+        <p id="ending-seed" class="fine"></p>
         <div class="ending-actions">
-          <button id="replay" type="button"></button>
-          <button id="retry" class="primary" type="button"></button>
+          <button id="retry" class="menu-item menu-item-primary" type="button"></button>
+          <button id="replay" class="menu-item" type="button"></button>
         </div>
       </div>
     </section>

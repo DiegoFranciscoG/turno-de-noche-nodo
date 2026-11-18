@@ -1,7 +1,11 @@
 // Solo el subconjunto latino de las fuentes: cubre el español y aligera el sitio.
-import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
-import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
-import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-300.css';
+import '@fontsource/cormorant-garamond/latin-300-italic.css';
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/jost/latin-300.css';
+import '@fontsource/jost/latin-400.css';
+import '@fontsource/jost/latin-500.css';
 import './styles/night.css';
 import * as v from 'valibot';
 import nightSfxJson from '../data/audio/night-sfx.json';
@@ -48,8 +52,9 @@ function randomSeed(): number {
 
 async function waitForFonts(): Promise<void> {
   const loads = Promise.all([
-    document.fonts.load('700 16px "Atkinson Hyperlegible Next"'),
-    document.fonts.load('400 16px "JetBrains Mono"'),
+    document.fonts.load('300 16px "Cormorant Garamond"'),
+    document.fonts.load('400 16px "Jost"'),
+    document.fonts.load('500 16px "Jost"'),
   ]);
   await Promise.race([
     loads,
@@ -94,13 +99,20 @@ async function boot(): Promise<void> {
   });
   const viewport = document.getElementById('viewport');
   if (!viewport) throw new Error('Falta #viewport');
-  const view = new NightView(viewport, controller);
   const audio = new NightAudio(sfx);
+  // La vista y la interfaz se necesitan entre sí: la vista avisa por estas funciones.
+  let hudRef: GameHud | null = null;
+  const view = new NightView(viewport, controller, {
+    onFocus: (target) => hudRef?.setFocus(target),
+    onBlocked: () => hudRef?.toast(texts.texts.blockedTitle, texts.texts.blockedText, 'bad'),
+    onStick: (stick) => hudRef?.setStick(stick),
+  });
 
   const hud = new GameHud(
     texts,
     controller,
     {
+      onBoot: () => audio.start(controller.store.state.settings.sound),
       onStart: (settings) => {
         audio.start(settings.sound);
         controller.updateSettings(settings);
@@ -122,9 +134,14 @@ async function boot(): Promise<void> {
         controller.restart(same, seedCode);
       },
       onLook: (side) => view.lookAt(side),
+      onStand: () => controller.stand(),
+      onInteract: () => view.interact(),
+      onToggleCamera: () => hud.setCameraMode(view.toggleCamera()),
+      onWalkTo: (destination) => view.walkTo(destination),
     },
     save.shifts[shiftId]?.bestScore ?? null,
   );
+  hudRef = hud;
 
   // Guion: cada tarea abre su nudo; el reloj del turno se detiene mientras se lee.
   const runner = new InkRunner(storyJson);
@@ -182,7 +199,7 @@ async function boot(): Promise<void> {
   /** Zona del jugador (fuera del NOC) donde está la amenaza, o null. */
   const hunted = (state: GameViewState): LocationId | null => {
     const { player } = state.session;
-    if (player.travel || player.location === 'noc') return null;
+    if (player.location === 'noc') return null;
     return state.night.threatRoom === player.location ? player.location : null;
   };
 
@@ -295,10 +312,19 @@ async function boot(): Promise<void> {
       return;
     }
     if (state.phase !== 'playing' || event.repeat || dialogueOpen) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
+      return;
     const player = state.session.player;
-    if (player.location !== 'noc' || player.travel) return;
     const key = event.key.toLowerCase();
-    if (key === 'q') controller.toggleDoor('left');
+    // Caminando: usar lo que está enfrente y cambiar de cámara.
+    if (!player.seated) {
+      if (key === 'e') view.interact();
+      else if (key === 'v') hud.setCameraMode(view.toggleCamera());
+      return;
+    }
+    // Sentado en el escritorio del NOC: puertas, luces, monitor y cámaras.
+    if (key === 'r') controller.stand();
+    else if (key === 'q') controller.toggleDoor('left');
     else if (key === 'e') controller.toggleDoor('right');
     else if (key === 'a') {
       view.lookAt('left');
