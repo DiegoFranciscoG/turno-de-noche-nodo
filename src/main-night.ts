@@ -5,11 +5,18 @@ import '@fontsource/jetbrains-mono/latin-400.css';
 import './styles/night.css';
 import * as v from 'valibot';
 import nightSfxJson from '../data/audio/night-sfx.json';
+import facilityJson from '../data/facility/nodo-tomebamba.json';
+import rowMissionJson from '../data/missions/ch01-row-c.json';
 import nightJson from '../data/missions/night-01.json';
+import difficultiesJson from '../data/shifts/difficulties.json';
+import shiftJson from '../data/shifts/shift-01.json';
+import ashraeJson from '../data/standards/ashrae-tc99-2021.json';
 import nightTextsJson from '../data/ui/night-texts.es.json';
-import { NightController, type NightViewState } from './app/night-controller';
+import { buildContent } from './app/content';
+import { SessionController, type GameViewState } from './app/session-controller';
 import { NightAudio } from './audio/night-audio';
 import { NightMissionSchema, NightSfxSchema, NightTextsSchema } from './data/schemas';
+import type { NightParams } from './sim/night';
 import { decodeSeed, encodeSeed, SEED_SPACE } from './sim/seed';
 import { NightView } from './three/night-view';
 import { NightHud } from './ui/night-hud';
@@ -33,31 +40,35 @@ async function waitForFonts(): Promise<void> {
 }
 
 /** Salas desde las que se oyen los pasos: las puertas y las salas conectadas a ellas. */
-function audibleRooms(mission: v.InferOutput<typeof NightMissionSchema>): Set<string> {
-  const doors = new Set(mission.night.rooms.filter((room) => room.door).map((room) => room.id));
+function audibleRooms(night: NightParams): Set<string> {
+  const doors = new Set(night.rooms.filter((room) => room.door).map((room) => room.id));
   const near = new Set(doors);
-  for (const edge of mission.night.edges) if (doors.has(edge.to)) near.add(edge.from);
+  for (const edge of night.edges) if (doors.has(edge.to)) near.add(edge.from);
   return near;
 }
 
 async function boot(): Promise<void> {
-  const mission = v.parse(NightMissionSchema, nightJson);
+  const { seedPrefix } = v.parse(NightMissionSchema, nightJson);
+  const content = buildContent({
+    shift: shiftJson,
+    difficulties: difficultiesJson,
+    night: nightJson,
+    facility: facilityJson,
+    ashrae: ashraeJson,
+    rowMission: rowMissionJson,
+  });
   const texts = v.parse(NightTextsSchema, nightTextsJson);
   const sfx = v.parse(NightSfxSchema, nightSfxJson);
   await waitForFonts();
 
   const fromUrl = new URLSearchParams(window.location.search).get('semilla');
-  const seed = (fromUrl ? decodeSeed(fromUrl, mission.seedPrefix) : null) ?? randomSeed();
-  const controller = new NightController(
-    mission.night,
-    seed,
-    encodeSeed(seed, mission.seedPrefix),
-    {
-      scares: true,
-      reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      sound: true,
-    },
-  );
+  const seed = (fromUrl ? decodeSeed(fromUrl, seedPrefix) : null) ?? randomSeed();
+  const controller = new SessionController(content, seed, encodeSeed(seed, seedPrefix), {
+    scares: true,
+    reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sound: true,
+    difficulty: 'operador',
+  });
   const viewport = document.getElementById('viewport');
   if (!viewport) throw new Error('Falta #viewport');
   const view = new NightView(viewport, controller);
@@ -71,7 +82,7 @@ async function boot(): Promise<void> {
     },
     onRetry: () => {
       const next = randomSeed();
-      controller.restart(next, encodeSeed(next, mission.seedPrefix));
+      controller.restart(next, encodeSeed(next, seedPrefix));
     },
     onReplay: () => {
       const { seed: same, seedCode } = controller.store.state;
@@ -81,8 +92,8 @@ async function boot(): Promise<void> {
   });
 
   // Sonidos y subtítulos según lo que cambió en el estado.
-  const near = audibleRooms(mission);
-  let previous: NightViewState = controller.store.state;
+  const near = audibleRooms(content.night);
+  let previous: GameViewState = controller.store.state;
   controller.store.subscribe((state) => {
     const before = previous.night;
     const now = state.night;
@@ -96,7 +107,7 @@ async function boot(): Promise<void> {
       if (now.monitorOpen && (!before.monitorOpen || now.camera !== before.camera))
         audio.play('static', 0.6);
       if (now.lastMove && now.lastMove !== before.lastMove && near.has(now.lastMove.to)) {
-        const atDoor = mission.night.rooms.some(
+        const atDoor = content.night.rooms.some(
           (room) => room.id === now.lastMove?.to && room.door,
         );
         audio.play('step', atDoor ? 1 : 0.55);
@@ -128,7 +139,7 @@ async function boot(): Promise<void> {
       controller.toggleMonitor();
     } else if (/^[1-9]$/.test(key)) {
       const camera = `CAM ${key}`;
-      if (mission.night.rooms.some((room) => room.camera === camera))
+      if (content.night.rooms.some((room) => room.camera === camera))
         controller.selectCamera(camera);
     }
   });

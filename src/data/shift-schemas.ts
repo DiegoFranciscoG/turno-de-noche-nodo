@@ -23,6 +23,7 @@ const MissionSchema = v.object({
   id,
   title: text,
   kind: v.picklist(['scheduled', 'incident']),
+  trigger: v.optional(v.picklist(['utility-failure'])),
   startsAt: clock,
   deadline: v.union([
     v.strictObject({ minutes: v.pipe(v.number(), v.minValue(1)) }),

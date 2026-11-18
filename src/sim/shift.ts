@@ -24,6 +24,8 @@ export interface MissionDef {
   readonly id: string;
   readonly title: string;
   readonly kind: 'scheduled' | 'incident';
+  /** Evento del mundo que dispara la misión al empezar (por ejemplo, el corte de energía). */
+  readonly trigger?: 'utility-failure' | undefined;
   readonly startsAt: string;
   readonly deadline: DeadlineDef;
   readonly ordered: boolean;

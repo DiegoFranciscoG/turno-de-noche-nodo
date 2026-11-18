@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import type { NightController, NightViewState } from '../app/night-controller';
+import type { GameViewState, SessionController } from '../app/session-controller';
 import type { DoorSide, NightParams } from '../sim/night';
 import { applyAtmosphere, createAtmospherePass, resizeAtmosphere } from './atmosphere-pass';
 import { buildThreatFigure, type ThreatFigure } from './threat-figure';
@@ -27,7 +27,7 @@ const FAST_FRAME_MS = 14;
  * o del ratón en giros de la cabeza del jugador. No contiene reglas del juego.
  */
 export class NightView {
-  readonly #controller: NightController;
+  readonly #controller: SessionController;
   readonly #params: NightParams;
   readonly #container: HTMLElement;
   readonly #renderer: THREE.WebGLRenderer;
@@ -51,10 +51,10 @@ export class NightView {
   #frames = 0;
   #qualityCheckAt = 2;
 
-  constructor(container: HTMLElement, controller: NightController) {
+  constructor(container: HTMLElement, controller: SessionController) {
     this.#container = container;
     this.#controller = controller;
-    this.#params = controller.params;
+    this.#params = controller.nightParams;
     this.#renderer = new THREE.WebGLRenderer({
       antialias: false,
       powerPreference: 'high-performance',
@@ -212,7 +212,7 @@ export class NightView {
     this.#composer.render(delta);
   }
 
-  #syncWorld(state: NightViewState): void {
+  #syncWorld(state: GameViewState): void {
     const { night } = state;
     this.#world.setDoor('left', night.doors.left);
     this.#world.setDoor('right', night.doors.right);
@@ -238,7 +238,7 @@ export class NightView {
   }
 
   /** Secuencia final: susto (si está activado) o fundido a negro; amanecer si ganas. */
-  #ending(state: NightViewState, time: number, reduceMotion: boolean): number {
+  #ending(state: GameViewState, time: number, reduceMotion: boolean): number {
     if (state.phase !== 'ended') {
       this.#endedAt = -1;
       return 0;
@@ -263,7 +263,7 @@ export class NightView {
     return Math.min(1, elapsed / FADE_SECONDS);
   }
 
-  #placeScare(state: NightViewState): void {
+  #placeScare(state: GameViewState): void {
     const room = this.#params.rooms.find((candidate) => candidate.id === state.night.threatRoom);
     const side: DoorSide = room?.door ?? 'left';
     this.#yaw = side === 'left' ? DOOR_YAW : -DOOR_YAW;

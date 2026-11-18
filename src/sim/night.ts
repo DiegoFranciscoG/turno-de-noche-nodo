@@ -1,9 +1,9 @@
 import { mulberry32Step } from './seed';
 
 /**
- * Noche de supervivencia en el NOC (prototipo 3D de la fase 1).
- * Simulación pura y determinista: el mismo estado y las mismas acciones dan el mismo resultado.
- * La capa 3D solo dibuja este estado; aquí no hay nada de Three.js ni del DOM.
+ * La amenaza nocturna: recorre el edificio por un grafo de salas con azar determinista.
+ * La energía ya no vive aquí (ver power.ts): la noche recibe del entorno si hay apagón, cuánta
+ * agresividad aplicar (según la tensión y la dificultad) y en qué sala está el jugador.
  */
 
 export type DoorSide = 'left' | 'right';
@@ -22,10 +22,8 @@ export interface ThreatEdge {
   readonly weight: number;
 }
 
-export interface UpsParams {
-  /** Energía útil de las baterías del UPS del NOC. */
-  readonly usableEnergyKWh: number;
-  readonly baseLoadKw: number;
+/** Consumo de los sistemas del NOC que maneja el jugador (sale del UPS durante un corte). */
+export interface NocLoadParams {
   readonly monitorKw: number;
   readonly doorKw: number;
   readonly doorLightKw: number;
@@ -35,7 +33,7 @@ export interface ThreatParams {
   readonly startRoom: string;
   readonly activeFromHour: number;
   readonly moveEverySeconds: number;
-  /** Probabilidad de moverse en cada oportunidad, por hora de juego desde el inicio. */
+  /** Probabilidad base de moverse en cada oportunidad, por hora de juego desde el inicio. */
   readonly aggressionByHour: readonly number[];
   readonly attackDelaySeconds: number;
   readonly doorWaitSeconds: number;
@@ -46,7 +44,7 @@ export interface NightParams {
   readonly startHour: number;
   readonly hours: number;
   readonly realSecondsPerGameHour: number;
-  readonly ups: UpsParams;
+  readonly noc: NocLoadParams;
   readonly threat: ThreatParams;
   readonly rooms: readonly NightRoom[];
   readonly edges: readonly ThreatEdge[];
@@ -56,7 +54,6 @@ export type NightStatus = 'playing' | 'won' | 'lost';
 
 export interface NightState {
   readonly elapsedSeconds: number;
-  readonly energyKWh: number;
   readonly monitorOpen: boolean;
   readonly camera: string;
   /** `true` = puerta cerrada. */
@@ -72,6 +69,20 @@ export interface NightState {
   readonly lastMove: { readonly from: string; readonly to: string; readonly at: number } | null;
 }
 
+export interface NightEnvironment {
+  readonly blackout: boolean;
+  /** Multiplica la agresividad base (tensión × dificultad). */
+  readonly aggressionFactor: number;
+  /** Sala donde está el jugador si salió del NOC; `null` si está en el NOC. */
+  readonly playerRoom: string | null;
+}
+
+export const CALM_ENVIRONMENT: NightEnvironment = {
+  blackout: false,
+  aggressionFactor: 1,
+  playerRoom: null,
+};
+
 function roomById(params: NightParams, id: string): NightRoom {
   const room = params.rooms.find((candidate) => candidate.id === id);
   if (!room) throw new RangeError(`Sala desconocida: ${id}`);
@@ -84,7 +95,6 @@ export function createNight(params: NightParams, seed: number): NightState {
   roomById(params, params.threat.startRoom);
   return {
     elapsedSeconds: 0,
-    energyKWh: params.ups.usableEnergyKWh,
     monitorOpen: false,
     camera: firstCamera,
     doors: { left: false, right: false },
@@ -99,32 +109,12 @@ export function createNight(params: NightParams, seed: number): NightState {
   };
 }
 
-/** Carga eléctrica actual del NOC: lo que el jugador enciende consume batería. */
-export function loadKw(state: NightState, ups: UpsParams): number {
+/** Carga de monitor, puertas y luces del NOC. */
+export function nocLoadKw(state: NightState, noc: NocLoadParams): number {
   if (state.blackout) return 0;
   const doors = Number(state.doors.left) + Number(state.doors.right);
   const lights = Number(state.lights.left) + Number(state.lights.right);
-  return (
-    ups.baseLoadKw +
-    (state.monitorOpen ? ups.monitorKw : 0) +
-    doors * ups.doorKw +
-    lights * ups.doorLightKw
-  );
-}
-
-/** Autonomía del UPS en horas de juego con la carga actual (energía / potencia). */
-export function autonomyHours(state: NightState, ups: UpsParams): number {
-  const load = loadKw(state, ups);
-  return load > 0 ? state.energyKWh / load : Number.POSITIVE_INFINITY;
-}
-
-export function batteryPercent(state: NightState, ups: UpsParams): number {
-  return Math.max(0, (state.energyKWh / ups.usableEnergyKWh) * 100);
-}
-
-/** Hora del reloj del turno, en minutos desde la medianoche (puede pasar de 24 h). */
-export function clockMinutes(state: NightState, params: NightParams): number {
-  return params.startHour * 60 + (state.elapsedSeconds * 60) / params.realSecondsPerGameHour;
+  return (state.monitorOpen ? noc.monitorKw : 0) + doors * noc.doorKw + lights * noc.doorLightKw;
 }
 
 export function gameHourIndex(state: NightState, params: NightParams): number {
@@ -158,32 +148,29 @@ function moveThreat(state: NightState, to: string): NightState {
   };
 }
 
-/** Puerta más cercana para el ataque durante el apagón (la primera puerta definida). */
 function firstDoorRoom(params: NightParams): string {
   const door = params.rooms.find((room) => room.door !== null);
   if (!door) throw new RangeError('La noche necesita al menos una puerta');
   return door.id;
 }
 
-/** Avanza la simulación `dtSeconds` segundos reales. */
+/** Avanza la simulación `dtSeconds` segundos reales con el entorno indicado. */
 export function advanceNight(
   state: NightState,
   params: NightParams,
   dtSeconds: number,
+  env: NightEnvironment = CALM_ENVIRONMENT,
 ): NightState {
   if (state.status !== 'playing' || dtSeconds <= 0) return state;
   const elapsedSeconds = state.elapsedSeconds + dtSeconds;
-  const drained = (loadKw(state, params.ups) * dtSeconds) / params.realSecondsPerGameHour;
-  const energyKWh = Math.max(0, state.energyKWh - drained);
   let next: NightState = {
     ...state,
     elapsedSeconds,
-    energyKWh,
     threatInRoomSeconds: state.threatInRoomSeconds + dtSeconds,
   };
 
-  // Apagón: el UPS se agota, se apaga todo y las cerraduras magnéticas quedan liberadas.
-  if (energyKWh <= 0 && !state.blackout) {
+  // Apagón: se apaga todo, las cerraduras magnéticas se liberan y la amenaza va por el jugador.
+  if (env.blackout && !state.blackout) {
     next = {
       ...next,
       blackout: true,
@@ -191,16 +178,33 @@ export function advanceNight(
       doors: { left: false, right: false },
       lights: { left: false, right: false },
     };
-    const door = firstDoorRoom(params);
-    next = { ...moveThreat(next, door), nextMoveAt: Number.POSITIVE_INFINITY };
+    next = {
+      ...moveThreat(next, env.playerRoom ?? firstDoorRoom(params)),
+      nextMoveAt: Number.POSITIVE_INFINITY,
+    };
+  } else if (!env.blackout && state.blackout) {
+    next = {
+      ...next,
+      blackout: false,
+      nextMoveAt: elapsedSeconds + params.threat.moveEverySeconds,
+    };
   }
 
   if (elapsedSeconds >= params.hours * params.realSecondsPerGameHour) {
     return { ...next, status: 'won' };
   }
 
+  // Fuera del NOC no hay puertas: si la amenaza llega a la sala del jugador, se queda
+  // acechando y ataca al cumplirse el plazo; el jugador tiene ese tiempo para huir al NOC.
+  if (env.playerRoom !== null && next.threatRoom === env.playerRoom) {
+    const limit = next.blackout
+      ? params.threat.blackoutAttackSeconds
+      : params.threat.attackDelaySeconds;
+    return next.threatInRoomSeconds >= limit ? { ...next, status: 'lost' } : next;
+  }
+
   const room = roomById(params, next.threatRoom);
-  if (room.door !== null) {
+  if (room.door !== null && env.playerRoom === null) {
     if (next.blackout) {
       return next.threatInRoomSeconds >= params.threat.blackoutAttackSeconds
         ? { ...next, status: 'lost' }
@@ -226,7 +230,10 @@ export function advanceNight(
   if (isThreatWatched(next, params)) return { ...next, nextMoveAt };
 
   const hour = Math.min(gameHourIndex(next, params), params.threat.aggressionByHour.length - 1);
-  const aggression = params.threat.aggressionByHour[hour] ?? 0;
+  const aggression = Math.min(
+    1,
+    (params.threat.aggressionByHour[hour] ?? 0) * env.aggressionFactor,
+  );
   const roll = mulberry32Step(next.rngState);
   if (roll.value >= aggression) return { ...next, nextMoveAt, rngState: roll.state };
   const pick = mulberry32Step(roll.state);
@@ -241,6 +248,10 @@ function whilePlaying(state: NightState, change: () => NightState): NightState {
 
 export function toggleMonitor(state: NightState): NightState {
   return whilePlaying(state, () => ({ ...state, monitorOpen: !state.monitorOpen }));
+}
+
+export function closeMonitor(state: NightState): NightState {
+  return state.monitorOpen ? { ...state, monitorOpen: false } : state;
 }
 
 export function selectCamera(state: NightState, params: NightParams, camera: string): NightState {

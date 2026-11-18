@@ -192,9 +192,7 @@ export const NightMissionSchema = v.pipe(
       startHour: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(23)),
       hours: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(12)),
       realSecondsPerGameHour: positive,
-      ups: v.object({
-        usableEnergyKWh: positive,
-        baseLoadKw: nonNegative,
+      noc: v.object({
         monitorKw: nonNegative,
         doorKw: nonNegative,
         doorLightKw: nonNegative,

@@ -66,21 +66,22 @@ test('la noche 3D arranca sin errores, sin red externa, sin cookies ni violacion
   expect(errors).toEqual([]);
 });
 
-test('cada sistema encendido sube la carga del UPS y baja la autonomía', async ({ page }) => {
+test('cada sistema del NOC suma a la carga del tablero (5,6 kW de base)', async ({ page }) => {
   await startNight(page);
-  await expect(page.locator('#load-text')).toHaveText('Carga 0,35 kW');
+  await expect(page.locator('#load-text')).toHaveText('Carga 5,6 kW');
   await page.getByRole('button', { name: 'Monitor' }).click();
-  await expect(page.locator('#load-text')).toHaveText('Carga 0,6 kW');
+  await expect(page.locator('#load-text')).toHaveText('Carga 5,85 kW');
   await page.getByRole('button', { name: 'Monitor' }).click();
   await page.getByRole('button', { name: 'Puerta izq.' }).click();
   await expect(page.getByRole('button', { name: 'Puerta izq.' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.locator('#load-text')).toHaveText('Carga 0,95 kW');
+  await expect(page.locator('#load-text')).toHaveText('Carga 6,2 kW');
   await page.getByRole('button', { name: 'Luz der.' }).click();
-  await expect(page.locator('#load-text')).toHaveText('Carga 1,1 kW');
-  await expect(page.locator('#autonomy-text')).toHaveText(/Autonomía [1-5],\d h/);
+  await expect(page.locator('#load-text')).toHaveText('Carga 6,35 kW');
+  // Con la red eléctrica disponible la batería no se descarga: no hay autonomía que contar.
+  await expect(page.locator('#autonomy-text')).toHaveText('Autonomía — h');
 });
 
 test('los atajos de teclado controlan puertas, monitor y cámaras', async ({ page }) => {

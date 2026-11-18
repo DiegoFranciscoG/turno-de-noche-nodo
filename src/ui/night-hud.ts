@@ -1,20 +1,15 @@
 import { fillTemplate, formatNumber } from '../app/format';
-import type { NightController, NightSettings, NightViewState } from '../app/night-controller';
+import type { GameSettings, GameViewState, SessionController } from '../app/session-controller';
 import type { NightTextKey, NightTextsData } from '../data/schemas';
-import {
-  autonomyHours,
-  batteryPercent,
-  clockMinutes,
-  loadKw,
-  type DoorSide,
-  type NightParams,
-} from '../sim/night';
+import type { DoorSide, NightParams } from '../sim/night';
+import { batteryMinutesLeft, powerLoadKw } from '../sim/power';
+import { clockLabel } from '../sim/shift';
 import { byId, create } from './dom';
 
 const ENDING_DELAY_MS = 1600;
 
 export interface NightHudActions {
-  readonly onStart: (settings: NightSettings) => void;
+  readonly onStart: (settings: Omit<GameSettings, 'difficulty'>) => void;
   readonly onRetry: () => void;
   readonly onReplay: () => void;
   readonly onLook: (side: DoorSide) => void;
@@ -32,17 +27,10 @@ function setHidden(element: HTMLElement, hidden: boolean): void {
   if (element.hidden !== hidden) element.hidden = hidden;
 }
 
-function clockText(minutes: number): string {
-  const total = Math.floor(minutes) % (24 * 60);
-  const hours = Math.floor(total / 60);
-  const mins = total % 60;
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
-}
-
 /** Interfaz en DOM sobre el canvas 3D: accesible con teclado y lector de pantalla. */
 export class NightHud {
   readonly #texts: NightTextsData;
-  readonly #controller: NightController;
+  readonly #controller: SessionController;
   readonly #params: NightParams;
   readonly #hud = byId('hud');
   readonly #intro = byId('intro');
@@ -61,10 +49,10 @@ export class NightHud {
   #endingTimer: number | undefined;
   #captionTimer: number | undefined;
 
-  constructor(texts: NightTextsData, controller: NightController, actions: NightHudActions) {
+  constructor(texts: NightTextsData, controller: SessionController, actions: NightHudActions) {
     this.#texts = texts;
     this.#controller = controller;
-    this.#params = controller.params;
+    this.#params = controller.nightParams;
     const t = (key: NightTextKey): string => texts.texts[key];
 
     byId('intro-title').textContent = t('title');
@@ -156,24 +144,28 @@ export class NightHud {
     }, 4000);
   }
 
-  render(state: NightViewState): void {
+  render(state: GameViewState): void {
     const { night } = state;
-    const { ups } = this.#params;
+    const { power } = state.session;
+    const content = this.#controller.content;
     const t = this.#texts.texts;
     // El estado cambia 10 veces por segundo: solo se toca el DOM cuando un valor visible cambia.
     setHidden(this.#intro, state.phase !== 'intro');
     setHidden(this.#hud, state.phase === 'intro');
 
-    const clock = clockText(clockMinutes(night, this.#params));
+    const clock = clockLabel(state.session.shift.minute, content.shift.startHour);
     setText(this.#clock, clock);
-    const percent = batteryPercent(night, ups);
+    const percent = (power.energyKWh / power.capacityKWh) * 100;
     const width = `${Math.round(percent * 2) / 2}%`;
     if (this.#batteryBar.style.width !== width) this.#batteryBar.style.width = width;
     const level = percent < 20 ? 'low' : percent < 50 ? 'mid' : 'ok';
     if (this.#batteryBar.dataset['level'] !== level) this.#batteryBar.dataset['level'] = level;
     setText(this.#battery, fillTemplate(t.battery, { percent: Math.round(percent) }));
-    setText(this.#load, fillTemplate(t.load, { kw: formatNumber(loadKw(night, ups), 2) }));
-    const hours = autonomyHours(night, ups);
+    setText(
+      this.#load,
+      fillTemplate(t.load, { kw: formatNumber(powerLoadKw(power, content.power), 2) }),
+    );
+    const hours = batteryMinutesLeft(power, content.power) / 60;
     setText(
       this.#autonomy,
       fillTemplate(t.autonomy, { hours: Number.isFinite(hours) ? formatNumber(hours, 1) : '—' }),

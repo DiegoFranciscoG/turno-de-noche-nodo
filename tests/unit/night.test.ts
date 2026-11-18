@@ -4,16 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { NightMissionSchema } from '../../src/data/schemas';
 import {
   advanceNight,
-  autonomyHours,
-  batteryPercent,
-  clockMinutes,
+  CALM_ENVIRONMENT,
   createNight,
-  loadKw,
+  nocLoadKw,
   selectCamera,
   threatAtDoor,
   toggleDoor,
   toggleLight,
   toggleMonitor,
+  type NightEnvironment,
   type NightParams,
   type NightState,
 } from '../../src/sim/night';
@@ -28,10 +27,11 @@ function run(
   config: NightParams,
   seconds: number,
   each: (state: NightState) => NightState = (state) => state,
+  env: NightEnvironment = CALM_ENVIRONMENT,
 ): NightState {
   let state = start;
   for (let t = 0; t < seconds && state.status === 'playing'; t += STEP) {
-    state = advanceNight(each(state), config, STEP);
+    state = advanceNight(each(state), config, STEP, env);
   }
   return state;
 }
@@ -40,61 +40,58 @@ const withThreat = (patch: Partial<NightParams['threat']>): NightParams => ({
   ...params,
   threat: { ...params.threat, ...patch },
 });
+const relentless = withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(1) });
 
-describe('noche 1: reloj y energía del UPS', () => {
-  it('empieza a las 22:00 con la batería llena y las puertas abiertas', () => {
-    const night = createNight(params, 1);
-    expect(clockMinutes(night, params)).toBe(22 * 60);
-    expect(batteryPercent(night, params.ups)).toBe(100);
-    expect(night.doors).toEqual({ left: false, right: false });
-    expect(night.threatRoom).toBe('reception');
-  });
-
-  it('una hora de juego con la carga base consume 0,35 kWh (energía = potencia × tiempo)', () => {
-    const night = run(createNight(params, 1), params, params.realSecondsPerGameHour);
-    expect(night.energyKWh).toBeCloseTo(6 - 0.35, 9);
-    expect(clockMinutes(night, params)).toBeCloseTo(23 * 60, 6);
-    expect(autonomyHours(night, params.ups)).toBeCloseTo(5.65 / 0.35, 9);
-  });
-
-  it('cada sistema encendido suma su carga', () => {
+describe('noche: carga del NOC', () => {
+  it('cada sistema encendido suma su carga al UPS', () => {
     let night = createNight(params, 1);
+    expect(nocLoadKw(night, params.noc)).toBe(0);
     night = toggleLight(toggleDoor(toggleMonitor(night), 'left'), 'right');
-    expect(loadKw(night, params.ups)).toBeCloseTo(0.35 + 0.25 + 0.6 + 0.15, 9);
+    expect(nocLoadKw(night, params.noc)).toBeCloseTo(0.25 + 0.6 + 0.15, 9);
   });
 
-  it('si el UPS se agota hay apagón: se libera todo y la amenaza llega a una puerta', () => {
-    const tiny: NightParams = { ...params, ups: { ...params.ups, usableEnergyKWh: 0.05 } };
-    const night = run(createNight(tiny, 1), tiny, 20, (state) =>
-      state.doors.left ? state : toggleDoor(state, 'left'),
-    );
-    expect(night.blackout).toBe(true);
-    expect(night.doors).toEqual({ left: false, right: false });
-    expect(night.monitorOpen).toBe(false);
-    expect(night.energyKWh).toBe(0);
-    const later = run(night, tiny, params.threat.blackoutAttackSeconds + 1);
+  it('el apagón libera las cerraduras, apaga todo y la amenaza va a una puerta', () => {
+    const closed = toggleDoor(toggleMonitor(createNight(params, 1)), 'left');
+    const dark = advanceNight(closed, params, STEP, { ...CALM_ENVIRONMENT, blackout: true });
+    expect(dark.blackout).toBe(true);
+    expect(dark.doors).toEqual({ left: false, right: false });
+    expect(dark.monitorOpen).toBe(false);
+    expect(nocLoadKw(dark, params.noc)).toBe(0);
+    const later = run(dark, params, params.threat.blackoutAttackSeconds + 1, undefined, {
+      ...CALM_ENVIRONMENT,
+      blackout: true,
+    });
     expect(later.status).toBe('lost');
+  });
+
+  it('si vuelve la energía, el apagón termina y se puede volver a cerrar', () => {
+    const dark = advanceNight(createNight(params, 1), params, STEP, {
+      ...CALM_ENVIRONMENT,
+      blackout: true,
+    });
+    const back = advanceNight(dark, params, STEP, CALM_ENVIRONMENT);
+    expect(back.blackout).toBe(false);
+    expect(toggleDoor(back, 'left').doors.left).toBe(true);
   });
 });
 
-describe('noche 1: la amenaza', () => {
+describe('noche: la amenaza', () => {
   it('no se mueve antes de la hora en que se activa', () => {
     const night = run(
       createNight(params, 7),
       withThreat({ aggressionByHour: Array(8).fill(1) }),
-      40,
+      60,
     );
     expect(night.lastMove).toBeNull();
   });
 
   it('no se mueve mientras la observas en la cámara', () => {
-    const always = withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(1) });
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 ** 31 }), (seed) => {
-        const night = run(createNight(always, seed), always, 120, (state) =>
+        const night = run(createNight(relentless, seed), relentless, 120, (state) =>
           state.monitorOpen && state.camera === 'CAM 4'
             ? state
-            : selectCamera(state, always, 'CAM 4'),
+            : selectCamera(state, relentless, 'CAM 4'),
         );
         return night.threatRoom === 'reception' && night.lastMove === null;
       }),
@@ -102,28 +99,50 @@ describe('noche 1: la amenaza', () => {
     );
   });
 
-  it('con las puertas cerradas nunca ataca (con energía suficiente)', () => {
-    const safe: NightParams = {
-      ...withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(1) }),
-      ups: { ...params.ups, usableEnergyKWh: 100 },
-    };
+  it('con las puertas cerradas nunca ataca al jugador que está en el NOC', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 ** 31 }), (seed) => {
-        const start = toggleDoor(toggleDoor(createNight(safe, seed), 'left'), 'right');
-        return run(start, safe, 400).status === 'won';
+        const start = toggleDoor(toggleDoor(createNight(relentless, seed), 'left'), 'right');
+        return run(start, relentless, 700).status === 'won';
       }),
       { numRuns: 30 },
     );
   });
 
   it('con las puertas abiertas y máxima agresividad, ataca antes del amanecer', () => {
-    const relentless = withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(1) });
-    const night = run(createNight(relentless, 3), relentless, 400);
+    expect(run(createNight(relentless, 3), relentless, 700).status).toBe('lost');
+  });
+
+  it('fuera del NOC no hay puertas: si llega a tu sala, ataca', () => {
+    const away = { ...createNight(relentless, 5), threatRoom: 'electrical-room' };
+    const env = { ...CALM_ENVIRONMENT, playerRoom: 'electrical-room' };
+    const night = run(
+      away,
+      relentless,
+      relentless.threat.attackDelaySeconds + STEP,
+      undefined,
+      env,
+    );
     expect(night.status).toBe('lost');
   });
 
+  it('la tensión vuelve más agresiva a la amenaza', () => {
+    const calm = withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(0.1) });
+    const moves = (factor: number): number => {
+      let total = 0;
+      for (let seed = 0; seed < 40; seed++) {
+        const night = run(createNight(calm, seed), calm, 30, undefined, {
+          ...CALM_ENVIRONMENT,
+          aggressionFactor: factor,
+        });
+        if (night.lastMove) total += 1;
+      }
+      return total;
+    };
+    expect(moves(5)).toBeGreaterThan(moves(1));
+  });
+
   it('frente a una puerta cerrada espera y luego se retira a recepción', () => {
-    const relentless = withThreat({ activeFromHour: 0, aggressionByHour: Array(8).fill(1) });
     let atDoor = { ...createNight(relentless, 5), threatRoom: 'left-door' };
     atDoor = toggleDoor(atDoor, 'left');
     expect(threatAtDoor(atDoor, relentless, 'left')).toBe(true);
@@ -132,23 +151,16 @@ describe('noche 1: la amenaza', () => {
     expect(after.status).toBe('playing');
   });
 
-  it('sobrevivir hasta las 06:00 gana la noche', () => {
-    const calm = withThreat({ aggressionByHour: Array(8).fill(0) });
-    const night = run(createNight(calm, 9), calm, 400);
-    expect(night.status).toBe('won');
-    expect(clockMinutes(night, calm)).toBeGreaterThanOrEqual(30 * 60);
-  });
-
   it('la misma semilla y las mismas acciones dan el mismo resultado (T-01)', () => {
     const script = (state: NightState): NightState =>
       Math.round(state.elapsedSeconds) % 9 === 0 ? toggleMonitor(state) : state;
-    const a = run(createNight(params, 2024), params, 360, script);
-    const b = run(createNight(params, 2024), params, 360, script);
-    expect(a).toEqual(b);
+    expect(run(createNight(params, 2024), params, 600, script)).toEqual(
+      run(createNight(params, 2024), params, 600, script),
+    );
   });
 });
 
-describe('noche 1: acciones', () => {
+describe('noche: acciones', () => {
   it('después del final o en apagón, las acciones no cambian nada', () => {
     const ended: NightState = { ...createNight(params, 1), status: 'won' };
     expect(toggleDoor(ended, 'left')).toBe(ended);
@@ -158,11 +170,5 @@ describe('noche 1: acciones', () => {
 
   it('rechaza cámaras que no existen', () => {
     expect(() => selectCamera(createNight(params, 1), params, 'CAM 9')).toThrow(RangeError);
-  });
-
-  it('el archivo de la noche valida su esquema', () => {
-    expect(v.safeParse(NightMissionSchema, readJson('data/missions/night-01.json')).success).toBe(
-      true,
-    );
   });
 });

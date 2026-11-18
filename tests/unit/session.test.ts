@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vitest';
+import { buildContent } from '../../src/app/content';
+import {
+  createSession,
+  markHandoverRead,
+  measureThermal,
+  moveTo,
+  openBackupConsole,
+  pressAts,
+  pressCircuit,
+  pressDoor,
+  pressMonitor,
+  pressSlot,
+  pressTile,
+  rerunBackupJob,
+  reviewAccess,
+  sessionFacts,
+  shiftReport,
+  submitTicket,
+  tickSession,
+  viewCamera,
+  type GameContent,
+  type SessionState,
+} from '../../src/app/session';
+import { blankAllHoles } from '../../src/sim/row';
+import { findTileSolution } from '../../src/sim/scenario';
+import { minutesFromStart } from '../../src/sim/shift';
+import { readJson } from './fixtures';
+
+const content = buildContent({
+  shift: readJson('data/shifts/shift-01.json'),
+  difficulties: readJson('data/shifts/difficulties.json'),
+  night: readJson('data/missions/night-01.json'),
+  facility: readJson('data/facility/nodo-tomebamba.json'),
+  ashrae: readJson('data/standards/ashrae-tc99-2021.json'),
+  rowMission: readJson('data/missions/ch01-row-c.json'),
+});
+
+/** Variante sin amenaza para probar solo las misiones (la amenaza tiene sus propias pruebas). */
+const calm: GameContent = {
+  ...content,
+  night: {
+    ...content.night,
+    threat: { ...content.night.threat, aggressionByHour: Array(8).fill(0) },
+  },
+};
+
+/** Variante sin corte de energía, para probar misiones posteriores de forma aislada. */
+const noOutage: GameContent = {
+  ...calm,
+  shift: {
+    ...calm.shift,
+    missions: calm.shift.missions.map((mission) =>
+      mission.id === 'utility-outage' ? { ...mission, trigger: undefined } : mission,
+    ),
+  },
+};
+
+const STEP = 0.25;
+
+function until(state: SessionState, def: GameContent, clock: string): SessionState {
+  const target = minutesFromStart(clock, def.shift.startHour);
+  let next = state;
+  while (next.status === 'playing' && next.shift.minute < target)
+    next = tickSession(next, def, STEP);
+  return next;
+}
+
+function wait(state: SessionState, def: GameContent, minutes: number): SessionState {
+  let next = state;
+  const end = state.shift.minute + minutes;
+  while (next.status === 'playing' && next.shift.minute < end) next = tickSession(next, def, STEP);
+  return next;
+}
+
+function status(state: SessionState, id: string): string | undefined {
+  return state.shift.missions.find((mission) => mission.id === id)?.status;
+}
+
+/** Juega el turno 1 completo como lo haría un buen operador (T-09 del turno 1). */
+function playPerfectShift(def: GameContent): SessionState {
+  let s = createSession(def, 4242, 'operador');
+  // 22:00 · Recibir el turno.
+  s = until(s, def, '22:01');
+  s = markHandoverRead(s);
+  s = pressMonitor(s, def);
+  for (const camera of ['CAM 1', 'CAM 2', 'CAM 3', 'CAM 4', 'CAM 5'])
+    s = viewCamera(s, def, camera);
+  s = pressMonitor(s, def);
+  // 22:30 · Ronda de temperatura en la fila C.
+  s = until(s, def, '22:31');
+  s = moveTo(s, def, 'cold-aisle');
+  s = wait(s, def, def.travelMinutes + 1);
+  s = measureThermal(s);
+  s = wait(s, def, 1);
+  const solution = findTileSolution(s.thermalRow, def.thermal.spec, def.thermal.range) ?? [];
+  s.thermalRow.tiles.forEach((tile, index) => {
+    if (tile === 'perforated' && !solution.includes(index)) s = pressTile(s, def, index);
+  });
+  solution.forEach((index) => {
+    if (s.thermalRow.tiles[index] === 'solid') s = pressTile(s, def, index);
+  });
+  const closed = blankAllHoles(s.thermalRow);
+  s.thermalRow.racks.forEach((rack, r) =>
+    rack.slots.forEach((slot, level) => {
+      if (slot.kind === 'empty' && !slot.blanked && closed.racks[r]?.slots[level])
+        s = pressSlot(s, r, level);
+    }),
+  );
+  s = wait(s, def, 1);
+  s = moveTo(s, def, 'noc');
+  // 23:40 · Corte de energía.
+  s = until(s, def, '23:41');
+  s = moveTo(s, def, 'electrical-room');
+  s = wait(s, def, def.travelMinutes + 1);
+  for (const circuit of def.power.circuits.filter((c) => !c.critical)) {
+    s = pressCircuit(s, def, circuit.id, false);
+  }
+  s = pressAts(s, 'auto');
+  s = wait(s, def, def.power.generatorStartMinutes + 1);
+  s = moveTo(s, def, 'noc');
+  // 01:30 · Respaldo nocturno.
+  s = until(s, def, '01:31');
+  s = openBackupConsole(s);
+  s = rerunBackupJob(s, def, 'cloud');
+  // 02:13 · Acceso sin orden de trabajo.
+  s = until(s, def, '02:14');
+  s = reviewAccess(s);
+  s = submitTicket(s, def, { category: 'acceso-fisico', impact: 'medio', urgency: 'alto' });
+  return until(s, def, '05:59');
+}
+
+describe('turno 1 completo', () => {
+  it('un buen operador completa las cinco misiones y sobrevive hasta las 06:00 (T-09)', () => {
+    let s = playPerfectShift(calm);
+    for (const id of [
+      'handover',
+      'cooling-round',
+      'utility-outage',
+      'backup-check',
+      'badge-0213',
+    ]) {
+      expect(status(s, id), id).toBe('completed');
+    }
+    s = wait(s, calm, 5);
+    expect(s.status).toBe('won');
+    const report = shiftReport(s, calm);
+    expect(report.score).toBe(100);
+    expect(report.lines.every((line) => line.lesson.length > 0)).toBe(true);
+  });
+
+  it('si nadie atiende el corte, la batería se agota, hay apagón y la tensión se dispara', () => {
+    let s = until(createSession(calm, 7, 'operador'), calm, '23:41');
+    expect(sessionFacts(s, calm)['power.source']).toBe('battery');
+    s = until(s, calm, '01:00');
+    expect(status(s, 'utility-outage')).toBe('failed');
+    expect(sessionFacts(s, calm)['env.blackout']).toBe(true);
+    expect(s.shift.dread).toBeGreaterThan(0.5);
+  });
+
+  it('con la amenaza activa, quien se queda sin energía y con puertas abiertas pierde', () => {
+    let s = createSession(content, 11, 'turno-real');
+    s = until(s, content, '05:59');
+    expect(s.status).toBe('lost');
+  });
+
+  it('la dificultad Aprendiz da más batería en el corte', () => {
+    const minutes = (difficulty: 'aprendiz' | 'operador'): number => {
+      const s = until(createSession(calm, 3, difficulty), calm, '23:41');
+      return sessionFacts(s, calm)['power.batteryMinutesLeft'] as number;
+    };
+    expect(minutes('aprendiz')).toBeGreaterThan(minutes('operador'));
+  });
+});
+
+describe('reglas de la sesión', () => {
+  it('cada acción solo funciona en su lugar', () => {
+    let s = createSession(calm, 1, 'operador');
+    expect(measureThermal(s)).toBe(s);
+    expect(pressAts(s, 'auto')).toBe(s);
+    s = moveTo(s, calm, 'cold-aisle');
+    expect(pressDoor(s, 'left')).toBe(s);
+    expect(sessionFacts(s, calm)['player.location']).toBe('transit');
+    s = wait(s, calm, calm.travelMinutes + 0.5);
+    expect(sessionFacts(s, calm)['player.location']).toBe('cold-aisle');
+    expect(measureThermal(s).thermalMeasured).toBe(true);
+  });
+
+  it('salir del NOC cierra el monitor', () => {
+    let s = pressMonitor(createSession(calm, 1, 'operador'), calm);
+    expect(s.night.monitorOpen).toBe(true);
+    s = moveTo(s, calm, 'electrical-room');
+    expect(s.night.monitorOpen).toBe(false);
+  });
+
+  it('un error genera retroalimentación y baja el puntaje de la misión', () => {
+    let s = until(createSession(calm, 2, 'operador'), calm, '23:41');
+    s = moveTo(s, calm, 'electrical-room');
+    s = wait(s, calm, calm.travelMinutes + 1);
+    s = pressCircuit(s, calm, 'racks-c-d', false);
+    expect(s.feedback).toMatchObject({ missionId: 'utility-outage', mistakeId: 'shed-critical' });
+    expect(s.shift.missions.find((m) => m.id === 'utility-outage')?.mistakes).toEqual([
+      'shed-critical',
+    ]);
+  });
+
+  it('un ticket mal clasificado no cumple la misión y explica el error', () => {
+    let s = until(createSession(noOutage, 2, 'operador'), noOutage, '02:14');
+    s = submitTicket(s, noOutage, { category: 'acceso-fisico', impact: 'bajo', urgency: 'bajo' });
+    expect(s.feedback?.mistakeId).toBe('ticket-wrong-priority');
+    expect(sessionFacts(s, noOutage)['itsm.ticketCorrect']).toBe(false);
+  });
+});
