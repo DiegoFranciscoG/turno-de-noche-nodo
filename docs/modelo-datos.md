@@ -214,3 +214,54 @@ erDiagram
 | NIGHT_STATE | `status` | `'playing' \| 'won' \| 'lost'` | — | — |
 
 Reglas que verifican las pruebas: la amenaza no se mueve mientras la miras en su cámara; con la puerta cerrada no puede atacar por ese lado; sin batería hay apagón y las cerraduras se liberan (S-11); llegar a las 06:00 gana la noche; la misma semilla con las mismas acciones da el mismo resultado.
+
+Desde el D4 la energía ya no vive en la noche: la carga del NOC (monitor, puertas y luces) se suma al tablero eléctrico de la sección 8.
+
+## 8. Turno de misiones (D3 y D4)
+
+El turno es la columna del juego: una hoja de turno con misiones a horas fijas o disparadas por un incidente. Cada misión se valida con **hechos** del mundo simulado, nunca con respuestas guardadas.
+
+```mermaid
+erDiagram
+  SHIFT ||--|{ MISSION : "hoja de turno"
+  MISSION ||--|{ MISSION_STEP : "pasos en orden"
+  MISSION ||--|| MISSION_DEADLINE : "plazo"
+  MISSION ||--|{ HINT : "tres pistas"
+  MISSION ||--o{ MISTAKE_FEEDBACK : "explica errores"
+  MISSION_STEP }o--|| FACT : "revisa"
+  SHIFT_STATE }o--|| SHIFT : "partida de"
+  SHIFT_STATE ||--|{ MISSION_STATE : "avance"
+  SESSION ||--|| SHIFT_STATE : "turno"
+  SESSION ||--|| NIGHT_STATE : "amenaza"
+  SESSION ||--|| POWER_STATE : "energía"
+  SESSION ||--|| BACKUP_STATE : "respaldos"
+  SESSION ||--|| ITSM_STATE : "incidentes"
+  FACILITY ||--|{ CIRCUIT : "tablero"
+  FACILITY ||--|{ BACKUP_JOB : "trabajos"
+  FACILITY ||--|| PRIORITY_MATRIX : "impacto × urgencia"
+  ITSM_STATE ||--o{ TICKET : "registra"
+```
+
+| Entidad | Campo | Tipo | Restricción | Regla / fuente |
+|---|---|---|---|---|
+| SHIFT | `startHour`, `hours`, `realSecondsPerGameMinute` | `number` | 0–23, 1–12, > 0 | turno 22:00–06:00; 1,25 s reales por minuto |
+| SHIFT | `hintDelayMinutes` | `number` | > 0 | se ofrece pista tras ese tiempo sin avance |
+| SHIFT | `dread.riseStart`, `smoothingPerMinute`, `penaltyDecayPerMinute`, `blackoutBonus` | `number` | 0–1 | la tensión sube cuando el plazo se acerca |
+| MISSION | `id`, `title`, `kind` | `string`, `'scheduled' \| 'incident'` | id único | — |
+| MISSION | `startsAt` | `"HH:MM"` | dentro del turno | agenda |
+| MISSION | `trigger` | `'utility-failure'` opcional | — | el incidente que abre la misión |
+| MISSION_DEADLINE | `minutes` o `fact` | `number` o hecho conocido | uno de los dos | R-E02: el plazo del corte es la autonomía |
+| MISSION_STEP | `fact`, `op`, `value` | hecho, `equals \| gte \| lte`, valor | hecho declarado en `facts.ts` | validación por estado |
+| MISSION | `concept`, `briefing`, `debrief`, `expire.consequence` | `string` | no vacío | lo que se aprende y qué pasa si vence |
+| MISSION_STATE | `status` | `upcoming \| active \| completed \| failed` | — | — |
+| MISSION_STATE | `hintsUsed`, `mistakes` | `number`, `string[]` | ≥ 0 | puntaje = 100 − 15 por pista − 10 por error |
+| DIFFICULTY | `deadlineFactor`, `threatFactor`, `hintDelayFactor` | `number` | > 0 | Aprendiz, Operador, Turno real |
+| CIRCUIT | `id`, `label`, `kw`, `critical` | `string`, `string`, `number`, `boolean` | kW ≥ 0 | R-E03 |
+| POWER_STATE | `utilityOk`, `atsMode`, `generatorOnline`, `energyKWh`, `circuitsOn` | — | `atsMode`: `auto \| manual \| off` | R-E02, R-E04, S-12, S-14 |
+| BACKUP_JOB | `id`, `label`, `media`, `offsite`, `okTonight`, `rerunMinutes`, `failure` | `string`, `string`, `disco \| cinta \| nube`, `boolean`, `boolean`, `number`, `string \| null` | — | R-B01 (3-2-1), S-15 |
+| BACKUP_STATE | `consoleOpened`, `ok`, `running` | `boolean`, mapa id → `boolean`, mapa id → minutos | — | un reintento tarda `rerunMinutes` |
+| PRIORITY_MATRIX | `impact × urgency → priority` | `alto \| medio \| bajo` | 9 combinaciones | S-04 |
+| TICKET | `category`, `impact`, `urgency`, `priority`, `scenarioId` | `string` | prioridad calculada, nunca escrita por el jugador | S-04 |
+| ITSM_STATE | `accessLogReviewed`, `tickets` | `boolean`, `Ticket[]` | — | bitácora de accesos |
+
+Reglas que verifican las pruebas: un buen operador completa las cinco misiones del turno 1 con 100 puntos; si nadie atiende el corte, la batería se agota y hay apagón; desconectar un circuito crítico o apagar el ATS cuenta como error con explicación; Aprendiz da más autonomía que Operador; cada acción solo funciona en su lugar (NOC, pasillo frío o sala eléctrica).

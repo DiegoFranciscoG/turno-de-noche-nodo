@@ -61,6 +61,7 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | F51 | Kenney — soporte | https://kenney.nl/support | 2026-11-17 | Todos los recursos de juego de sus páginas son de dominio público (CC0) |
 | F52 | W3C — *Understanding SC 2.3.1: Three Flashes or Below Threshold* (WCAG 2.2) | https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html | 2026-11-17 | No más de tres destellos por segundo, o quedar bajo los umbrales de destello general y rojo; aplica a los sustos y luces del juego |
 | F53 | Foro de three.js y guías técnicas sobre CSP con decodificadores WASM | https://discourse.threejs.org/t/how-to-set-content-security-policy-for-usegltfs/51398 | 2026-11-17 | DRACO y KTX2 compilan WebAssembly: con la CSP actual fallarían; harían falta `'wasm-unsafe-eval'` y workers. Fuentes no oficiales: por eso el prototipo no usa esos formatos |
+| F54 | NFPA — respuestas a comentarios públicos de NFPA 110 (ciclo 2024, comité EPS-AAA) | https://docinfofiles.nfpa.org/files/AboutTheCodes/110/110_A2024_EPS_AAA_FD_PIResponses.pdf | 2026-11-17 | Tabla 4.1(b): un sistema "Tipo 10" restablece la energía en 10 s o menos. Si un UPS sostiene la carga crítica, no es obligatorio que el generador entre en menos de 10 s: la capacidad de las baterías fija cuánto tiempo hay para que entre |
 
 ## 2. Reglas derivadas
 
@@ -89,6 +90,9 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | Regla | Contenido | Uso |
 |---|---|---|
 | R-E01 | PUE = energía total de la instalación / energía de TI; valor ideal 1,0 | Capítulo 2: penaliza "enfriar de más" |
+| R-E02 | Con el UPS en batería, el tiempo disponible es energía restante ÷ carga; ese tiempo es el plazo real del incidente (F54) | Turno 1, misión "Corte de energía": el plazo es la autonomía, no un número fijo |
+| R-E03 | Desconectar cargas no críticas alarga la autonomía; las cargas críticas (racks, climatización de precisión, red del NOC) nunca se desconectan | Tablero de la sala eléctrica |
+| R-E04 | Un sistema de emergencia Tipo 10 entra en 10 s o menos (F54); si el ATS quedó en manual, el generador no toma la carga hasta que alguien lo pase a automático | Error de configuración que el jugador debe detectar |
 
 ### 2.4 Gestión de servicios (F31, F32, F33)
 | Regla | Contenido | Uso |
@@ -160,6 +164,8 @@ El juego no trata datos personales: no hay cuentas, formularios, analítica ni c
 - **S-08** Frecuencia (60 Hz) y tensiones nominales de la red eléctrica en Ecuador: se verifican con la entidad reguladora en la fase 2.
 - **S-09** Copias inmutables como control frente a ransomware: se verifica con fuente oficial en la fase 6.
 - **S-11** Cerraduras magnéticas que se liberan al faltar la energía (diseño "a prueba de fallas" para la evacuación): se verifica con la norma de seguridad humana correspondiente en la fase 7.
-- **S-12** Valores del UPS del NOC (6 kWh útiles, 0,35 kW de carga base): son didácticos, elegidos para que la noche dure 8 horas de juego; no describen un equipo real.
+- **S-12** Valores del UPS del nodo (5,6 kWh útiles y 5,6 kW de carga, es decir, 60 minutos de juego de autonomía): son didácticos, elegidos para que el corte se pueda resolver con calma; un UPS real de sala suele durar menos minutos. No describen un equipo real.
+- **S-14** El generador del juego tarda 2 minutos de juego en tomar la carga después de pasar el ATS a automático. Es una simplificación que incluye el arranque y la verificación del operador; un sistema Tipo 10 real entra en 10 s (F54).
+- **S-15** Tiempos de ejecución de los trabajos de respaldo y cargas por circuito del tablero: valores didácticos para el turno 1.
 - **S-13** Las cámaras de seguridad con infrarrojo hacen brillar las cintas reflectivas: efecto conocido de la retrorreflexión; se presenta como recurso visual, sin afirmación técnica en el expediente.
 - **S-10** Compatibilidad entre Inky 0.15.2 (ink 1.2.1) e inkjs 2.4.0: la tabla oficial llega hasta ink 1.2.0 ↔ inkjs 2.3.0. Mitigación: el guión se compila durante el build con el compilador de inkjs 2.4.0, el mismo motor que lo ejecuta.
