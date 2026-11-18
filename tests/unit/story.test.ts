@@ -2,77 +2,84 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { InkRunner, parseLine, parseTags } from '../../src/story/ink-runner';
 import { compileInk } from '../../vite-plugins/ink';
+import { readJson } from './fixtures';
 
-const storyPath = new URL('../../story/ch01-row-c.ink', import.meta.url);
+const storyPath = new URL('../../story/shift-01.ink', import.meta.url);
 const compiled = compileInk(readFileSync(storyPath, 'utf8'), storyPath.pathname);
+const shift = readJson('data/shifts/shift-01.json') as { missions: { id: string }[] };
+const characters = readJson('data/ui/characters.json') as { characters: Record<string, unknown> };
 
-describe('guion del capítulo 1 (T-05)', () => {
+/** Recorre todas las opciones desde un nudo y devuelve cada línea producida. */
+function walk(start: string): { speaker: string | null; tags: Record<string, string> }[] {
+  const seen: { speaker: string | null; tags: Record<string, string> }[] = [];
+  const visit = (path: number[], depth: number): void => {
+    const runner = new InkRunner(compiled.json);
+    runner.goTo(start);
+    seen.push(...runner.continueToChoice());
+    for (const step of path) {
+      runner.choose(step);
+      seen.push(...runner.continueToChoice());
+    }
+    expect(runner.errors).toEqual([]);
+    if (runner.choices.length === 0) {
+      expect(runner.ended).toBe(true);
+      return;
+    }
+    expect(depth).toBeLessThan(10);
+    runner.choices.forEach((choice) => visit([...path, choice.index], depth + 1));
+  };
+  visit([], 0);
+  return seen;
+}
+
+describe('guion del turno 1 (T-05)', () => {
   it('compila sin errores ni advertencias', () => {
     expect(compiled.warnings).toEqual([]);
   });
 
-  it('abre con la jefa de turno y las etiquetas de fondo y música', () => {
-    const runner = new InkRunner(compiled.json);
-    const [first] = runner.continueToChoice();
-    expect(first?.speaker).toBe('ROSA');
-    expect(first?.tags).toMatchObject({ fondo: 'sala_fila_c_noche', musica: 'tension_baja' });
-    expect(runner.choices.map((choice) => choice.text)).toEqual([
-      'Tomar la cámara térmica',
-      'Bajar el aire acondicionado al mínimo',
-    ]);
+  it('cada misión del turno tiene su nudo y todos sus caminos terminan', () => {
+    for (const mission of shift.missions) {
+      const lines = walk(mission.id.replaceAll('-', '_'));
+      expect(lines.length, mission.id).toBeGreaterThan(0);
+    }
+    expect(walk('dawn').length).toBeGreaterThan(0);
   });
 
-  it('enfriar toda la sala no avanza: la mentora explica y vuelve a preguntar', () => {
-    const runner = new InkRunner(compiled.json);
-    runner.continueToChoice();
-    runner.choose(1);
-    const lines = runner.continueToChoice();
-    expect(lines.map((line) => line.text).join(' ')).toMatch(/Primero entiende el problema/);
-    expect(runner.choices.map((choice) => choice.text)).toEqual(['Tomar la cámara térmica']);
+  it('solo hablan personajes declarados', () => {
+    const knots = [...shift.missions.map((m) => m.id.replaceAll('-', '_')), 'dawn'];
+    for (const knot of knots) {
+      for (const line of walk(knot)) {
+        if (line.speaker) expect(characters.characters, line.speaker).toHaveProperty(line.speaker);
+      }
+    }
   });
 
-  it('medir activa la mecánica térmica y muestra el límite que calcula el juego', () => {
+  it('la entrega de turno marca el paso al recibir el turno, con el límite calculado', () => {
     const runner = new InkRunner(compiled.json);
     runner.setVariable('limite_max', '26,5');
-    runner.continueToChoice();
+    const first = runner.continueToChoice();
+    expect(first[0]?.speaker).toBe('ROSA');
+    expect(runner.choices.map((choice) => choice.text)).toContain('Recibo el turno');
     runner.choose(0);
-    const lines = runner.continueToChoice();
-    expect(lines[0]?.tags).toMatchObject({ mecanica: 'termica_fila_c' });
-    expect(lines.map((line) => line.text).join(' ')).toContain('26,5 °C');
+    const answer = runner.continueToChoice();
+    expect(answer.map((line) => line.text).join(' ')).toContain('26,5 °C');
+    const receive = runner.choices.find((choice) => choice.text === 'Recibo el turno');
+    expect(receive).toBeDefined();
+    runner.choose(receive?.index ?? 0);
+    const end = runner.continueToChoice();
+    expect(end[0]?.tags).toMatchObject({ entrega: 'leida' });
     expect(runner.ended).toBe(true);
   });
 
-  it('al resolver, el juego salta al nudo con la pista del C7', () => {
+  it('el corte explica por qué el ATS no transfirió', () => {
     const runner = new InkRunner(compiled.json);
-    runner.goTo('resuelto');
-    const lines = runner.continueToChoice();
-    expect(lines.map((line) => line.text).join(' ')).toMatch(/C7/);
-    runner.choose(0);
-    const after = runner.continueToChoice();
-    expect(after[0]?.tags).toMatchObject({ pista: 'c7_calor_sin_inventario' });
-    expect(runner.ended).toBe(true);
-    expect(runner.errors).toEqual([]);
-  });
-
-  it('todos los caminos terminan sin callejones ni errores', () => {
-    const walk = (start: string | null, path: number[], depth: number): void => {
-      const runner = new InkRunner(compiled.json);
-      if (start) runner.goTo(start);
-      runner.continueToChoice();
-      for (const step of path) {
-        runner.choose(step);
-        runner.continueToChoice();
-      }
-      expect(runner.errors).toEqual([]);
-      if (runner.choices.length === 0) {
-        expect(runner.ended).toBe(true);
-        return;
-      }
-      expect(depth).toBeLessThan(10);
-      runner.choices.forEach((choice) => walk(start, [...path, choice.index], depth + 1));
-    };
-    walk(null, [], 0);
-    walk('resuelto', [], 0);
+    runner.goTo('utility_outage');
+    const text = runner
+      .continueToChoice()
+      .map((line) => line.text)
+      .join(' ');
+    expect(text).toMatch(/MANUAL/);
+    expect(text).toMatch(/AUTO/);
   });
 });
 
@@ -86,10 +93,7 @@ describe('análisis de líneas y etiquetas', () => {
   });
 
   it('convierte etiquetas clave: valor', () => {
-    expect(parseTags(['mecanica: termica_fila_c', 'pausa'])).toEqual({
-      mecanica: 'termica_fila_c',
-      pausa: '',
-    });
+    expect(parseTags(['entrega: leida', 'pausa'])).toEqual({ entrega: 'leida', pausa: '' });
     expect(parseTags(null)).toEqual({});
   });
 });

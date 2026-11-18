@@ -3,6 +3,8 @@ import type { InkRunner, StoryLine } from './ink-runner';
 
 export interface TagEffects {
   readonly onTag: (key: string, value: string, line: StoryLine) => void;
+  /** Se llama cuando el jugador cierra la última línea del nudo. */
+  readonly onEnd: () => void;
 }
 
 /** Conecta el guion con la caja de diálogo y traduce las etiquetas en efectos del juego. */
@@ -36,7 +38,7 @@ export class DialogueDirector {
         this.#runner.choose(index);
         this.#advance();
       },
-      onEnd: () => undefined,
+      onEnd: () => this.#effects.onEnd(),
     });
   }
 }
