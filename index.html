@@ -88,10 +88,66 @@
 
       <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
-      <nav id="cctv" class="cctv" hidden>
-        <p class="cctv-label"><span id="rec" class="rec"></span> <span id="cctv-label"></span></p>
-        <div id="cctv-buttons" class="cctv-buttons"></div>
+      <nav class="travel" aria-labelledby="travel-title">
+        <span id="travel-title" class="travel-title"></span>
+        <button id="go-noc" type="button" aria-pressed="true"></button>
+        <button id="go-cold-aisle" type="button" aria-pressed="false"></button>
+        <button id="go-electrical-room" type="button" aria-pressed="false"></button>
       </nav>
+
+      <section id="station-cold" class="station" aria-labelledby="cold-title" hidden>
+        <h2 id="cold-title"></h2>
+        <p id="thermal-range" class="station-note"></p>
+        <div class="station-row">
+          <button id="thermal-measure" class="primary" type="button"></button>
+          <span id="thermal-status" class="station-note"></span>
+          <span id="tiles-used" class="station-note"></span>
+        </div>
+        <div id="rack-grid" class="rack-grid"></div>
+      </section>
+
+      <section id="station-electrical" class="station" aria-labelledby="electrical-title" hidden>
+        <h2 id="electrical-title"></h2>
+        <div id="circuit-list" class="circuit-list"></div>
+        <p id="ats-title" class="station-note"></p>
+        <div id="ats-buttons" class="ats-buttons" role="group" aria-labelledby="ats-title"></div>
+        <p id="generator-status" class="station-note"></p>
+      </section>
+
+      <section id="cctv" class="cctv" hidden>
+        <div id="monitor-tabs" class="monitor-tabs" role="tablist"></div>
+        <div id="panel-cameras" class="monitor-panel" role="tabpanel">
+          <p class="cctv-label"><span id="rec" class="rec"></span> <span id="cctv-label"></span></p>
+          <div id="cctv-buttons" class="cctv-buttons"></div>
+        </div>
+        <div id="panel-backups" class="monitor-panel console" role="tabpanel" hidden>
+          <p id="backup-rule" class="console-rule"></p>
+          <ul id="backup-jobs" class="console-list"></ul>
+        </div>
+        <div id="panel-access" class="monitor-panel console" role="tabpanel" hidden>
+          <ul id="access-list" class="console-list"></ul>
+        </div>
+        <div id="panel-ticket" class="monitor-panel console" role="tabpanel" hidden>
+          <form id="ticket-form" class="ticket-form">
+            <label
+              ><span id="label-category"></span>
+              <select id="ticket-category"></select
+            ></label>
+            <label
+              ><span id="label-impact"></span>
+              <select id="ticket-impact"></select
+            ></label>
+            <label
+              ><span id="label-urgency"></span>
+              <select id="ticket-urgency"></select
+            ></label>
+            <button id="ticket-submit" class="primary" type="submit"></button>
+          </form>
+          <p id="ticket-matrix-title" class="station-note"></p>
+          <table id="ticket-matrix" class="matrix"></table>
+          <ul id="ticket-list" class="console-list"></ul>
+        </div>
+      </section>
 
       <div id="controls-noc" class="controls">
         <button id="btn-door-left" type="button" aria-pressed="false"></button>

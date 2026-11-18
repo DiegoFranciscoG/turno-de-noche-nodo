@@ -411,7 +411,7 @@ export function buildWorld(): World {
     ['reception', anchor([14.6, 0, 0.6], [17.4, 1.7, 4.4])],
     ['electrical-room', anchor([11.2, 0, -8.6], [14.5, 1.7, -3.6])],
     ['row-c', anchor([-2.7, 0, -8.0], [-7.4, 1.7, -15.4])],
-    ['cold-aisle', anchor([0.2, 0, -5.2], [0, 1.7, 1.6])],
+    ['cold-aisle', anchor([0.1, 0, -7.6], [0, 1.7, 1.6])],
     ['service-corridor', anchor([6.8, 0, 0.9], [11.6, 1.6, 0.9])],
     ['left-door', anchor([-3.75, 0, 0.8], [0, 1.25, 1.6])],
     ['right-door', anchor([3.75, 0, 0.8], [0, 1.25, 1.6])],

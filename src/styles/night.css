@@ -280,17 +280,21 @@ button.primary {
   font-family: var(--mono);
 }
 
+/* Controles del NOC a la derecha; la barra para moverse queda a la izquierda. */
 .controls {
   position: absolute;
-  left: 0;
   right: 0;
   bottom: 0;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0.6rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, rgb(2 3 6 / 80%));
+}
+
+.controls[hidden] {
+  display: none;
 }
 
 .controls .monitor {
@@ -755,6 +759,289 @@ button.primary {
   gap: 0.4rem;
 }
 
+/* Moverse por el Nodo. */
+.travel {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  pointer-events: auto;
+}
+
+.travel-title {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.travel button {
+  min-height: 40px;
+  font-size: 0.85rem;
+}
+
+/* Estaciones fuera del NOC: fila C y sala eléctrica. */
+.station {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 3.8rem;
+  width: min(26rem, 48vw);
+  max-height: calc(100% - 10rem);
+  overflow-y: auto;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  pointer-events: auto;
+}
+
+.station[hidden] {
+  display: none;
+}
+
+.station h2 {
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+
+.station-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.station-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rack-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.3rem;
+}
+
+.rack-column {
+  display: grid;
+  gap: 2px;
+}
+
+.rack-id {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.slot,
+.tile {
+  min-height: 26px;
+  min-width: 0;
+  padding: 0 0.2rem;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.slot[data-look='server'] {
+  background: #1d2433;
+}
+
+.slot[data-look='server']:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.slot[data-look='open'] {
+  background: #050608;
+  border-style: dashed;
+}
+
+.slot[data-look='blanked'],
+.slot[data-look='panel'] {
+  background: #3a404c;
+}
+
+.slot[data-range='true'] {
+  color: var(--ok);
+}
+
+.slot[data-range='false'] {
+  color: #fff;
+  background: #7a1f2b;
+}
+
+.tile {
+  margin-top: 0.2rem;
+}
+
+.tile[aria-pressed='true'] {
+  border-color: #8fd3ff;
+  background: #1b3550;
+}
+
+.circuit-list {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.circuit {
+  display: grid;
+  justify-items: start;
+  gap: 0.05rem;
+  text-align: left;
+}
+
+.circuit[aria-pressed='true'] {
+  border-color: var(--ok);
+  background: rgb(18 60 44 / 85%);
+}
+
+.circuit[data-critical='true'] {
+  border-left: 4px solid var(--danger);
+}
+
+.circuit-label {
+  font-size: 0.85rem;
+}
+
+.circuit-detail {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.ats-buttons {
+  display: flex;
+  gap: 0.35rem;
+}
+
+/* Monitor del NOC con pestañas. */
+.cctv {
+  width: min(44rem, calc(100vw - 1.2rem));
+  max-height: calc(100% - 10rem);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.monitor-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.monitor-tabs [role='tab'] {
+  min-height: 38px;
+  font-size: 0.85rem;
+}
+
+.monitor-tabs [aria-selected='true'] {
+  border-color: var(--accent);
+  background: rgb(80 62 16 / 85%);
+}
+
+.monitor-panel {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.monitor-panel[hidden] {
+  display: none;
+}
+
+.console {
+  justify-items: stretch;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgb(4 10 8 / 92%);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+
+.console-rule[data-met='true'] {
+  color: var(--ok);
+}
+
+.console-rule[data-met='false'] {
+  color: var(--danger);
+}
+
+.console-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.console-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.3rem 0.4rem;
+  border-left: 3px solid var(--border);
+}
+
+.console-list li[data-status='failed'],
+.console-list li[data-suspicious='true'] {
+  border-left-color: var(--danger);
+}
+
+.console-list li[data-status='ok'] {
+  border-left-color: var(--ok);
+}
+
+.console-list button {
+  justify-self: start;
+  min-height: 36px;
+  font-size: 0.8rem;
+}
+
+.console-detail {
+  color: var(--muted);
+}
+
+.ticket-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.ticket-form label {
+  display: grid;
+  gap: 0.15rem;
+  font-family: var(--font);
+}
+
+.ticket-form select {
+  min-height: 40px;
+  font: inherit;
+  color: var(--text);
+  background: #0d1424;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.matrix {
+  border-collapse: collapse;
+  justify-self: start;
+}
+
+.matrix th,
+.matrix td {
+  min-width: 3.2rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
 @media (max-height: 500px) {
   html,
   body {
@@ -786,6 +1073,15 @@ button.primary {
   .dialogue {
     bottom: 3.9rem;
     padding: 0.5rem 0.8rem;
+  }
+
+  .station {
+    bottom: 3.4rem;
+    max-height: calc(100% - 7.5rem);
+  }
+
+  .cctv {
+    max-height: calc(100% - 8rem);
   }
 }
 

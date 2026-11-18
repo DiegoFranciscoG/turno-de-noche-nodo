@@ -16,6 +16,8 @@ import type { DoorSide, NightParams } from '../sim/night';
 import type { PowerSource } from '../sim/power';
 import { clockLabel, type MissionStatus, type ShiftEvent } from '../sim/shift';
 import { byId, create } from './dom';
+import { MonitorConsole } from './monitor-console';
+import { StationPanels } from './station-panels';
 
 const ENDING_DELAY_MS = 1600;
 const TOAST_MS = 7000;
@@ -113,6 +115,9 @@ export class GameHud {
   readonly #buttons: Record<string, HTMLButtonElement>;
   readonly #captions = byId('captions');
   readonly #difficulty = new Map<Difficulty, HTMLInputElement>();
+  readonly #nocControls = byId('controls-noc');
+  readonly #stations: StationPanels;
+  readonly #console: MonitorConsole;
   #bestScore: number | null;
   #epilogue: readonly string[] = [];
   #cardsKey = '';
@@ -238,6 +243,8 @@ export class GameHud {
       list.append(button);
     }
 
+    this.#stations = new StationPanels(texts, controller);
+    this.#console = new MonitorConsole(texts, controller);
     controller.store.subscribe((state) => this.render(state));
     this.render(controller.store.state);
   }
@@ -383,6 +390,8 @@ export class GameHud {
     setText(this.#blackout, t.blackout);
 
     this.#renderMissions(state);
+    this.#stations.render(state);
+    this.#console.render(state);
 
     const inNoc = session.player.location === 'noc' && !travel;
     const pressed: Record<string, boolean> = {
@@ -392,6 +401,7 @@ export class GameHud {
       lightRight: night.lights.right,
       doorRight: night.doors.right,
     };
+    setHidden(this.#nocControls, !inNoc);
     const disabled = state.phase !== 'playing' || night.blackout || !inNoc;
     for (const [key, button] of Object.entries(this.#buttons)) {
       setAttribute(button, 'aria-pressed', String(pressed[key] ?? false));

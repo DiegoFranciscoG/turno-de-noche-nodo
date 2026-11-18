@@ -166,8 +166,13 @@ test('la pantalla inicial y el HUD no tienen violaciones graves de accesibilidad
   expect(await scan()).toEqual([]);
 });
 
-test('el turno termina con su informe y ofrece repetir la misma semilla', async ({ page }) => {
-  test.slow();
+test('el turno termina con su informe y ofrece repetir la misma semilla', async ({
+  page,
+}, testInfo) => {
+  // Cientos de segundos de juego dibujados por software en CI: una sola vez y en pantalla chica.
+  test.skip(testInfo.project.name === 'movil', 'basta con correrla en un proyecto');
+  test.setTimeout(360_000);
+  await page.setViewportSize({ width: 480, height: 270 });
   await startShift(page, { scares: false });
   const ending = page.locator('#ending');
   for (let step = 0; step < 60 && !(await ending.isVisible()); step++) {
@@ -182,4 +187,57 @@ test('el turno termina con su informe y ofrece repetir la misma semilla', async 
   await page.getByRole('button', { name: 'Repetir esta semilla' }).click();
   await expect(ending).toBeHidden();
   await expect(page.locator('#clock')).toHaveText(/^22:0\d$/);
+});
+
+async function walkTo(page: Page, place: string): Promise<void> {
+  await page.getByRole('button', { name: place, exact: true }).click();
+  await expect(page.locator('#location')).toHaveText(/^En camino a/);
+  await page.clock.runFor(3500);
+  await closeDialogues(page);
+  await expect(page.locator('#location')).toHaveText(place);
+}
+
+test('en el pasillo frío se mide la fila C con la cámara térmica', async ({ page }) => {
+  await startShift(page);
+  await walkTo(page, 'Pasillo frío · fila C');
+  await expect(page.locator('#controls-noc')).toBeHidden();
+  await expect(page.locator('#rack-grid .rack-column')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Medir con la cámara térmica' }).click();
+  await expect(page.locator('#thermal-status')).toHaveText(/^Fuera de rango: \d+$/);
+  await expect(
+    page.getByRole('button', { name: /C7, nivel \d+: Panel a \d/ }).first(),
+  ).toBeVisible();
+});
+
+test('en la sala eléctrica se bajan cargas, el ATS cambia y lo crítico no se toca', async ({
+  page,
+}) => {
+  await startShift(page);
+  await walkTo(page, 'Sala eléctrica');
+  const lights = page.getByRole('button', { name: /^Iluminación de oficinas/ });
+  await expect(lights).toHaveAttribute('aria-pressed', 'true');
+  await lights.click();
+  await expect(lights).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#load-text')).toHaveText('Carga 5,1 kW');
+  await page.getByRole('button', { name: 'AUTO' }).click();
+  await expect(page.getByRole('button', { name: 'AUTO' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /^Racks filas C y D/ }).click();
+  await expect(page.locator('#toasts')).toContainText('Esa carga es crítica');
+});
+
+test('el monitor tiene consolas de respaldo, accesos y tickets', async ({ page }) => {
+  await startShift(page);
+  await page.getByRole('button', { name: 'Monitor' }).click();
+  await page.getByRole('tab', { name: 'Respaldos' }).click();
+  await expect(page.locator('#backup-rule')).toContainText('No cumple la regla 3-2-1');
+  await page.getByRole('button', { name: 'Reintentar' }).last().click();
+  await expect(page.locator('#backup-jobs')).toContainText('Reintentando');
+  await page.getByRole('tab', { name: 'Accesos' }).click();
+  // Rosa sale a las 22:04: la bitácora solo muestra lo que ya pasó.
+  await page.clock.runFor(5000);
+  await expect(page.locator('#access-list')).toContainText('22:04');
+  await page.getByRole('tab', { name: 'Ticket' }).click();
+  await expect(page.locator('#ticket-matrix td')).toHaveCount(9);
+  await page.getByRole('button', { name: 'Registrar ticket' }).click();
+  await expect(page.locator('#ticket-list')).toContainText('INC-0001');
 });
