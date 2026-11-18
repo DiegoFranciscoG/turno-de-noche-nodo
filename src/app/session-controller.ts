@@ -3,6 +3,7 @@ import type { BackupParams } from '../sim/backup';
 import type { Ticket } from '../sim/itsm';
 import type { DoorSide, NightParams, NightState } from '../sim/night';
 import type { AtsMode } from '../sim/power';
+import type { ShiftEvent } from '../sim/shift';
 import {
   askHint,
   createSession,
@@ -36,7 +37,8 @@ export interface GameSettings {
   readonly difficulty: Difficulty;
 }
 
-export type GamePhase = 'intro' | 'playing' | 'ended';
+/** intro → opening (cinemática) → playing → ended. */
+export type GamePhase = 'intro' | 'opening' | 'playing' | 'ended';
 
 export interface GameViewState {
   readonly phase: GamePhase;
@@ -46,6 +48,10 @@ export interface GameViewState {
   readonly session: SessionState;
   /** Atajo a `session.night` para la vista 3D. */
   readonly night: NightState;
+  /** El reloj del turno se detiene mientras hay un diálogo abierto. */
+  readonly paused: boolean;
+  /** Eventos del turno producidos en la última actualización (misiones, pasos, pistas). */
+  readonly events: readonly ShiftEvent[];
 }
 
 /** Paso fijo de la simulación: el resultado no depende de los FPS del dispositivo. */
@@ -68,6 +74,8 @@ export class SessionController {
       settings,
       session,
       night: session.night,
+      paused: false,
+      events: [],
     });
   }
 
@@ -80,7 +88,16 @@ export class SessionController {
   }
 
   updateSettings(patch: Partial<GameSettings>): void {
-    this.store.update((state) => ({ ...state, settings: { ...state.settings, ...patch } }));
+    this.store.update((state) => ({
+      ...state,
+      settings: { ...state.settings, ...patch },
+      events: [],
+    }));
+  }
+
+  /** Cinemática de apertura: el turno aún no corre. */
+  beginOpening(): void {
+    this.store.update((state) => ({ ...state, phase: 'opening', events: [] }));
   }
 
   start(): void {
@@ -91,30 +108,55 @@ export class SessionController {
     this.#accumulator = 0;
     this.store.update((state) => {
       const session = createSession(this.content, seed, state.settings.difficulty);
-      return { ...state, phase: 'playing', seed, seedCode, session, night: session.night };
+      return {
+        ...state,
+        phase: 'playing',
+        seed,
+        seedCode,
+        session,
+        night: session.night,
+        paused: false,
+        events: [],
+      };
     });
+  }
+
+  setPaused(paused: boolean): void {
+    if (this.store.state.paused === paused) return;
+    this.#accumulator = 0;
+    this.store.update((state) => ({ ...state, paused, events: [] }));
   }
 
   /** Avanza con el tiempo real del cuadro, en pasos fijos. */
   tick(realSeconds: number): void {
     const state = this.store.state;
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     this.#accumulator += Math.min(Math.max(realSeconds, 0), MAX_FRAME_SECONDS);
     let session = state.session;
+    const events: ShiftEvent[] = [];
     while (this.#accumulator >= FIXED_STEP_SECONDS && session.status === 'playing') {
       session = tickSession(session, this.content, FIXED_STEP_SECONDS);
+      events.push(...session.shift.events);
       this.#accumulator -= FIXED_STEP_SECONDS;
     }
     if (session === state.session) return;
     const phase: GamePhase = session.status === 'playing' ? 'playing' : 'ended';
-    this.store.update((current) => ({ ...current, session, night: session.night, phase }));
+    this.store.update((current) => ({
+      ...current,
+      session,
+      night: session.night,
+      phase,
+      events,
+    }));
   }
 
   #act(change: (session: SessionState) => SessionState): void {
     this.store.update((state) => {
       if (state.phase !== 'playing') return state;
       const session = change(state.session);
-      return session === state.session ? state : { ...state, session, night: session.night };
+      return session === state.session
+        ? state
+        : { ...state, session, night: session.night, events: [] };
     });
   }
 

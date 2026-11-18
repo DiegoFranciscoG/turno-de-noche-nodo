@@ -27,7 +27,7 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      include: ['src/sim/**/*.ts', 'src/save/**/*.ts'],
+      include: ['src/sim/**/*.ts', 'src/save/**/*.ts', 'src/app/**/*.ts'],
       reporter: ['text', 'html'],
       thresholds: { lines: 70, functions: 70, branches: 70, statements: 70 },
     },

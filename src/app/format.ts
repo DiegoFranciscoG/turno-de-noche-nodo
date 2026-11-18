@@ -25,6 +25,15 @@ export function fillTemplate(
   });
 }
 
+/** Minutos de juego como "45 min" o "1 h 05 min"; "—" si no hay plazo. */
+export function formatDuration(minutes: number): string {
+  if (!Number.isFinite(minutes)) return '—';
+  const total = Math.max(0, Math.ceil(minutes));
+  if (total < 60) return `${total} min`;
+  const hours = Math.floor(total / 60);
+  return `${hours} h ${String(total % 60).padStart(2, '0')} min`;
+}
+
 /** Interpola un color hexadecimal a lo largo de una escala de paradas. */
 export function colorForTemperature(
   temperatureC: number,
