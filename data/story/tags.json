@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "description": "Valores que el juego entiende en las etiquetas # de los guiones de la campaña (docs/guion.md, sección 6). Las etiquetas pista y evidencia se validan contra las pistas de data/story/chapters.json.",
+  "values": {
+    "fondo": ["noc", "garita", "sala_computo", "pasillo_frio", "sala_electrica", "sala_reuniones"],
+    "musica": ["rutina", "calma", "tension_baja", "tension_alta", "alarma", "revelacion", "cierre"],
+    "voz": ["presencial", "radio", "telefono", "chat"],
+    "mecanica": [
+      "registro_ingreso",
+      "recorrido_guiado",
+      "plano_zonas",
+      "termica_fila_c",
+      "baldosas_paneles",
+      "prueba_transferencia",
+      "autonomia_ups",
+      "balance_ab",
+      "localizador_cables",
+      "mapa_patch_panel",
+      "certificador",
+      "terminal_red",
+      "calculo_subred",
+      "tabla_mac",
+      "clasificar_tickets",
+      "linea_tiempo",
+      "revision_cambios",
+      "estrategia_respaldo",
+      "restauracion",
+      "deteccion_humo",
+      "aislar_circuito",
+      "tablero_evidencias",
+      "cinco_porques",
+      "cadena_custodia",
+      "informe"
+    ],
+    "entrega": ["leida"]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "description": "Capítulos de la campaña (docs/guion.md). Cada uno tiene su guion en ink, sus misiones y las pistas que suma al expediente.",
+  "chapters": [
+    {
+      "number": 0,
+      "id": "chapter-0",
+      "title": "Primer turno",
+      "script": "story/chapters/chapter-0.ink",
+      "learns": [
+        "Espacios del centro de datos: cuarto de entrada, distribución principal y filas",
+        "Control de acceso: tarjeta personal, registro y orden de trabajo",
+        "Seguridad al trabajar: solo personal calificado abre un tablero"
+      ],
+      "rules": ["R-I01", "S-02"],
+      "missions": ["registration", "tour", "zones_map"],
+      "clues": ["visitas_de_madrugada"]
+    },
+    {
+      "number": 1,
+      "id": "chapter-1",
+      "title": "Calor en la fila C",
+      "script": "story/chapters/chapter-1.ink",
+      "learns": [
+        "Pasillo frío y pasillo caliente",
+        "La temperatura que importa se mide en la entrada del servidor",
+        "El límite baja con la altitud: 26,5 °C a 2550 m para equipos A1",
+        "Paneles ciegos y baldosas perforadas en su lugar"
+      ],
+      "rules": ["R-T01", "R-T05", "R-T07", "R-C01"],
+      "missions": ["thermal_scan", "tiles_panels", "c7_inventory"],
+      "clues": ["c7_calienta_vacio"]
+    },
+    {
+      "number": 2,
+      "id": "chapter-2",
+      "title": "El corte",
+      "script": "story/chapters/chapter-2.ink",
+      "learns": [
+        "Prueba de transferencia: el ATS en automático y el generador",
+        "Autonomía del UPS: energía entre carga",
+        "Cargas críticas y no críticas; PUE",
+        "N+1 frente a 2N y el reparto entre circuitos A y B"
+      ],
+      "rules": ["R-E01", "R-E02", "R-E03", "R-E04", "R-C02", "S-03", "S-20"],
+      "missions": ["transfer_test", "ups_autonomy", "pdu_balance"],
+      "clues": ["c7_circuito_b"]
+    }
+  ]
+}
