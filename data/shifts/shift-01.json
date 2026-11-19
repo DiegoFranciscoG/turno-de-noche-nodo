@@ -6,6 +6,7 @@
   "startHour": 8,
   "hours": 8,
   "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 6,
   "hintDelayMinutes": 8,
   "dread": {
     "riseStart": 0.35,

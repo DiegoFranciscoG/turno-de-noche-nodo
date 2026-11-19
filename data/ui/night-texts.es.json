@@ -194,6 +194,7 @@
     "briefingStart": "Empezar el turno",
     "settingVoice": "Voz narrada",
     "focusCable": "Reconectar el cable de red del servidor de respaldo",
+    "clockFast": "Sin tareas en curso: el reloj se adelanta hasta la próxima.",
     "darknessWarning": "La luz está bajando. Retoma tus tareas antes de que se apague.",
     "voiceCompleted": "Tarea cumplida: {title}.",
     "voiceFailed": "Venció la tarea {title}. La luz baja."

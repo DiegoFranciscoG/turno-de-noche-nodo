@@ -55,6 +55,8 @@ export interface ShiftDef {
   readonly startHour: number;
   readonly hours: number;
   readonly realSecondsPerGameMinute: number;
+  /** Cuántas veces más rápido corre el reloj cuando no hay ninguna tarea en curso (1 si falta). */
+  readonly idleTimeScale?: number | undefined;
   readonly hintDelayMinutes: number;
   readonly dread: {
     /** Fracción del plazo consumida a partir de la cual empieza a subir la tensión. */

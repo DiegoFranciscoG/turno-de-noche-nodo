@@ -178,6 +178,15 @@ export function aggressionFactor(state: SessionState, content: GameContent): num
   return difficultyOf(state, content).threatFactor * (0.6 + 1.2 * state.shift.dread);
 }
 
+/** ¿No hay ninguna tarea en curso? Entonces el reloj puede adelantarse hasta la próxima. */
+export function isIdle(state: SessionState): boolean {
+  return (
+    state.status === 'playing' &&
+    !state.shift.ended &&
+    !state.shift.missions.some((mission) => mission.status === 'active')
+  );
+}
+
 /** Avanza `realSeconds` segundos reales (el controlador lo llama con pasos fijos). */
 export function tickSession(
   state: SessionState,
@@ -185,7 +194,9 @@ export function tickSession(
   realSeconds: number,
 ): SessionState {
   if (state.status !== 'playing' || realSeconds <= 0) return state;
-  const dtMinutes = realSeconds / content.shift.realSecondsPerGameMinute;
+  // Sin tareas en curso, el reloj corre más rápido: ningún plazo cambia, solo se espera menos.
+  const scale = isIdle(state) ? (content.shift.idleTimeScale ?? 1) : 1;
+  const dtMinutes = (realSeconds / content.shift.realSecondsPerGameMinute) * scale;
 
   const { player } = state;
   let power = setExtraLoad(state.power, nocLoadKw(state.night, content.night.noc));
@@ -230,7 +241,21 @@ function atDesk(state: SessionState): boolean {
   return inLocation(state, 'noc') && state.player.seated;
 }
 
-function withMistake(state: SessionState, missionId: string, mistakeId: string): SessionState {
+/**
+ * La misión que explica un error es la que tiene su retroalimentación en los datos: la activa,
+ * si hay una, o la primera del turno. Así cada turno decide qué misión enseña cada mecánica.
+ */
+function missionFor(state: SessionState, content: GameContent, mistakeId: string): string | null {
+  const owners = content.shift.missions.filter((mission) => mistakeId in mission.feedback);
+  const active = owners.find(
+    (mission) => state.shift.missions.find((m) => m.id === mission.id)?.status === 'active',
+  );
+  return (active ?? owners[0])?.id ?? null;
+}
+
+function withMistake(state: SessionState, content: GameContent, mistakeId: string): SessionState {
+  const missionId = missionFor(state, content, mistakeId);
+  if (missionId === null) return state;
   return {
     ...state,
     shift: reportMistake(state.shift, missionId, mistakeId),
@@ -313,7 +338,7 @@ export function rerunBackupJob(
   if (!atDesk(state)) return state;
   const backup = openConsole(state.backup);
   if (blockedByLink(backup, content.backup, jobId)) {
-    return withMistake({ ...state, backup }, 'backup-check', 'link-down');
+    return withMistake({ ...state, backup }, content, 'link-down');
   }
   return { ...state, backup: rerunJob(backup, content.backup, jobId) };
 }
@@ -330,7 +355,7 @@ export function submitTicket(
   if (!atDesk(state)) return state;
   const result = fileTicket(state.itsm, content.itsm, { ...draft, scenarioId: INCIDENT_SCENARIO });
   const next = { ...state, itsm: result.state };
-  return result.correct ? next : withMistake(next, 'badge-0213', 'ticket-wrong-priority');
+  return result.correct ? next : withMistake(next, content, 'ticket-wrong-priority');
 }
 
 // ——— Pasillo frío: cámara térmica, baldosas, paneles y el rack D3 ———
@@ -354,11 +379,16 @@ export function pressTile(
   return { ...state, thermalRow: result.row };
 }
 
-export function pressSlot(state: SessionState, rackIndex: number, level: number): SessionState {
+export function pressSlot(
+  state: SessionState,
+  content: GameContent,
+  rackIndex: number,
+  level: number,
+): SessionState {
   if (!inLocation(state, 'cold-aisle')) return state;
   const result = toggleBlank(state.thermalRow, rackIndex, level);
   if (!result.changed && result.reason === 'fixed-panel') {
-    return withMistake(state, 'cooling-round', 'fixed-panel');
+    return withMistake(state, content, 'fixed-panel');
   }
   return { ...state, thermalRow: result.row };
 }
@@ -374,14 +404,14 @@ export function pressCircuit(
   if (!inLocation(state, 'electrical-room')) return state;
   const result = setCircuit(state.power, content.power, circuitId, on);
   const next = { ...state, power: result.state };
-  return result.mistake ? withMistake(next, 'utility-outage', result.mistake) : next;
+  return result.mistake ? withMistake(next, content, result.mistake) : next;
 }
 
-export function pressAts(state: SessionState, mode: AtsMode): SessionState {
+export function pressAts(state: SessionState, content: GameContent, mode: AtsMode): SessionState {
   if (!inLocation(state, 'electrical-room')) return state;
   const result = setAtsMode(state.power, mode);
   const next = { ...state, power: result.state };
-  return result.mistake ? withMistake(next, 'utility-outage', result.mistake) : next;
+  return result.mistake ? withMistake(next, content, result.mistake) : next;
 }
 
 // ——— Ayuda e informe ———

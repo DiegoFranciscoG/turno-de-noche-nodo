@@ -23,7 +23,7 @@ import { atmosphereFor } from './app/atmosphere';
 import { buildContent } from './app/content';
 import { fillTemplate, formatNumber } from './app/format';
 import { currentObjective, guideDestination, missionViews, powerView } from './app/hud-model';
-import { shiftReport, type LocationId } from './app/session';
+import { isIdle, shiftReport, type LocationId } from './app/session';
 import { SessionController, type GameViewState } from './app/session-controller';
 import { NightAudio } from './audio/night-audio';
 import { Narrator } from './audio/voice';
@@ -307,6 +307,11 @@ async function boot(): Promise<void> {
     if (s.thermalRow.racks !== p.thermalRow.racks) audio.play('panel');
     if (s.thermalMeasured && !p.thermalMeasured) audio.play('measure');
     if (s.backup.linkUp && !p.backup.linkUp) audio.play('cable');
+
+    // Sin tareas en curso el reloj se adelanta: se avisa con texto cada vez que empieza.
+    if (state.phase === 'playing' && isIdle(s) && !isIdle(p) && s.shift.minute > 0) {
+      hud.caption(t.clockFast);
+    }
 
     // La voz avisa cuando la luz baja de la mitad (una vez por bajada).
     if (state.phase === 'playing' && s.shift.dread >= DARKNESS_WARNING && !warned) {

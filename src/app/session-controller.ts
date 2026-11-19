@@ -211,7 +211,7 @@ export class SessionController {
   }
 
   pressSlot(rackIndex: number, level: number): void {
-    this.#act((session) => pressSlot(session, rackIndex, level));
+    this.#act((session) => pressSlot(session, this.content, rackIndex, level));
   }
 
   pressCircuit(circuitId: string, on: boolean): void {
@@ -219,7 +219,7 @@ export class SessionController {
   }
 
   pressAts(mode: AtsMode): void {
-    this.#act((session) => pressAts(session, mode));
+    this.#act((session) => pressAts(session, this.content, mode));
   }
 
   openBackupConsole(): void {

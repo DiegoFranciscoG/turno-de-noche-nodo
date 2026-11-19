@@ -55,12 +55,14 @@ const MissionSchema = v.object({
 export const ShiftSchema = v.pipe(
   v.object({
     schemaVersion: v.literal(1),
-    id: v.pipe(v.string(), v.regex(/^shift-\d{2}$/)),
+    /** El turno de práctica (shift-NN) o un capítulo de la campaña (chapter-N). */
+    id: v.pipe(v.string(), v.regex(/^(shift-\d{2}|chapter-[0-8])$/)),
     title: text,
     nightId: v.pipe(v.string(), v.regex(/^night-\d{2}$/)),
     startHour: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(23)),
     hours: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(12)),
     realSecondsPerGameMinute: v.pipe(v.number(), v.minValue(0.1)),
+    idleTimeScale: v.optional(v.pipe(v.number(), v.minValue(1), v.maxValue(20))),
     hintDelayMinutes: v.pipe(v.number(), v.minValue(1)),
     dread: v.object({
       riseStart: unit,

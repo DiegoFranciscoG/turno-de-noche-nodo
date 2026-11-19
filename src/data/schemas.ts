@@ -447,6 +447,7 @@ export const NightTextsSchema = v.object({
     briefingStart: uiText,
     settingVoice: uiText,
     focusCable: uiText,
+    clockFast: uiText,
     darknessWarning: uiText,
     voiceCompleted: uiText,
     voiceFailed: uiText,

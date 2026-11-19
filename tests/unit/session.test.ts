@@ -110,7 +110,7 @@ function playPerfectShift(def: GameContent): SessionState {
   s.thermalRow.racks.forEach((rack, r) =>
     rack.slots.forEach((slot, level) => {
       if (slot.kind === 'empty' && !slot.blanked && closed.racks[r]?.slots[level])
-        s = pressSlot(s, r, level);
+        s = pressSlot(s, def, r, level);
     }),
   );
   s = wait(s, def, 1);
@@ -122,7 +122,7 @@ function playPerfectShift(def: GameContent): SessionState {
   for (const circuit of def.power.circuits.filter((c) => !c.critical)) {
     s = pressCircuit(s, def, circuit.id, false);
   }
-  s = pressAts(s, 'auto');
+  s = pressAts(s, def, 'auto');
   s = wait(s, def, def.power.generatorStartMinutes + 1);
   s = sit(enterZone(s, 'noc'));
   // 01:30 · Respaldo nocturno.
@@ -216,7 +216,7 @@ describe('reglas de la sesión', () => {
   it('cada acción solo funciona en su lugar', () => {
     let s = createSession(calm, 1, 'operador');
     expect(measureThermal(s)).toBe(s);
-    expect(pressAts(s, 'auto')).toBe(s);
+    expect(pressAts(s, calm, 'auto')).toBe(s);
     s = enterZone(s, 'cold-aisle');
     expect(pressDoor(s, 'left')).toBe(s);
     expect(sessionFacts(s, calm)['player.location']).toBe('cold-aisle');
@@ -261,5 +261,70 @@ describe('reglas de la sesión', () => {
     });
     expect(s.feedback?.mistakeId).toBe('ticket-wrong-priority');
     expect(sessionFacts(s, noOutage)['itsm.ticketCorrect']).toBe(false);
+  });
+});
+
+describe('errores y reloj según los datos del turno', () => {
+  it('un error se anota en la misión cuyos datos lo explican, aunque tenga otro nombre', () => {
+    // El mismo panel atornillado, en un turno donde lo enseña otra misión (como el capítulo 1).
+    const renamed: GameContent = {
+      ...noOutage,
+      shift: {
+        ...noOutage.shift,
+        missions: noOutage.shift.missions.map((mission) =>
+          mission.id === 'cooling-round' ? { ...mission, id: 'tiles-panels' } : mission,
+        ),
+      },
+    };
+    let s = until(createSession(renamed, 3, 'operador'), renamed, '08:31');
+    s = enterZone(s, 'cold-aisle');
+    const c7 = s.thermalRow.racks.findIndex((rack) => rack.id === 'C7');
+    const hidden = s.thermalRow.racks[c7]?.slots.findIndex((slot) => slot.kind === 'hidden') ?? -1;
+    s = pressSlot(s, renamed, c7, hidden);
+    expect(s.feedback).toMatchObject({ missionId: 'tiles-panels', mistakeId: 'fixed-panel' });
+    expect(s.shift.missions.find((m) => m.id === 'tiles-panels')?.mistakes).toEqual([
+      'fixed-panel',
+    ]);
+  });
+
+  it('si ninguna misión explica un error, no se castiga ni se muestra nada', () => {
+    const silent: GameContent = {
+      ...noOutage,
+      shift: {
+        ...noOutage.shift,
+        missions: noOutage.shift.missions.map((mission) => ({ ...mission, feedback: {} })),
+      },
+    };
+    let s = until(createSession(silent, 3, 'operador'), silent, '08:31');
+    s = enterZone(s, 'cold-aisle');
+    const c7 = s.thermalRow.racks.findIndex((rack) => rack.id === 'C7');
+    const hidden = s.thermalRow.racks[c7]?.slots.findIndex((slot) => slot.kind === 'hidden') ?? -1;
+    expect(pressSlot(s, silent, c7, hidden)).toBe(s);
+  });
+
+  it('sin tareas en curso el reloj corre más rápido; con una tarea activa, normal', () => {
+    const later = (idleTimeScale: number): GameContent => ({
+      ...noOutage,
+      shift: {
+        ...noOutage.shift,
+        idleTimeScale,
+        missions: noOutage.shift.missions.filter((mission) => mission.id === 'cooling-round'),
+      },
+    });
+    const advance = (def: GameContent, from: SessionState, seconds: number): SessionState => {
+      let s = from;
+      for (let t = 0; t < seconds; t += STEP) s = tickSession(s, def, STEP);
+      return s;
+    };
+    const rate = noOutage.shift.realSecondsPerGameMinute;
+    // Antes de las 08:30 no hay nada en curso: 5 s reales valen 4 veces más minutos.
+    const fast = advance(later(4), createSession(later(4), 1, 'operador'), 5);
+    const slow = advance(later(1), createSession(later(1), 1, 'operador'), 5);
+    expect(fast.shift.minute).toBeCloseTo((5 / rate) * 4, 5);
+    expect(slow.shift.minute).toBeCloseTo(5 / rate, 5);
+    // Con la ronda de temperatura en curso, el reloj vuelve a su ritmo.
+    const active = until(fast, later(4), '08:31');
+    const after = advance(later(4), active, 5);
+    expect(after.shift.minute - active.shift.minute).toBeCloseTo(5 / rate, 5);
   });
 });
