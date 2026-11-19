@@ -42,7 +42,7 @@ El listado exacto, con las reglas de cada capítulo, está en `data/story/chapte
 ## 5. Cómo está escrito un capítulo
 - Un archivo por capítulo: `story/chapters/chapter-N.ink`, editable en Inky.
 - **Entradas**: `start` (la entrega de las 08:00), un nudo por misión (el juego salta a él cuando la misión empieza, igual que en el turno jugable) y `closing` (la llamada de las 16:00). Cualquier otro nudo tiene que ser destino de un desvío.
-- **Preguntas de Rosa**: una reunión con etiqueta (`- (pregunta_x)`), opciones de una sola vez (`*`) y, en cada opción equivocada, una explicación que no dice la respuesta y vuelve a la pregunta. La opción correcta confirma y explica por qué. Como cada opción equivocada desaparece al elegirla, toda pregunta termina.
+- **Preguntas de Rosa**: una reunión con etiqueta (`- (pregunta_x)`), opciones de una sola vez (`*`) y, en cada opción equivocada, una explicación que no dice la respuesta y vuelve a la pregunta. La opción correcta confirma y explica por qué. Como cada opción equivocada desaparece al elegirla, toda pregunta termina. La opción correcta cambia de lugar entre preguntas, para que nadie aprenda a elegir siempre la última.
 - **Valores que escribe el juego**: los `VAR` del inicio de cada archivo (por ejemplo `limite_max`, `mac_oculta` o `hora_tarjeta`) traen un valor por defecto; el juego los cambia según la semilla, así nadie puede pasarse las respuestas.
 - **Estilo**: líneas de hasta 280 caracteres y opciones de hasta 60, para que se lean en el celular. Expresiones de Cuenca con moderación ("¡Arrarray!", "chuta", "de ley").
 
@@ -67,6 +67,8 @@ Las etiquetas `#` van en su propia línea y se aplican a la línea siguiente. Lo
 - habla un personaje que no está declarado, una línea pasa de 280 caracteres o una opción pasa de 60;
 - aparece una etiqueta desconocida o un valor fuera del catálogo;
 - la entrega no la abre Rosa, no tiene al menos una pregunta o algún camino no marca `entrega: leida`;
+- una pregunta no tiene exactamente una respuesta correcta y al menos una equivocada que vuelve a ella;
+- la respuesta correcta queda en la primera o en la última posición en más de dos tercios de las preguntas;
 - una misión no declara su `fondo` y su `mecanica`;
 - una pista no está declarada en su capítulo, se repite en otro, o el tablero del capítulo 8 usa una pista que no existe o deja alguna afuera.
 

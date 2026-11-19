@@ -73,6 +73,32 @@ function divertTargets(source: string): Set<string> {
   );
 }
 
+interface Question {
+  readonly label: string;
+  readonly options: number;
+  /** Posiciones de las opciones que no vuelven a la pregunta: las respuestas correctas. */
+  readonly correct: readonly number[];
+}
+
+/** Preguntas de los personajes: una reunión "- (pregunta_x)" seguida de sus opciones "* [...]". */
+function questionsIn(source: string): Question[] {
+  const lines = source.split('\n');
+  return lines.flatMap((line, start) => {
+    const label = /^-\s*\((pregunta_\w+)\)\s*$/.exec(line)?.[1];
+    if (!label) return [];
+    const blocks: string[][] = [];
+    for (const current of lines.slice(start + 1)) {
+      if (/^(-|===)/.test(current)) break;
+      if (current.startsWith('* [')) blocks.push([]);
+      blocks.at(-1)?.push(current);
+    }
+    const correct = blocks.flatMap((block, index) =>
+      block.some((text) => text.trim() === `-> ${label}`) ? [] : [index],
+    );
+    return [{ label, options: blocks.length, correct }];
+  });
+}
+
 const scripts = chapters.map((chapter) => {
   const url = new URL(`../../${chapter.script}`, import.meta.url);
   const source = readFileSync(url, 'utf8');
@@ -101,6 +127,14 @@ describe('campaña (T-05)', () => {
   it('ninguna pista se repite entre capítulos', () => {
     const clues = chapters.flatMap((chapter) => chapter.clues);
     expect(new Set(clues).size).toBe(clues.length);
+  });
+
+  it('la respuesta correcta no va siempre en el mismo lugar', () => {
+    const questions = scripts.flatMap((script) => questionsIn(script.source));
+    const first = questions.filter((question) => question.correct[0] === 0).length;
+    const last = questions.filter((question) => question.correct[0] === question.options - 1);
+    expect(first / questions.length).toBeLessThanOrEqual(2 / 3);
+    expect(last.length / questions.length).toBeLessThanOrEqual(2 / 3);
   });
 });
 
@@ -159,6 +193,15 @@ describe.each(scripts)('capítulo $chapter.number · $chapter.title (T-05)', (sc
     for (const path of start.paths) {
       expect(path[0]?.speaker).toBe('ROSA');
       expect(path.some((line) => line.tags['entrega'] === 'leida')).toBe(true);
+    }
+  });
+
+  it('cada pregunta tiene una sola respuesta correcta y al menos una equivocada que vuelve a ella', () => {
+    const questions = questionsIn(source);
+    expect(questions.length).toBeGreaterThan(0);
+    for (const question of questions) {
+      expect(question.correct, question.label).toHaveLength(1);
+      expect(question.options, question.label).toBeGreaterThanOrEqual(2);
     }
   });
 

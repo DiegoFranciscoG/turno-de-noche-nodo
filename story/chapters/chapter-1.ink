@@ -17,11 +17,11 @@ VAR rack_hueco = "C5"
 ROSA: Buenos días. Te dejo un regalo: alerta de temperatura en la fila C desde las cinco de la mañana.
 - (pregunta_primero)
 ROSA: Antes de tocar nada, ¿qué haces?
+* [Mido con la cámara térmica]
+    ROSA: Eso. Primero se mide; después se decide.
 * [Bajo el aire acondicionado al mínimo]
     ROSA: ¿Y gastar energía enfriando toda la sala por un rack? Así no sabes qué pasa. Primero hay que entender el problema.
     -> pregunta_primero
-* [Mido con la cámara térmica]
-    ROSA: Eso. Primero se mide; después se decide.
 - (pregunta_donde)
 ROSA: ¿Y dónde mides la temperatura que importa?
 * [Atrás del rack, donde sale el aire]
@@ -42,11 +42,11 @@ ROSA: Una cosa más: aquí arriba, a 2550 metros, el límite para estos equipos 
 ROSA: Estoy en la radio. Pasa la cámara por las entradas de la fila C, de abajo hacia arriba.
 - (pregunta_altura)
 ROSA: A nivel del mar el límite recomendado es 27 °C. ¿Por qué aquí es {limite_max}?
+* [Porque el aire es menos denso y enfría menos]
+    ROSA: Exacto. Con menos aire en cada bocanada, el ventilador se lleva menos calor. Por eso la norma baja el límite con la altitud.
 * [Porque en Cuenca hace más frío]
     ROSA: El clima de afuera no cambia lo que aguanta el servidor. Piensa en el aire que lo enfría: ¿es igual aquí arriba?
     -> pregunta_altura
-* [Porque el aire es menos denso y enfría menos]
-    ROSA: Exacto. Con menos aire en cada bocanada, el ventilador se lleva menos calor. Por eso la norma baja el límite con la altitud.
 -
 ROSA: Marca cada servidor que pase de {limite_max} °C. Ahí empieza el trabajo.
 -> END

@@ -16,11 +16,11 @@ ROSA: Los cables de los proveedores de internet llegan desde la calle. ¿A qué 
 * [A la sala eléctrica]
     ROSA: La sala eléctrica es de energía: tableros, UPS y la transferencia al generador. Los datos de afuera llegan a otro lado. Fíjate en los nombres del plano.
     -> pregunta_entrada
+* [Al cuarto de entrada]
+    ROSA: Eso. Ahí el cableado de afuera se encuentra con el nuestro. De ahí pasa al área de distribución principal y de ahí a las filas.
 * [Directo a los racks de servidores]
     ROSA: Si cada proveedor metiera su cable hasta un rack, nadie sabría qué está conectado a qué. Hay un cuarto que hace de puerta. ¿Cuál será?
     -> pregunta_entrada
-* [Al cuarto de entrada]
-    ROSA: Eso. Ahí el cableado de afuera se encuentra con el nuestro. De ahí pasa al área de distribución principal y de ahí a las filas.
 -
 ROSA: Empieza por la garita: Doña Carmen te registra la tarjeta. Sin registro no entras ni a la sala de cómputo ni a la eléctrica.
 # entrega: leida
@@ -36,11 +36,11 @@ CARMEN: Buenos días, operador. Soy Carmen Sigüenza. Pase la tarjeta por el lec
 CARMEN: La tarjeta es personal. Si se la presta a alguien, para el sistema fue usted el que entró.
 - (pregunta_visita)
 CARMEN: Una prueba, ya que es nuevo: llega un técnico de un proveedor, muy amable, pero sin orden de trabajo. ¿Qué hace?
+* [Le pido la orden de trabajo antes de todo]
+    CARMEN: Así mismo. Sin orden no entra, por amable que sea. Y si entra, se registra y se acompaña.
 * [Lo dejo pasar si lo acompaño]
     CARMEN: Acompañar está bien, pero primero tiene que existir una orden de trabajo. Si no hay orden, ¿a qué viene?
     -> pregunta_visita
-* [Le pido la orden de trabajo antes de todo]
-    CARMEN: Así mismo. Sin orden no entra, por amable que sea. Y si entra, se registra y se acompaña.
 -
 # pista: visitas_de_madrugada
 CARMEN: Ah, y fíjese: el de climatización vino otra vez de madrugada. Dice que es el filtro. Siempre es el filtro.
@@ -76,11 +76,11 @@ WILSON: Si algo huele a quemado, no se acerque: me llama a mí y avisa al NOC. P
 ROSA: Último ejercicio del día. En el plano del monitor marca cada zona: cuarto de entrada, distribución principal, filas de equipos, sala eléctrica y NOC.
 - (pregunta_principal)
 ROSA: Si el switch central se apaga, se cae todo el centro. ¿En qué zona crees que está?
+* [En el área de distribución principal]
+    ROSA: Eso. La distribución principal es el corazón del cableado: de ahí salen las conexiones a cada fila.
 * [En una fila de equipos cualquiera]
     ROSA: Las filas tienen los servidores. Lo que conecta a todas las filas tiene que estar en un punto central. ¿Cuál del plano?
     -> pregunta_principal
-* [En el área de distribución principal]
-    ROSA: Eso. La distribución principal es el corazón del cableado: de ahí salen las conexiones a cada fila.
 -
 ROSA: Con eso ya sabes moverte. Lo demás se aprende con los sustos.
 -> END

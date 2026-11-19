@@ -38,11 +38,11 @@ ANDRES: Te escribo desde el chat. Pon el generador de tono en el puerto {puerto}
 ANDRES: Yo lo haría, pero mi café se enfrió otra vez. Es el tercer café frío del día.
 - (pregunta_sonda)
 ANDRES: La sonda pita fuerte en dos racks vecinos. ¿Cómo sabes cuál es el cable?
+* [Busco donde pita más fuerte, cable por cable]
+    ANDRES: Eso. Vas acercando la sonda a cada cable hasta que el tono no deja dudas.
 * [Me quedo con el primero que pitó]
     ANDRES: El tono se cuela a los cables de al lado. Que pite no basta. ¿Dónde tendría que pitar más fuerte?
     -> pregunta_sonda
-* [Busco donde pita más fuerte, cable por cable]
-    ANDRES: Eso. Vas acercando la sonda a cada cable hasta que el tono no deja dudas.
 -
 # pista: etiquetas_cambiadas
 ANDRES: ¿Pita en el {rack_real}? ¿No en el {rack_esperado}? Entonces alguien cambió las etiquetas. Y no fui yo: yo etiqueto bonito.
@@ -74,11 +74,11 @@ ROSA: Espera. El puerto {puerto_oculto} tiene un cable conectado y en el plano n
 ANDRES: Ya que estás ahí, certifica el enlace del {rack_esperado}. El certificador mide mapa de cableado, longitud, pérdida y diafonía.
 - (pregunta_largo)
 ANDRES: Te sale "falla de longitud": el enlace permanente mide {largo_enlace} metros. ¿Por qué falla?
+* [Porque pasa de los 90 m del enlace permanente]
+    ANDRES: Bingo. Hasta 90 metros el enlace permanente, y 100 el canal completo con los cordones. Alguien lo llevó por el camino largo.
 * [Porque el cable es de mala marca]
     ANDRES: Puede ser malo, pero el certificador te está diciendo otra cosa: longitud. ¿Hasta cuánto puede medir un enlace permanente?
     -> pregunta_largo
-* [Porque pasa de los 90 m del enlace permanente]
-    ANDRES: Bingo. Hasta 90 metros el enlace permanente, y 100 el canal completo con los cordones. Alguien lo llevó por el camino largo.
 -
 ANDRES: Lo dejo reportado para rehacer la ruta. Gracias. Mi café y yo te debemos una.
 -> END

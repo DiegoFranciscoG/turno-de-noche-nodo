@@ -36,11 +36,11 @@ ROSA: Andrés vio algo raro en la VLAN {vlan_gestion}. Él te explica. Tú solo 
 ANDRES: Abre la terminal del monitor. Es de solo lectura: puedes mirar, no tocar. Como un museo, pero con más cables.
 - (pregunta_vlan)
 ANDRES: Antes, una de cultura general: ¿hasta qué número puede llegar una VLAN?
+* [Hasta 4094]
+    ANDRES: Bien. Doce bits dan 4096 valores; el 0 y el 4095 están reservados.
 * [Hasta 255]
     ANDRES: Eso sería si el campo fuera de 8 bits. El de la VLAN tiene 12. Haz la cuenta y quítale los reservados.
     -> pregunta_vlan
-* [Hasta 4094]
-    ANDRES: Bien. Doce bits dan 4096 valores; el 0 y el 4095 están reservados.
 -
 ANDRES: Ahora pide la tabla de direcciones MAC de la VLAN {vlan_gestion} y compárala con el inventario.
 -> END
@@ -70,11 +70,11 @@ ANDRES: El equipo raro usa una dirección válida de la red. O sea, alguien sab�
 ANDRES: Ahí está: {mac_oculta}, en el puerto {puerto_oculto}. El mismo puerto que no estaba en el plano.
 - (pregunta_mac)
 ANDRES: ¿Cómo sabes que ese equipo no es nuestro?
+* [Porque su MAC no está en el inventario]
+    ANDRES: Eso. Cada equipo nuestro tiene su MAC, su rack y su responsable en el inventario. Este no tiene nada.
 * [Porque su MAC empieza con 02]
     ANDRES: Ese 02 dice que la dirección se asignó a mano, no en fábrica. Las de nuestras máquinas virtuales también. ¿Dónde está anotado cada equipo nuestro?
     -> pregunta_mac
-* [Porque su MAC no está en el inventario]
-    ANDRES: Eso. Cada equipo nuestro tiene su MAC, su rack y su responsable en el inventario. Este no tiene nada.
 -
 # pista: mac_sin_registro
 ANDRES: Un equipo sin registro, metido en la red de gestión por un puerto fantasma. Mi café se acaba de congelar.

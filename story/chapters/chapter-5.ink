@@ -18,11 +18,11 @@ VAR hora_tarea = "02:30"
 ROSA: Hoy no hay que correr: hay que ordenar. Primero, una pregunta.
 - (pregunta_incidente)
 ROSA: Se cae el correo del hospital. ¿Eso es un incidente o un cambio?
+* [Un incidente: se interrumpió un servicio]
+    ROSA: Eso. Y si para arreglarlo Andrés quiere reiniciar un switch, ese reinicio sí es un cambio: necesita aprobación.
 * [Un cambio]
     ROSA: Un cambio es algo que alguien decide hacer, con permiso. ¿Alguien decidió que se cayera el correo?
     -> pregunta_incidente
-* [Un incidente: se interrumpió un servicio]
-    ROSA: Eso. Y si para arreglarlo Andrés quiere reiniciar un switch, ese reinicio sí es un cambio: necesita aprobación.
 -
 # entrega: leida
 ROSA: Hoy vas a leer las bitácoras de la puerta, del switch y del servidor de respaldo. Todo lo que pasó anoche.
@@ -53,11 +53,11 @@ ROSA: La prioridad no se elige a ojo: sale de la matriz. Así dos operadores dec
 ROSA: Arma la línea de tiempo de anoche con las bitácoras de la puerta y del switch.
 - (pregunta_relojes)
 ROSA: La puerta dice {hora_tarjeta} y el switch dice {hora_mac}. ¿Puedes poner esos dos hechos en orden?
+* [Solo si los relojes están sincronizados]
+    ROSA: Eso. Por eso todos los equipos toman la hora del mismo servidor con NTP. Revisa que estén sincronizados.
 * [Sí, las horas están escritas]
     ROSA: Cada equipo escribe la hora de su propio reloj. ¿Y si uno anda adelantado? ¿Qué tendría que ser cierto para compararlas?
     -> pregunta_relojes
-* [Solo si los relojes están sincronizados]
-    ROSA: Eso. Por eso todos los equipos toman la hora del mismo servidor con NTP. Revisa que estén sincronizados.
 -
 # pista: tarjeta_0213
 ROSA: Sincronizados. Entonces: a las {hora_tarjeta} la tarjeta {tarjeta} abrió la sala de cómputo, y a las {hora_mac} apareció el equipo sin registro en el puerto fantasma.
