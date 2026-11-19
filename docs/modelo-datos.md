@@ -296,3 +296,28 @@ Reglas que verifican las pruebas: cada punto cae en su zona; el escritorio y los
 | VOICE_LINES | `schemaVersion`, `description`, `lines` | `1`, texto, mapa `"PERSONAJE\|texto"` → `voice/<12 hex>.mp3` | cada línea del guion y de la narración tiene grabación; cada archivo existe en `public/voice` (F58, S-18) |
 
 La amenaza duerme mientras la tensión esté bajo 0,35 (con luz no se mueve ni ataca); un apagón la despierta igual.
+
+## 11. Guion de la campaña (D8)
+
+Cada capítulo es un guion en ink (`story/chapters/chapter-N.ink`) más su ficha en `data/story/chapters.json`. Las etiquetas del guion se validan contra `data/story/tags.json`. Detalle en [guion.md](guion.md).
+
+```mermaid
+erDiagram
+  CHAPTER ||--|| INK_SCRIPT : "story/chapters/chapter-N.ink"
+  CHAPTER ||--|{ MISSION_KNOT : "el juego salta a"
+  CHAPTER ||--o{ CLUE : "suma al expediente"
+  CLUE }o--|| EVIDENCE_BOARD : "se une en el capítulo 8"
+  STORY_TAGS ||--o{ INK_SCRIPT : "valida las etiquetas"
+```
+
+| Entidad | Campo | Tipo | Restricción | Regla |
+|---|---|---|---|---|
+| CHAPTER | `number`, `id`, `title`, `script` | entero 0–8, `chapter-N`, texto, ruta | nueve capítulos en orden, sin huecos | plan D8 a D16 |
+| CHAPTER | `learns`, `rules` | textos, ids `R-…` o `S-…` | al menos uno de cada | docs/investigacion.md |
+| CHAPTER | `missions` | nombres de nudo | cada uno existe en el guion y empieza con `fondo` y `mecanica` | T-05 |
+| CLUE | `id` (en `clues`) | texto | única en toda la campaña; aparece con `# pista:` en su capítulo | T-05 |
+| EVIDENCE_BOARD | `# evidencia:` del capítulo 8 | id de pista | usa todas las pistas de los capítulos 0 a 7 y ninguna otra | T-05 |
+| STORY_TAGS | `fondo`, `musica`, `voz`, `mecanica`, `entrega` | listas de valores | toda etiqueta del guion usa un valor de su lista | T-05 |
+| INK_SCRIPT | `VAR` | texto | valor por defecto en el guion; el juego lo cambia según la semilla | T-01 |
+
+Reglas que verifican las pruebas (T-05): cada guion compila sin advertencias; no hay nudos inalcanzables; todos los caminos terminan probando cada opción; cada pregunta tiene una sola respuesta correcta, cuya posición varía entre preguntas; solo hablan personajes declarados y los textos caben en un celular.

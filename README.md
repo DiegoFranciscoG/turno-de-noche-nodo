@@ -30,7 +30,9 @@ Hechas (turno 1 "El corte", jugable de principio a fin):
 - **Adaptable**: tres dificultades (Aprendiz, Operador, Turno real), sustos desactivables, reducir movimiento, subtítulos, teclado completo, celular horizontal y escritorio, resolución adaptativa, cámara en primera o tercera persona.
 - **Guardado local con suma de verificación y migraciones**: si alguien edita el progreso, el juego lo detecta y empieza de cero sin romperse.
 
-Planificadas: más turnos, expediente técnico, tablero de evidencias, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
+Escrito y probado, por integrar: el **guion de los nueve capítulos de la campaña** (del primer turno al informe final), en ink, con etiquetas de lugar, música, voz y mecánica. Rosa pregunta y deja pensar; la prueba T-05 recorre cada camino. Ver [docs/guion.md](docs/guion.md).
+
+Planificadas: jugar cada capítulo en 3D (D9 a D16), expediente técnico, tablero de evidencias, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
 
 ## Arquitectura
 ```mermaid
@@ -110,6 +112,7 @@ GitHub Pages con GitHub Actions (fase 9). Límites verificados: sitio publicado 
 - [x] D5: atmósfera tétrica, cinemática, HUD de la hoja de turno y guion del turno 1.
 - [x] D6: tres lugares en 3D con objetos interactivos y consolas del monitor.
 - [x] D7: amenaza ligada a la tensión y al lugar, avisos accesibles e informe del turno.
+- [x] D8: guion de los nueve capítulos en ink, adaptado al turno de día, con catálogo de etiquetas y prueba T-05.
 - [ ] Fases 2 a 10: ver [docs/plan.md](docs/plan.md).
 
 ## Fuentes de datos y licencias
