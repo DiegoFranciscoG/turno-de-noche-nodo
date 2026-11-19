@@ -12,7 +12,16 @@ export type NightSound =
   | 'chime'
   | 'ring'
   | 'success'
-  | 'fail';
+  | 'fail'
+  | 'footstep'
+  | 'click'
+  | 'breaker'
+  | 'switch'
+  | 'panel'
+  | 'tile'
+  | 'cable'
+  | 'measure'
+  | 'warning';
 
 /** Alarma del UPS: lenta en batería, rápida con poca autonomía. */
 export type UpsAlarm = 'off' | 'slow' | 'fast';
@@ -34,6 +43,7 @@ export class NightAudio {
   #nextBeat = 0;
   #alarm: UpsAlarm = 'off';
   #nextBeep = 0;
+  #music: { gain: GainNode; sources: OscillatorNode[] } | null = null;
 
   constructor(data: NightSfxData) {
     this.#data = data;
@@ -93,6 +103,45 @@ export class NightAudio {
     droneFilter.connect(drone).connect(master);
     this.#drone = drone;
     this.#master = master;
+  }
+
+  /** Música de entrada del menú: un acorde suave que respira (sin archivos de audio). */
+  startMusic(): void {
+    const master = this.#master;
+    if (this.#music || !master) return;
+    const ctx = ZZFX.audioContext;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.07;
+    const depth = ctx.createGain();
+    depth.gain.value = 420;
+    lfo.connect(depth).connect(filter.frequency);
+    const voices = [110, 164.81, 220, 277.18].map((hz, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = hz;
+      osc.detune.value = (i - 1.5) * 5;
+      osc.connect(filter);
+      osc.start();
+      return osc;
+    });
+    lfo.start();
+    filter.connect(gain).connect(master);
+    gain.gain.setTargetAtTime(0.05, ctx.currentTime, 1.5);
+    this.#music = { gain, sources: [...voices, lfo] };
+  }
+
+  stopMusic(): void {
+    const music = this.#music;
+    if (!music) return;
+    this.#music = null;
+    const ctx = ZZFX.audioContext;
+    music.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.6);
+    for (const source of music.sources) source.stop(ctx.currentTime + 3);
   }
 
   setEnabled(enabled: boolean): void {

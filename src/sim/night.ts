@@ -77,6 +77,8 @@ export interface NightEnvironment {
   readonly aggressionFactor: number;
   /** Sala donde está el jugador si salió del NOC; `null` si está en el NOC. */
   readonly playerRoom: string | null;
+  /** Con luz la amenaza duerme: no se mueve ni ataca (salvo en un apagón). */
+  readonly dormant?: boolean | undefined;
 }
 
 export const CALM_ENVIRONMENT: NightEnvironment = {
@@ -195,6 +197,10 @@ export function advanceNight(
 
   if (elapsedSeconds >= params.hours * params.realSecondsPerGameHour) {
     return { ...next, status: 'won' };
+  }
+
+  if (env.dormant && !next.blackout) {
+    return { ...next, threatInRoomSeconds: 0, contactSeconds: 0 };
   }
 
   // Fuera del NOC no hay puertas: si el jugador y la amenaza coinciden en una sala, ella

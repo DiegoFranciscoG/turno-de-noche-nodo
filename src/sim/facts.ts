@@ -15,6 +15,7 @@ export const KNOWN_FACTS = {
   'power.batteryMinutesLeft': 'number',
   'backup.consoleOpened': 'boolean',
   'backup.rule321': 'boolean',
+  'backup.linkUp': 'boolean',
   'itsm.accessLogReviewed': 'boolean',
   'itsm.ticketCorrect': 'boolean',
   'env.blackout': 'boolean',

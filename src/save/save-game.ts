@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { canonicalJson, cyrb53 } from './checksum';
 
 /** Versión actual del formato del guardado. Subirla exige agregar su migración. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'tdn.save';
 /** Sal fija de la suma de verificación (disuasión, no secreto: está en el bundle). */
 const CHECKSUM_SALT = 'turno-de-noche';
@@ -24,6 +24,8 @@ export const SaveDataSchema = v.object({
     scares: v.boolean(),
     reduceMotion: v.boolean(),
     sound: v.boolean(),
+    /** Voz que lee diálogos e instrucciones (versión 2 del guardado). */
+    voice: v.boolean(),
     difficulty: DifficultySchema,
   }),
   shifts: v.record(v.pipe(v.string(), v.regex(/^shift-\d{2}$/)), ShiftProgressSchema),
@@ -36,7 +38,13 @@ export type ShiftProgress = v.InferOutput<typeof ShiftProgressSchema>;
 export function defaultSave(): SaveData {
   return {
     saveVersion: SAVE_VERSION,
-    settings: { scares: true, reduceMotion: false, sound: true, difficulty: 'operador' },
+    settings: {
+      scares: true,
+      reduceMotion: false,
+      sound: true,
+      voice: true,
+      difficulty: 'operador',
+    },
     shifts: {},
     dossier: [],
   };
@@ -50,7 +58,14 @@ export interface KeyValueStorage {
 
 /** Transforma los datos de la versión N a la N+1. Funciones puras, cada una con su prueba. */
 export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // 1 → 2: llega la voz narrada; quien ya jugaba la recibe activada y conserva lo demás.
+  1: (data) => ({
+    ...data,
+    saveVersion: 2,
+    settings: { ...(data['settings'] as Record<string, unknown>), voice: true },
+  }),
+};
 
 export type LoadStatus = 'new' | 'ok' | 'migrated' | 'corrupt' | 'tampered';
 

@@ -82,7 +82,8 @@
         "offsite": true,
         "okTonight": false,
         "rerunMinutes": 6,
-        "failure": "Credenciales vencidas a las 01:05."
+        "failure": "Sin red: el cable del servidor de respaldo está desconectado (rack D3).",
+        "needsLink": true
       }
     ]
   },
@@ -119,28 +120,28 @@
     ],
     "accessLog": [
       {
-        "time": "22:04",
+        "time": "08:04",
         "badge": "0102",
         "holder": "Rosa Guamán · jefa de turno",
         "zone": "Salida principal",
         "workOrder": "Fin de turno"
       },
       {
-        "time": "23:15",
+        "time": "09:15",
         "badge": "0045",
         "holder": "Carmen Sigüenza · guardia",
         "zone": "Recepción",
         "workOrder": "Ronda nocturna"
       },
       {
-        "time": "01:02",
+        "time": "11:02",
         "badge": "0045",
         "holder": "Carmen Sigüenza · guardia",
         "zone": "Pasillo de servicio",
         "workOrder": "Ronda nocturna"
       },
       {
-        "time": "02:13",
+        "time": "12:13",
         "badge": "0213",
         "holder": "Contratista de climatización",
         "zone": "Sala de cómputo",

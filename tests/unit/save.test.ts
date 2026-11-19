@@ -4,6 +4,7 @@ import { canonicalJson, cyrb53 } from '../../src/save/checksum';
 import {
   defaultSave,
   loadSave,
+  MIGRATIONS,
   SAVE_KEY,
   writeSave,
   type KeyValueStorage,
@@ -24,7 +25,13 @@ function memoryStorage(): KeyValueStorage & { raw: Map<string, string> } {
 
 const sample: SaveData = {
   ...defaultSave(),
-  settings: { scares: false, reduceMotion: true, sound: true, difficulty: 'aprendiz' },
+  settings: {
+    scares: false,
+    reduceMotion: true,
+    sound: true,
+    voice: false,
+    difficulty: 'aprendiz',
+  },
   shifts: {
     'shift-01': {
       attempts: 3,
@@ -87,6 +94,7 @@ describe('guardado del progreso (T-08)', () => {
     const storage = memoryStorage();
     const legacy = { saveVersion: 0, settings: sample.settings, shifts: {} };
     const migrations: Record<number, Migration> = {
+      ...MIGRATIONS,
       0: (data) => ({ ...data, saveVersion: 1, dossier: [] }),
     };
     writeSave(storage, legacy as unknown as SaveData);
@@ -94,6 +102,18 @@ describe('guardado del progreso (T-08)', () => {
     expect(result.status).toBe('migrated');
     expect(result.data.dossier).toEqual([]);
     expect(loadSave(storage).status).toBe('corrupt');
+  });
+
+  it('la versión 1 pasa a la 2 con la voz narrada activada y sin perder el progreso', () => {
+    const storage = memoryStorage();
+    const { scares, reduceMotion, sound, difficulty } = sample.settings;
+    const oldSettings = { scares, reduceMotion, sound, difficulty };
+    const v1 = { ...sample, saveVersion: 1, settings: oldSettings };
+    writeSave(storage, v1 as unknown as SaveData);
+    const result = loadSave(storage);
+    expect(result.status).toBe('migrated');
+    expect(result.data.settings).toEqual({ ...oldSettings, voice: true });
+    expect(result.data.shifts).toEqual(sample.shifts);
   });
 
   it('si el almacenamiento falla (modo privado) el juego sigue con valores por defecto', () => {
@@ -114,6 +134,7 @@ describe('guardado del progreso (T-08)', () => {
       scares: fc.boolean(),
       reduceMotion: fc.boolean(),
       sound: fc.boolean(),
+      voice: fc.boolean(),
       difficulty: fc.constantFrom('aprendiz' as const, 'operador' as const, 'turno-real' as const),
       attempts: fc.nat(1000),
       bestScore: fc.integer({ min: 0, max: 100 }),
@@ -128,6 +149,7 @@ describe('guardado del progreso (T-08)', () => {
             scares: value.scares,
             reduceMotion: value.reduceMotion,
             sound: value.sound,
+            voice: value.voice,
             difficulty: value.difficulty,
           },
           shifts: {

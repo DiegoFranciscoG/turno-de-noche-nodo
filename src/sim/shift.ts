@@ -11,10 +11,15 @@ export type Check =
   | { readonly fact: FactName; readonly gte: number }
   | { readonly fact: FactName; readonly lte: number };
 
+/** Dónde se hace un paso (para la guía y el botón "Llévame"). */
+export type StepTarget =
+  'desk' | 'cold-aisle' | 'rack-d3' | 'electrical-room' | 'switchboard' | 'ats';
+
 export interface MissionStepDef {
   readonly id: string;
   readonly text: string;
   readonly check: Check;
+  readonly target?: StepTarget | undefined;
 }
 
 /** Plazo fijo en minutos de juego o atado a un hecho (por ejemplo, los minutos de batería). */
@@ -60,6 +65,8 @@ export interface ShiftDef {
     readonly penaltyDecayPerMinute: number;
     /** Tensión extra mientras la sala está a oscuras. */
     readonly blackoutBonus: number;
+    /** Cuánto oscurece, como máximo, una tarea que está por vencer (por defecto 1). */
+    readonly urgencyWeight?: number | undefined;
   };
   readonly missions: readonly MissionDef[];
 }
@@ -182,10 +189,11 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 
 /** Tensión objetivo: la misión más urgente manda, más lo que dejaron las fallas y el apagón. */
 export function targetDread(state: ShiftState, def: ShiftDef, facts: Facts): number {
-  const fromMissions = state.missions.reduce(
-    (max, mission) => Math.max(max, smoothstep(def.dread.riseStart, 1, urgency(mission))),
-    0,
-  );
+  const fromMissions =
+    state.missions.reduce(
+      (max, mission) => Math.max(max, smoothstep(def.dread.riseStart, 1, urgency(mission))),
+      0,
+    ) * (def.dread.urgencyWeight ?? 1);
   const blackout = facts['env.blackout'] === true ? def.dread.blackoutBonus : 0;
   return Math.min(1, fromMissions + state.dreadPenalty + blackout);
 }

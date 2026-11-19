@@ -1,10 +1,12 @@
 import { fillTemplate, formatDuration, formatNumber } from '../app/format';
 import {
   activeViews,
+  currentObjective,
   dreadStage,
   missionViews,
   nextUpcoming,
   powerView,
+  shiftProgress,
   thermalView,
   type DreadStage,
   type MissionView,
@@ -46,10 +48,10 @@ export const LOCATION_TEXT: Record<LocationId, NightTextKey> = {
   'right-door': 'locationRightDoor',
 };
 const STAGE_TEXT: Record<DreadStage, NightTextKey> = {
-  calm: 'tensionCalm',
-  uneasy: 'tensionUneasy',
-  tense: 'tensionTense',
-  panic: 'tensionPanic',
+  calm: 'lightFull',
+  uneasy: 'lightLow',
+  tense: 'lightWeak',
+  panic: 'lightGone',
 };
 const SOURCE_TEXT: Record<PowerSource, NightTextKey> = {
   utility: 'powerUtility',
@@ -82,6 +84,10 @@ export interface HudActions {
   readonly onInteract: () => void;
   readonly onToggleCamera: () => void;
   readonly onWalkTo: (destination: Destination) => void;
+  /** "Llévame": caminar directo al paso que toca. */
+  readonly onGuide: () => void;
+  /** Cierra la introducción y arranca el reloj del turno. */
+  readonly onBriefingDone: () => void;
 }
 
 function setText(element: HTMLElement, value: string): void {
@@ -120,6 +126,13 @@ export class GameHud {
   readonly #tension = byId('tension');
   readonly #tensionLabel = byId('tension-label');
   readonly #tensionFill = byId('tension-fill');
+  readonly #progress = byId('progress');
+  readonly #progressLabel = byId('progress-label');
+  readonly #progressFill = byId('progress-fill');
+  readonly #objective = byId('objective');
+  readonly #guide = byId<HTMLButtonElement>('guide');
+  readonly #briefing = byId('briefing');
+  readonly #reticle = byId('reticle');
   readonly #powerSource = byId('power-source');
   readonly #batteryBar = byId('battery-fill');
   readonly #battery = byId('battery-text');
@@ -203,6 +216,16 @@ export class GameHud {
       ['agenda-toggle', 'agendaToggle'],
       ['btn-stand', 'standUp'],
       ['interact-key', 'useKey'],
+      ['guide-key', 'guideKey'],
+      ['guide-label', 'guide'],
+      ['label-voice', 'settingVoice'],
+      ['briefing-kicker', 'subtitle'],
+      ['briefing-title', 'briefingTitle'],
+      ['briefing-text-1', 'briefingText1'],
+      ['briefing-text-2', 'briefingText2'],
+      ['briefing-text-3', 'briefingText3'],
+      ['briefing-controls', 'briefingControls'],
+      ['briefing-start', 'briefingStart'],
     ];
     for (const [id, key] of staticTexts) byId(id).textContent = t(key);
     byId('cctv').setAttribute('aria-label', t('camerasNav'));
@@ -262,6 +285,8 @@ export class GameHud {
     const scares = byId<HTMLInputElement>('setting-scares');
     const motion = byId<HTMLInputElement>('setting-motion');
     const sound = byId<HTMLInputElement>('setting-sound');
+    const voice = byId<HTMLInputElement>('setting-voice');
+    voice.checked = settings.voice;
     scares.checked = settings.scares;
     motion.checked = settings.reduceMotion;
     sound.checked = settings.sound;
@@ -270,6 +295,7 @@ export class GameHud {
         scares: scares.checked,
         reduceMotion: motion.checked,
         sound: sound.checked,
+        voice: voice.checked,
         difficulty: this.#chosenDifficulty(),
       });
     });
@@ -282,6 +308,8 @@ export class GameHud {
       this.#agendaList.hidden = !open;
     });
     this.#interact.addEventListener('click', actions.onInteract);
+    this.#guide.addEventListener('click', actions.onGuide);
+    byId('briefing-start').addEventListener('click', actions.onBriefingDone);
     this.#cameraToggle.addEventListener('click', actions.onToggleCamera);
     byId('btn-stand').addEventListener('click', actions.onStand);
 
@@ -380,6 +408,22 @@ export class GameHud {
     this.#stickKnob.style.transform = `translate(${stick.dx}px, ${stick.dy}px)`;
   }
 
+  /** Introducción del turno: qué se hace, cómo se gana y cómo se pierde. */
+  showBriefing(): void {
+    this.#briefing.hidden = false;
+    byId<HTMLButtonElement>('briefing-start').focus({ preventScroll: true });
+  }
+
+  hideBriefing(): void {
+    this.#briefing.hidden = true;
+  }
+
+  /** Textos de la introducción, para leerlos en voz alta. */
+  briefingTexts(): string[] {
+    const t = this.#texts.texts;
+    return [t.briefingText1, t.briefingText2, t.briefingText3];
+  }
+
   /** Letrero de la cinemática de apertura. */
   openingCue(index: number): void {
     const key = OPENING_TEXT[index];
@@ -450,6 +494,8 @@ export class GameHud {
         return t.focusSit;
       case 'measure':
         return t.focusMeasure;
+      case 'cable':
+        return t.focusCable;
       case 'door':
         return fillTemplate(state.night.doors[target.side] ? t.focusDoorOpen : t.focusDoorClose, {
           side: side(target.side),
@@ -528,7 +574,8 @@ export class GameHud {
     setText(this.#tensionLabel, `${t.tensionLabel} · ${stageText}`);
     setAttribute(this.#tension, 'aria-label', `${t.tensionLabel}: ${stageText}`);
     setAttribute(this.#tension, 'data-stage', stage);
-    const tensionWidth = `${Math.round(session.shift.dread * 100)}%`;
+    // La barra muestra la luz que queda: baja con cada tarea descuidada.
+    const tensionWidth = `${Math.round((1 - session.shift.dread) * 100)}%`;
     if (this.#tensionFill.style.width !== tensionWidth)
       this.#tensionFill.style.width = tensionWidth;
 
@@ -550,6 +597,21 @@ export class GameHud {
     setHidden(this.#blackout, !night.blackout);
     setText(this.#blackout, t.blackout);
 
+    const views = missionViews(session, content);
+    const progress = shiftProgress(views);
+    const progressText = fillTemplate(t.tasksLabel, { done: progress.done, total: progress.total });
+    setText(this.#progressLabel, progressText);
+    setAttribute(this.#progress, 'aria-label', progressText);
+    const progressWidth = `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%`;
+    if (this.#progressFill.style.width !== progressWidth)
+      this.#progressFill.style.width = progressWidth;
+    const objective = state.phase === 'playing' ? currentObjective(views) : null;
+    setText(
+      this.#objective,
+      objective ? fillTemplate(t.objective, { step: objective.step.text }) : '',
+    );
+    setHidden(this.#guide, objective?.step.target === null || objective === null);
+
     this.#renderMissions(state);
     this.#stations.render(state);
     this.#console.render(state);
@@ -561,6 +623,7 @@ export class GameHud {
     // Sentado manda el escritorio; de pie aparecen "Ir a" y la cámara.
     setHidden(this.#travel, !playing || session.player.seated);
     setHidden(this.#cameraToggle, !playing || session.player.seated);
+    setHidden(this.#reticle, !playing || session.player.seated || this.#cameraMode !== 'first');
     setText(this.#cameraToggle, this.#cameraMode === 'third' ? t.cameraThird : t.cameraFirst);
     const pressed: Record<string, boolean> = {
       doorLeft: night.doors.left,
@@ -687,7 +750,12 @@ export class GameHud {
       create('summary', { text: this.#t('briefing') }),
       create('p', { text: view.briefing }),
     );
-    card.append(header, bar, steps, details);
+    const done = view.steps.filter((step) => step.done).length;
+    const stepsProgress = create('p', {
+      className: 'steps-progress',
+      text: fillTemplate(this.#t('stepsProgress'), { done, total: view.steps.length }),
+    });
+    card.append(header, bar, stepsProgress, steps, details);
     for (const hint of view.hints) card.append(create('p', { className: 'hint', text: hint }));
     const hintButton = create('button', {
       className: 'hint-button',
@@ -705,13 +773,16 @@ export class GameHud {
     const t = this.#texts.texts;
     const won = state.session.status === 'won';
     const room = this.#params.rooms.find((candidate) => candidate.id === state.night.threatRoom);
-    byId('ending-title').textContent = won ? t.wonTitle : t.lostTitle;
+    const dark = state.session.lossReason === 'darkness';
+    byId('ending-title').textContent = won ? t.wonTitle : dark ? t.lostDarkTitle : t.lostTitle;
     const away = state.session.player.location;
     byId('ending-text').textContent = won
       ? [t.wonText, ...this.#epilogue].join(' ')
-      : away !== 'noc'
-        ? fillTemplate(t.lostAwayText, { place: this.#t(LOCATION_TEXT[away]) })
-        : fillTemplate(t.lostText, { side: room?.door === 'right' ? t.sideRight : t.sideLeft });
+      : dark
+        ? t.lostDarkText
+        : away !== 'noc'
+          ? fillTemplate(t.lostAwayText, { place: this.#t(LOCATION_TEXT[away]) })
+          : fillTemplate(t.lostText, { side: room?.door === 'right' ? t.sideRight : t.sideLeft });
     const report = shiftReport(state.session, content);
     byId('report-score').textContent = fillTemplate(t.reportScore, { score: report.score });
     byId('report-list').replaceChildren(

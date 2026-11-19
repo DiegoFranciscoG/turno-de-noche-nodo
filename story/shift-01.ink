@@ -9,7 +9,7 @@ VAR limite_max = "26,5"
 -> handover
 
 === handover ===
-ROSA: Llegas justo. Te dejo el turno, que mi bus sale en diez minutos.
+ROSA: Llegas justo. Vengo de toda la noche y mi bus sale en diez minutos: te dejo el turno.
 ROSA: Cinco cosas en la hoja: la ronda de temperatura, el respaldo de la madrugada y lo que surja. Lo de siempre.
 - (preguntas)
 * [¿Algo raro en la fila C?]
@@ -20,7 +20,7 @@ ROSA: Cinco cosas en la hoja: la ronda de temperatura, el respaldo de la madruga
     ROSA: Don Wilson le hizo mantenimiento al ATS la semana pasada. Desde entonces no hemos tenido cortes, gracias a Dios.
     -> preguntas
 * [¿Algo más que deba saber?]
-    ROSA: La copia en la nube falló anoche; Andrés quedó en arreglar las credenciales.
+    ROSA: La copia en la nube falló anoche; Andrés cree que el servidor de respaldo se quedó sin red.
     ROSA: Y... los guardias dicen que en la CAM 1 se ve a alguien en la sala de cómputo de madrugada. Será un reflejo.
     -> preguntas
 * [Recibo el turno]
@@ -28,7 +28,7 @@ ROSA: Cinco cosas en la hoja: la ronda de temperatura, el respaldo de la madruga
 
 = recibido
 # entrega: leida
-ROSA: Revisa las cinco cámaras antes de acomodarte. Y no te confíes: este edificio de noche hace ruidos.
+ROSA: Revisa las cinco cámaras antes de acomodarte. Y no dejes que se te acumulen las tareas: cuando aquí se descuida algo, el edificio se pone oscuro y raro.
 -> END
 
 === cooling_round ===
@@ -43,8 +43,8 @@ WILSON: El UPS aguanta lo que le dure la batería. Baja lo que no sea crítico y
 -> END
 
 === backup_check ===
-ANDRES: Te escribo por el chat del NOC: ya renové las credenciales de la nube.
-ANDRES: Revisa la consola de respaldos y reintenta lo que haya fallado. Sin la copia de afuera, un incendio aquí se lleva todo.
+ANDRES: Te escribo por el chat del NOC: la copia en la nube falló porque el servidor de respaldo se quedó sin red. Creo que se soltó el cable en el rack D3.
+ANDRES: Reconéctalo y reintenta la copia desde la consola de respaldos. Sin la copia de afuera, un incendio aquí se lleva todo.
 -> END
 
 === badge_0213 ===
@@ -53,6 +53,6 @@ CARMEN: Esa tarjeta es de un contratista... y yo no he visto entrar a nadie. Rev
 -> END
 
 === dawn ===
-ROSA: Buenos días. Ya leí tu bitácora: el corte, la copia, la tarjeta 0213.
+ROSA: Ya volví. Leí tu bitácora: el corte, la copia, la tarjeta 0213.
 ROSA: Ese panel atornillado del C7 no lo puso nadie de nosotros. Esta noche lo abrimos juntos.
 -> END

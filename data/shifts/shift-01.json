@@ -3,22 +3,23 @@
   "id": "shift-01",
   "title": "Turno 1 · El corte",
   "nightId": "night-01",
-  "startHour": 22,
+  "startHour": 8,
   "hours": 8,
   "realSecondsPerGameMinute": 1.25,
   "hintDelayMinutes": 8,
   "dread": {
     "riseStart": 0.35,
     "smoothingPerMinute": 0.6,
-    "penaltyDecayPerMinute": 0.004,
-    "blackoutBonus": 0.3
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
   },
   "missions": [
     {
       "id": "handover",
       "title": "Recibir el turno",
       "kind": "scheduled",
-      "startsAt": "22:00",
+      "startsAt": "08:00",
       "deadline": {
         "minutes": 25
       },
@@ -32,7 +33,8 @@
           "check": {
             "fact": "story.handoverRead",
             "equals": true
-          }
+          },
+          "target": "desk"
         },
         {
           "id": "cameras",
@@ -40,7 +42,8 @@
           "check": {
             "fact": "cctv.viewedCount",
             "gte": 5
-          }
+          },
+          "target": "desk"
         }
       ],
       "debrief": "Monitorear no es mirar pantallas: es comparar lo que ves con lo que debería pasar. Ya conoces las cinco zonas del Nodo y qué cámara vigila cada una.",
@@ -51,7 +54,7 @@
       ],
       "expire": {
         "consequence": "Empezaste el turno sin saber qué pasaba en cada zona.",
-        "dreadPenalty": 0.1
+        "dreadPenalty": 0.15
       },
       "feedback": {}
     },
@@ -59,7 +62,7 @@
       "id": "cooling-round",
       "title": "Ronda de temperatura en la fila C",
       "kind": "scheduled",
-      "startsAt": "22:30",
+      "startsAt": "08:30",
       "deadline": {
         "minutes": 40
       },
@@ -73,7 +76,8 @@
           "check": {
             "fact": "player.location",
             "equals": "cold-aisle"
-          }
+          },
+          "target": "cold-aisle"
         },
         {
           "id": "measure",
@@ -81,7 +85,8 @@
           "check": {
             "fact": "thermal.measured",
             "equals": true
-          }
+          },
+          "target": "cold-aisle"
         },
         {
           "id": "fix",
@@ -89,7 +94,8 @@
           "check": {
             "fact": "thermal.outOfRange",
             "lte": 0
-          }
+          },
+          "target": "cold-aisle"
         }
       ],
       "debrief": "Los paneles ciegos evitan que el aire caliente vuelva al frente por los huecos, y las baldosas perforadas llevan el aire frío donde hace falta. Bajar el aire de toda la sala habría gastado energía sin resolver la causa.",
@@ -100,7 +106,7 @@
       ],
       "expire": {
         "consequence": "Dos servidores del hospital se apagaron para protegerse del calor.",
-        "dreadPenalty": 0.25
+        "dreadPenalty": 0.3
       },
       "feedback": {
         "fixed-panel": "Ese panel no sale: está atornillado por dentro. Anótalo: no es normal en un rack."
@@ -111,7 +117,7 @@
       "title": "Corte de energía",
       "kind": "incident",
       "trigger": "utility-failure",
-      "startsAt": "23:40",
+      "startsAt": "09:40",
       "deadline": {
         "fact": "power.batteryMinutesLeft"
       },
@@ -125,7 +131,8 @@
           "check": {
             "fact": "player.location",
             "equals": "electrical-room"
-          }
+          },
+          "target": "electrical-room"
         },
         {
           "id": "shed",
@@ -133,7 +140,8 @@
           "check": {
             "fact": "power.nonCriticalShed",
             "equals": true
-          }
+          },
+          "target": "switchboard"
         },
         {
           "id": "ats",
@@ -141,7 +149,8 @@
           "check": {
             "fact": "power.atsMode",
             "equals": "auto"
-          }
+          },
+          "target": "ats"
         },
         {
           "id": "generator",
@@ -149,7 +158,8 @@
           "check": {
             "fact": "power.source",
             "equals": "generator"
-          }
+          },
+          "target": "ats"
         }
       ],
       "debrief": "Un ATS (interruptor de transferencia automática) en manual no reacciona a un corte: alguien lo dejó así después del mantenimiento. Al quitar la carga no crítica, el UPS ganó minutos; en automático, el ATS arrancó el generador y le pasó la carga.",
@@ -160,7 +170,7 @@
       ],
       "expire": {
         "consequence": "El UPS se agotó: la sala quedó a oscuras y los servicios del hospital cayeron.",
-        "dreadPenalty": 0.35
+        "dreadPenalty": 0.4
       },
       "feedback": {
         "shed-critical": "Esa carga es crítica: alimenta los servidores. Desconecta solo lo que no lo es (iluminación de oficinas, climatización de confort, tomacorrientes).",
@@ -171,54 +181,67 @@
       "id": "backup-check",
       "title": "Verificar el respaldo nocturno",
       "kind": "scheduled",
-      "startsAt": "01:30",
+      "startsAt": "11:30",
       "deadline": {
         "minutes": 30
       },
       "ordered": true,
       "concept": "respaldo-321",
-      "briefing": "La regla 3-2-1: tres copias de los datos, en dos tipos de medio y una fuera del sitio. Esta noche falló una de las copias; si no la recuperas, un desastre en el Nodo se llevaría todo.",
+      "briefing": "La regla 3-2-1: tres copias de los datos, en dos tipos de medio y una fuera del sitio. Hoy falló la copia fuera del sitio porque el servidor de respaldo perdió su enlace de red. Si no la recuperas, un desastre en el Nodo se llevaría todo.",
       "steps": [
         {
-          "id": "open",
-          "text": "Abre la consola de respaldos en el monitor",
+          "id": "cable",
+          "text": "Reconecta el cable de red del servidor de respaldo en el rack D3",
+          "target": "rack-d3",
           "check": {
-            "fact": "backup.consoleOpened",
+            "fact": "backup.linkUp",
             "equals": true
           }
         },
         {
+          "id": "open",
+          "text": "Abre la consola de respaldos en el monitor del NOC",
+          "check": {
+            "fact": "backup.consoleOpened",
+            "equals": true
+          },
+          "target": "desk"
+        },
+        {
           "id": "rule",
-          "text": "Haz que se cumpla la regla 3-2-1",
+          "text": "Reintenta la copia en la nube hasta cumplir la regla 3-2-1",
           "check": {
             "fact": "backup.rule321",
             "equals": true
-          }
+          },
+          "target": "desk"
         }
       ],
       "debrief": "La copia fuera del sitio es la que te salva si el problema es el propio edificio: incendio, inundación o robo. Cumplir 3-2-1 es la base; probar la restauración es lo que la vuelve confiable.",
       "hints": [
-        "Cuenta las copias, los tipos de medio y dónde está cada una.",
-        "La consola marca qué tarea de respaldo falló esta noche.",
-        "Reintenta la copia fuera del sitio."
+        "La consola dice que el servidor de respaldo no tiene red: sin red no hay copia fuera del sitio.",
+        "El servidor de respaldo está en el rack D3, frente al pasillo frío.",
+        "Reconecta el cable en el rack D3 y luego reintenta la copia en la nube desde la consola."
       ],
       "expire": {
         "consequence": "Amaneció sin copia fuera del sitio: un solo desastre podía borrar los datos.",
-        "dreadPenalty": 0.15
+        "dreadPenalty": 0.25
       },
-      "feedback": {}
+      "feedback": {
+        "link-down": "El servidor de respaldo no tiene red: primero reconecta su cable en el rack D3."
+      }
     },
     {
       "id": "badge-0213",
       "title": "Acceso sin orden de trabajo",
       "kind": "incident",
-      "startsAt": "02:13",
+      "startsAt": "12:13",
       "deadline": {
         "minutes": 25
       },
       "ordered": true,
       "concept": "itil-prioridad",
-      "briefing": "La bitácora de accesos marca una tarjeta usada a las 02:13 en la sala de cómputo sin orden de trabajo. Todo incidente se registra y se prioriza con dos preguntas: ¿cuánto impacta? ¿qué tan urgente es?",
+      "briefing": "La bitácora de accesos marca una tarjeta usada a las 12:13 en la sala de cómputo sin orden de trabajo. Todo incidente se registra y se prioriza con dos preguntas: ¿cuánto impacta? ¿qué tan urgente es?",
       "steps": [
         {
           "id": "log",
@@ -226,7 +249,8 @@
           "check": {
             "fact": "itsm.accessLogReviewed",
             "equals": true
-          }
+          },
+          "target": "desk"
         },
         {
           "id": "ticket",
@@ -234,7 +258,8 @@
           "check": {
             "fact": "itsm.ticketCorrect",
             "equals": true
-          }
+          },
+          "target": "desk"
         }
       ],
       "debrief": "Impacto medio: no cayó ningún servicio, pero alguien entró sin autorización a una zona crítica. Urgencia alta: puede volver y las evidencias se pierden. Con la matriz impacto × urgencia, la prioridad es 2.",
@@ -245,7 +270,7 @@
       ],
       "expire": {
         "consequence": "El acceso quedó sin registrar: sin ticket no hay investigación.",
-        "dreadPenalty": 0.2
+        "dreadPenalty": 0.25
       },
       "feedback": {
         "ticket-wrong-priority": "Revisa los dos ejes: el impacto mide qué se afectó; la urgencia, qué tan rápido puede empeorar."

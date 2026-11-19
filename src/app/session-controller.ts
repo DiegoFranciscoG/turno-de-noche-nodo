@@ -6,6 +6,7 @@ import type { AtsMode } from '../sim/power';
 import type { ShiftEvent } from '../sim/shift';
 import {
   askHint,
+  connectCable,
   createSession,
   enterZone,
   markHandoverRead,
@@ -36,6 +37,8 @@ export interface GameSettings {
   readonly scares: boolean;
   readonly reduceMotion: boolean;
   readonly sound: boolean;
+  /** Voz que lee diálogos e instrucciones. */
+  readonly voice: boolean;
   readonly difficulty: Difficulty;
 }
 
@@ -193,6 +196,10 @@ export class SessionController {
 
   markHandoverRead(): void {
     this.#act((session) => markHandoverRead(session));
+  }
+
+  connectCable(): void {
+    this.#act((session) => connectCable(session));
   }
 
   measureThermal(): void {

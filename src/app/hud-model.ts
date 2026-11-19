@@ -5,8 +5,15 @@ import { batteryMinutesLeft, powerLoadKw, powerSource, type PowerSource } from '
 import { countPerforated } from '../sim/row';
 import { surfaceTemperatureC, toSensorReading } from '../sim/thermal';
 import type { RangeC, TileKind } from '../sim/types';
-import { minutesFromStart, missionScore, urgency, type MissionStatus } from '../sim/shift';
+import {
+  minutesFromStart,
+  missionScore,
+  urgency,
+  type MissionStatus,
+  type StepTarget,
+} from '../sim/shift';
 import type { GameContent, SessionState } from './session';
+import type { Destination } from './walkable';
 
 /**
  * Lo que muestra la interfaz, calculado sin DOM: así se prueba sin navegador y la vista
@@ -26,6 +33,8 @@ export interface StepView {
   readonly id: string;
   readonly text: string;
   readonly done: boolean;
+  /** Dónde se hace (para la baliza y "Llévame"). */
+  readonly target: StepTarget | null;
 }
 
 export interface MissionView {
@@ -63,7 +72,12 @@ export function missionViews(session: SessionState, content: GameContent): Missi
       startsAtMinute: minutesFromStart(def.startsAt, content.shift.startHour),
       status: state.status,
       briefing: def.briefing,
-      steps: def.steps.map((step) => ({ id: step.id, text: step.text, done: done.has(step.id) })),
+      steps: def.steps.map((step) => ({
+        id: step.id,
+        text: step.text,
+        done: done.has(step.id),
+        target: step.target ?? null,
+      })),
       remaining: state.status === 'active' ? state.remaining : null,
       urgency: urgency(state),
       deadlineIsBattery: 'fact' in def.deadline,
@@ -89,6 +103,36 @@ export function nextUpcoming(views: readonly MissionView[]): MissionView | null 
       .filter((view) => view.status === 'upcoming' && view.kind === 'scheduled')
       .sort((a, b) => a.startsAtMinute - b.startsAtMinute)[0] ?? null
   );
+}
+
+/** Lo que toca hacer ahora: el primer paso pendiente de la tarea más urgente. */
+export interface Objective {
+  readonly missionId: string;
+  readonly title: string;
+  readonly step: StepView;
+}
+
+export function currentObjective(views: readonly MissionView[]): Objective | null {
+  for (const mission of activeViews(views)) {
+    const step = mission.steps.find((candidate) => !candidate.done);
+    if (step) return { missionId: mission.id, title: mission.title, step };
+  }
+  return null;
+}
+
+/** Tareas cumplidas del turno, para la barra de avance. */
+export function shiftProgress(views: readonly MissionView[]): { done: number; total: number } {
+  return {
+    done: views.filter((view) => view.status === 'completed').length,
+    total: views.length,
+  };
+}
+
+/** A qué lugar camina "Llévame" para cada paso. */
+export function guideDestination(target: StepTarget): Destination {
+  if (target === 'desk') return 'noc';
+  if (target === 'cold-aisle' || target === 'rack-d3') return 'cold-aisle';
+  return 'electrical-room';
 }
 
 export interface PowerView {

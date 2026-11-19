@@ -20,9 +20,11 @@ import {
   thermalView,
 } from '../../src/app/hud-model';
 import {
+  connectCable,
   createSession,
   markHandoverRead,
   enterZone,
+  sit,
   measureThermal,
   openBackupConsole,
   pressCircuit,
@@ -58,9 +60,11 @@ const quiet: GameContent = {
   ...calm,
   shift: {
     ...calm.shift,
-    missions: calm.shift.missions.map((mission) =>
-      mission.id === 'utility-outage' ? { ...mission, trigger: undefined } : mission,
-    ),
+    missions: calm.shift.missions.map((mission) => ({
+      ...(mission.id === 'utility-outage' ? { ...mission, trigger: undefined } : mission),
+      expire: { ...mission.expire, dreadPenalty: 0 },
+    })),
+    dread: { ...calm.shift.dread, urgencyWeight: 0 },
   },
 };
 
@@ -85,7 +89,7 @@ describe('modelo de la interfaz', () => {
   });
 
   it('la hoja de turno lista las cinco misiones con sus pasos y la primera en curso', () => {
-    let s = until(createSession(content, 1, 'operador'), '22:01');
+    let s = until(createSession(content, 1, 'operador'), '08:01');
     s = markHandoverRead(s);
     s = tickSession(s, content, 0.25);
     const views = missionViews(s, content);
@@ -104,7 +108,7 @@ describe('modelo de la interfaz', () => {
   });
 
   it('en el corte el plazo es la batería y la energía se muestra en minutos', () => {
-    const s = until(createSession(content, 1, 'operador'), '23:42');
+    const s = until(createSession(content, 1, 'operador'), '09:42');
     const outage = missionViews(s, content).find((view) => view.id === 'utility-outage');
     expect(outage?.status).toBe('active');
     expect(outage?.deadlineIsBattery).toBe(true);
@@ -125,7 +129,7 @@ describe('modelo de la interfaz', () => {
 describe('vistas de las estaciones y consolas', () => {
   it('la fila C se ve igual hasta medir; al medir aparecen temperaturas y el panel caliente', () => {
     let s = enterZone(createSession(content, 4242, 'operador'), 'cold-aisle');
-    s = until(s, '22:04');
+    s = until(s, '08:04');
     const before = thermalView(s, content);
     expect(before.measured).toBe(false);
     expect(before.racks.map((rack) => rack.id)).toEqual(['C5', 'C6', 'C7', 'C8', 'C9']);
@@ -145,9 +149,9 @@ describe('vistas de las estaciones y consolas', () => {
   });
 
   it('el tablero muestra cada circuito y su estado', () => {
-    let s = until(createSession(content, 1, 'operador'), '23:41');
+    let s = until(createSession(content, 1, 'operador'), '09:41');
     s = enterZone(s, 'electrical-room');
-    s = until(s, '23:44');
+    s = until(s, '09:44');
     s = pressCircuit(s, content, 'office-lights', false);
     const circuits = circuitViews(s, content);
     expect(circuits.find((c) => c.id === 'office-lights')).toMatchObject({
@@ -158,18 +162,22 @@ describe('vistas de las estaciones y consolas', () => {
   });
 
   it('la consola de respaldos explica la regla 3-2-1 y el reintento', () => {
-    let s = openBackupConsole(createSession(content, 1, 'operador'));
+    let s = openBackupConsole(sit(createSession(content, 1, 'operador')));
     const initial = backupView(s, content);
     expect(initial.rule.met).toBe(false);
     expect(initial.jobs.find((job) => job.id === 'cloud')).toMatchObject({ status: 'failed' });
+    s = rerunBackupJob(s, content, 'cloud');
+    // Sin red, la copia en la nube no puede reintentarse.
+    expect(backupView(s, content).jobs.find((job) => job.id === 'cloud')?.status).toBe('failed');
+    s = sit(enterZone(connectCable(enterZone(s, 'cold-aisle')), 'noc'));
     s = rerunBackupJob(s, content, 'cloud');
     expect(backupView(s, content).jobs.find((job) => job.id === 'cloud')?.status).toBe('running');
   });
 
   it('la bitácora solo muestra los accesos que ya ocurrieron y marca el de 02:13', () => {
-    const early = accessLogView(until(createSession(content, 1, 'operador'), '22:10'), content);
-    expect(early.map((entry) => entry.time)).toEqual(['22:04']);
-    const late = accessLogView(until(createSession(quiet, 1, 'operador'), '02:14', quiet), quiet);
+    const early = accessLogView(until(createSession(content, 1, 'operador'), '08:10'), content);
+    expect(early.map((entry) => entry.time)).toEqual(['08:04']);
+    const late = accessLogView(until(createSession(quiet, 1, 'operador'), '12:14', quiet), quiet);
     expect(late.filter((entry) => entry.suspicious).map((entry) => entry.badge)).toEqual(['0213']);
   });
 });
@@ -222,6 +230,7 @@ describe('controlador de la sesión', () => {
     scares: false,
     reduceMotion: true,
     sound: false,
+    voice: false,
     difficulty: 'operador',
   } as const;
 

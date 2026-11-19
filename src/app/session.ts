@@ -1,6 +1,8 @@
 import type { Difficulty } from '../save/save-game';
 import {
   advanceBackup,
+  blockedByLink,
+  connectLink,
   createBackup,
   evaluateRule321,
   openConsole,
@@ -106,8 +108,15 @@ export interface SessionState {
   readonly thermalMeasured: boolean;
   readonly player: PlayerState;
   readonly status: 'playing' | 'won' | 'lost';
+  /** Por qué terminó perdido: la amenaza o la oscuridad (tareas descuidadas). */
+  readonly lossReason: 'threat' | 'darkness' | null;
   readonly feedback: Feedback | null;
 }
+
+/** Con menos tensión que esto hay luz y la amenaza duerme. */
+export const THREAT_AWAKE_DREAD = 0.35;
+/** Tensión a la que la luz se apaga del todo: el turno se pierde. */
+export const DARKNESS_LIMIT = 0.985;
 
 const INCIDENT_SCENARIO = 'badge-0213';
 
@@ -127,8 +136,10 @@ export function createSession(
     itsm: createItsm(),
     thermalRow: generateScenario(seed, content.thermal.spec, content.thermal.range).row,
     thermalMeasured: false,
-    player: { location: 'noc', seated: true, camerasViewed: [], handoverRead: false },
+    // Libre desde el inicio: de pie junto al escritorio; sentarse es opcional.
+    player: { location: 'noc', seated: false, camerasViewed: [], handoverRead: false },
     status: 'playing',
+    lossReason: null,
     feedback: null,
   };
 }
@@ -151,6 +162,7 @@ export function sessionFacts(state: SessionState, content: GameContent): Facts {
     'power.batteryMinutesLeft': batteryMinutesLeft(state.power, content.power),
     'backup.consoleOpened': state.backup.consoleOpened,
     'backup.rule321': evaluateRule321(state.backup, content.backup).met,
+    'backup.linkUp': state.backup.linkUp,
     'itsm.accessLogReviewed': state.itsm.accessLogReviewed,
     'itsm.ticketCorrect': hasCorrectTicket(state.itsm, content.itsm, INCIDENT_SCENARIO),
     'env.blackout': powerSource(state.power) === 'none',
@@ -181,7 +193,7 @@ export function tickSession(
   const backup = advanceBackup(state.backup, dtMinutes);
   let next: SessionState = { ...state, power, backup };
 
-  let shift = advanceShift(
+  const shift = advanceShift(
     next.shift,
     content.shift,
     difficultyOf(next, content),
@@ -199,10 +211,14 @@ export function tickSession(
     blackout: powerSource(power) === 'none',
     aggressionFactor: aggressionFactor(next, content),
     playerRoom: player.location === 'noc' ? null : player.location,
+    dormant: shift.dread < THREAT_AWAKE_DREAD,
   });
-  shift = next.shift;
-  const status = night.status === 'lost' ? 'lost' : shift.ended ? 'won' : 'playing';
-  return { ...next, night, status };
+  // Cada tarea descuidada baja la luz; si se apaga del todo, el turno se pierde.
+  if (night.status === 'lost') return { ...next, night, status: 'lost', lossReason: 'threat' };
+  if (shift.dread >= DARKNESS_LIMIT) {
+    return { ...next, night, status: 'lost', lossReason: 'darkness' };
+  }
+  return { ...next, night, status: shift.ended ? 'won' : 'playing' };
 }
 
 function inLocation(state: SessionState, location: LocationId): boolean {
@@ -295,7 +311,11 @@ export function rerunBackupJob(
   jobId: string,
 ): SessionState {
   if (!atDesk(state)) return state;
-  return { ...state, backup: rerunJob(openConsole(state.backup), content.backup, jobId) };
+  const backup = openConsole(state.backup);
+  if (blockedByLink(backup, content.backup, jobId)) {
+    return withMistake({ ...state, backup }, 'backup-check', 'link-down');
+  }
+  return { ...state, backup: rerunJob(backup, content.backup, jobId) };
 }
 
 export function reviewAccess(state: SessionState): SessionState {
@@ -313,7 +333,12 @@ export function submitTicket(
   return result.correct ? next : withMistake(next, 'badge-0213', 'ticket-wrong-priority');
 }
 
-// ——— Pasillo frío: cámara térmica, baldosas y paneles ———
+// ——— Pasillo frío: cámara térmica, baldosas, paneles y el rack D3 ———
+
+/** Reconecta el cable de red del servidor de respaldo (rack D3, frente al pasillo frío). */
+export function connectCable(state: SessionState): SessionState {
+  return inLocation(state, 'cold-aisle') ? { ...state, backup: connectLink(state.backup) } : state;
+}
 
 export function measureThermal(state: SessionState): SessionState {
   return inLocation(state, 'cold-aisle') ? { ...state, thermalMeasured: true } : state;

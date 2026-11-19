@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildContent } from '../../src/app/content';
 import {
+  connectCable,
   createSession,
   enterZone,
   markHandoverRead,
@@ -52,9 +53,12 @@ const noOutage: GameContent = {
   ...calm,
   shift: {
     ...calm.shift,
-    missions: calm.shift.missions.map((mission) =>
-      mission.id === 'utility-outage' ? { ...mission, trigger: undefined } : mission,
-    ),
+    // Sin corte y sin oscuridad: para probar misiones posteriores de forma aislada.
+    missions: calm.shift.missions.map((mission) => ({
+      ...(mission.id === 'utility-outage' ? { ...mission, trigger: undefined } : mission),
+      expire: { ...mission.expire, dreadPenalty: 0 },
+    })),
+    dread: { ...calm.shift.dread, urgencyWeight: 0 },
   },
 };
 
@@ -83,14 +87,14 @@ function status(state: SessionState, id: string): string | undefined {
 function playPerfectShift(def: GameContent): SessionState {
   let s = createSession(def, 4242, 'operador');
   // 22:00 · Recibir el turno.
-  s = until(s, def, '22:01');
+  s = until(s, def, '08:01');
   s = markHandoverRead(s);
-  s = pressMonitor(s, def);
+  s = pressMonitor(sit(s), def);
   for (const camera of ['CAM 1', 'CAM 2', 'CAM 3', 'CAM 4', 'CAM 5'])
     s = viewCamera(s, def, camera);
   s = pressMonitor(s, def);
   // 22:30 · Ronda de temperatura en la fila C.
-  s = until(s, def, '22:31');
+  s = until(s, def, '08:31');
   s = enterZone(s, 'cold-aisle');
   s = wait(s, def, 1);
   s = measureThermal(s);
@@ -112,7 +116,7 @@ function playPerfectShift(def: GameContent): SessionState {
   s = wait(s, def, 1);
   s = sit(enterZone(s, 'noc'));
   // 23:40 · Corte de energía.
-  s = until(s, def, '23:41');
+  s = until(s, def, '09:41');
   s = enterZone(s, 'electrical-room');
   s = wait(s, def, 1);
   for (const circuit of def.power.circuits.filter((c) => !c.critical)) {
@@ -122,14 +126,16 @@ function playPerfectShift(def: GameContent): SessionState {
   s = wait(s, def, def.power.generatorStartMinutes + 1);
   s = sit(enterZone(s, 'noc'));
   // 01:30 · Respaldo nocturno.
-  s = until(s, def, '01:31');
+  s = until(s, def, '11:31');
+  s = connectCable(enterZone(s, 'cold-aisle'));
+  s = sit(enterZone(s, 'noc'));
   s = openBackupConsole(s);
   s = rerunBackupJob(s, def, 'cloud');
   // 02:13 · Acceso sin orden de trabajo.
-  s = until(s, def, '02:14');
+  s = until(s, def, '12:14');
   s = reviewAccess(s);
   s = submitTicket(s, def, { category: 'acceso-fisico', impact: 'medio', urgency: 'alto' });
-  return until(s, def, '05:59');
+  return until(s, def, '15:59');
 }
 
 describe('turno 1 completo', () => {
@@ -152,9 +158,9 @@ describe('turno 1 completo', () => {
   });
 
   it('si nadie atiende el corte, la batería se agota, hay apagón y la tensión se dispara', () => {
-    let s = until(createSession(calm, 7, 'operador'), calm, '23:41');
+    let s = until(createSession(calm, 7, 'operador'), calm, '09:41');
     expect(sessionFacts(s, calm)['power.source']).toBe('battery');
-    s = until(s, calm, '01:00');
+    s = until(s, calm, '11:00');
     expect(status(s, 'utility-outage')).toBe('failed');
     expect(sessionFacts(s, calm)['env.blackout']).toBe(true);
     expect(s.shift.dread).toBeGreaterThan(0.5);
@@ -162,16 +168,47 @@ describe('turno 1 completo', () => {
 
   it('con la amenaza activa, quien se queda sin energía y con puertas abiertas pierde', () => {
     let s = createSession(content, 11, 'turno-real');
-    s = until(s, content, '05:59');
+    s = until(s, content, '15:59');
     expect(s.status).toBe('lost');
   });
 
   it('la dificultad Aprendiz da más batería en el corte', () => {
     const minutes = (difficulty: 'aprendiz' | 'operador'): number => {
-      const s = until(createSession(calm, 3, difficulty), calm, '23:41');
+      const s = until(createSession(calm, 3, difficulty), calm, '09:41');
       return sessionFacts(s, calm)['power.batteryMinutesLeft'] as number;
     };
     expect(minutes('aprendiz')).toBeGreaterThan(minutes('operador'));
+  });
+});
+
+describe('luz, oscuridad y respaldo físico', () => {
+  it('descuidar tareas apaga la luz y el turno se pierde por oscuridad', () => {
+    const harsh: GameContent = {
+      ...noOutage,
+      shift: {
+        ...noOutage.shift,
+        missions: noOutage.shift.missions.map((mission) => ({
+          ...mission,
+          expire: { ...mission.expire, dreadPenalty: 0.5 },
+        })),
+        dread: { ...noOutage.shift.dread, urgencyWeight: 0.6 },
+      },
+    };
+    const s = until(createSession(harsh, 3, 'operador'), harsh, '10:30');
+    expect(s.status).toBe('lost');
+    expect(s.lossReason).toBe('darkness');
+  });
+
+  it('el cable del rack D3 se reconecta en el pasillo frío y desbloquea la copia en la nube', () => {
+    let s = until(createSession(noOutage, 2, 'operador'), noOutage, '11:31');
+    s = rerunBackupJob(openBackupConsole(sit(s)), noOutage, 'cloud');
+    expect(s.feedback).toMatchObject({ missionId: 'backup-check', mistakeId: 'link-down' });
+    expect(s.backup.running['cloud']).toBeUndefined();
+    expect(connectCable(s)).toBe(s);
+    s = connectCable(enterZone(s, 'cold-aisle'));
+    expect(sessionFacts(s, noOutage)['backup.linkUp']).toBe(true);
+    s = rerunBackupJob(sit(enterZone(s, 'noc')), noOutage, 'cloud');
+    expect(s.backup.running['cloud']).toBeGreaterThan(0);
   });
 });
 
@@ -187,14 +224,14 @@ describe('reglas de la sesión', () => {
   });
 
   it('salir del NOC cierra el monitor', () => {
-    let s = pressMonitor(createSession(calm, 1, 'operador'), calm);
+    let s = pressMonitor(sit(createSession(calm, 1, 'operador')), calm);
     expect(s.night.monitorOpen).toBe(true);
     s = enterZone(s, 'electrical-room');
     expect(s.night.monitorOpen).toBe(false);
   });
 
   it('el monitor y las luces se usan sentado; las puertas también de pie en el NOC', () => {
-    let s = pressMonitor(createSession(calm, 1, 'operador'), calm);
+    let s = pressMonitor(sit(createSession(calm, 1, 'operador')), calm);
     s = stand(s);
     expect(s.night.monitorOpen).toBe(false);
     expect(pressMonitor(s, calm)).toBe(s);
@@ -205,7 +242,7 @@ describe('reglas de la sesión', () => {
   });
 
   it('un error genera retroalimentación y baja el puntaje de la misión', () => {
-    let s = until(createSession(calm, 2, 'operador'), calm, '23:41');
+    let s = until(createSession(calm, 2, 'operador'), calm, '09:41');
     s = enterZone(s, 'electrical-room');
     s = wait(s, calm, 1);
     s = pressCircuit(s, calm, 'racks-c-d', false);
@@ -216,8 +253,12 @@ describe('reglas de la sesión', () => {
   });
 
   it('un ticket mal clasificado no cumple la misión y explica el error', () => {
-    let s = until(createSession(noOutage, 2, 'operador'), noOutage, '02:14');
-    s = submitTicket(s, noOutage, { category: 'acceso-fisico', impact: 'bajo', urgency: 'bajo' });
+    let s = until(createSession(noOutage, 2, 'operador'), noOutage, '12:14');
+    s = submitTicket(sit(s), noOutage, {
+      category: 'acceso-fisico',
+      impact: 'bajo',
+      urgency: 'bajo',
+    });
     expect(s.feedback?.mistakeId).toBe('ticket-wrong-priority');
     expect(sessionFacts(s, noOutage)['itsm.ticketCorrect']).toBe(false);
   });

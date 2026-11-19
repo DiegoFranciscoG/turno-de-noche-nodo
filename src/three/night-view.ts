@@ -4,6 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { atmosphereFor, flicker, heartbeatEnvelope } from '../app/atmosphere';
 import { circuitViews, thermalView } from '../app/hud-model';
+import { THREAT_AWAKE_DREAD } from '../app/session';
 import type { GameViewState, SessionController } from '../app/session-controller';
 import {
   canStand,
@@ -17,6 +18,7 @@ import {
 } from '../app/walkable';
 import type { DoorSide, NightParams } from '../sim/night';
 import { powerSource } from '../sim/power';
+import type { StepTarget } from '../sim/shift';
 import { applyAtmosphere, createAtmospherePass, resizeAtmosphere } from './atmosphere-pass';
 import { buildOperator, type Operator } from './operator';
 import { buildStations, type StationAction, type Stations } from './stations';
@@ -44,7 +46,18 @@ const STICK_RADIUS_PX = 60;
 const CLICK_SLOP_PX = 6;
 const SCARE_SECONDS = 1.4;
 const FADE_SECONDS = 1.6;
-const PLAYER_EXPOSURE = 1.25;
+const PLAYER_EXPOSURE = 1.1;
+/** Cada cuántos metros suena un paso del operador. */
+const STEP_LENGTH = 0.62;
+/** Dónde se hace cada paso de una tarea (la baliza guía hasta ahí). */
+const GUIDE_SPOTS: Record<StepTarget, Point> = {
+  desk: { x: 0, z: 1.6 },
+  'cold-aisle': { x: 0, z: -6.2 },
+  'rack-d3': { x: 0.6, z: -5.7 },
+  'electrical-room': { x: 11.4, z: -6.4 },
+  switchboard: { x: 14.2, z: -10.4 },
+  ats: { x: 12.8, z: -10.4 },
+};
 const MENU_EXPOSURE = 1.6;
 const OPENING_EXPOSURE = 1.8;
 /** Las cámaras de seguridad ven con infrarrojo: más exposición que el ojo del jugador. */
@@ -78,6 +91,8 @@ export interface ViewCallbacks {
   readonly onBlocked: () => void;
   /** Palanca virtual táctil: centro y desplazamiento en píxeles, o `null` al soltar. */
   readonly onStick: (stick: { x: number; y: number; dx: number; dy: number } | null) => void;
+  /** Un paso del operador (para el sonido de las pisadas). */
+  readonly onStep: () => void;
 }
 
 interface OpeningRun {
@@ -134,6 +149,21 @@ export class NightView {
   #wasSeated = true;
   #focusKey = '';
   #focus: StationAction | null = null;
+  #stepDistance = 0;
+  #locked = false;
+  #guide: StepTarget | null = null;
+  readonly #focusFrame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+    new THREE.LineBasicMaterial({ color: 0xd9b26f }),
+  );
+  readonly #beaconMaterial = new THREE.MeshBasicMaterial({
+    color: 0xd9b26f,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  readonly #beacon = new THREE.Group();
   // Sentado.
   #seatYaw = 0;
   #seatTarget = 0;
@@ -189,6 +219,18 @@ export class NightView {
     this.#world.scene.add(this.#figure.group);
     this.#operator = buildOperator();
     this.#operator.group.visible = false;
+    this.#focusFrame.visible = false;
+    this.#beacon.visible = false;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 40), this.#beaconMaterial);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.02;
+    const column = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 2.6, 10, 1, true),
+      this.#beaconMaterial,
+    );
+    column.position.y = 1.3;
+    this.#beacon.add(ring, column);
+    this.#world.scene.add(this.#focusFrame, this.#beacon);
     this.#world.scene.add(this.#operator.group, this.#flashlight, this.#flashlight.target);
     for (const room of this.#params.rooms) {
       if (!this.#world.anchors.has(room.id))
@@ -298,6 +340,17 @@ export class NightView {
     return true;
   }
 
+  /** Bloquea el movimiento mientras se lee la introducción (pantalla encima). */
+  setInputLocked(locked: boolean): void {
+    this.#locked = locked;
+    if (locked) this.#keys.clear();
+  }
+
+  /** Marca con la baliza dónde se hace el paso actual de la tarea (o nada). */
+  setGuide(target: StepTarget | null): void {
+    this.#guide = target;
+  }
+
   /** Usa lo que el operador tiene enfrente (tecla E o el botón del aviso). */
   interact(): void {
     if (this.#focus) this.#perform(this.#focus);
@@ -349,6 +402,7 @@ export class NightView {
     this.#camera.position.set(0.12 * Math.sin(t * 0.11), 1.62, z);
     this.#camera.lookAt(0.35 * Math.sin(t * 0.045), 1.32, z - 6);
     this.#figure.place(new THREE.Vector3(0, 0, -13.8), this.#camera.position);
+    this.#figure.group.visible = true;
     this.#figure.setRevealed(true);
     this.#figure.watch(this.#camera.position);
   }
@@ -457,15 +511,15 @@ export class NightView {
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
-    return this.#hitAt(pointer);
+    return this.#hitAt(pointer)?.action ?? null;
   }
 
-  #hitAt(pointer: THREE.Vector2): StationAction | null {
+  #hitAt(pointer: THREE.Vector2): { action: StationAction; object: THREE.Object3D } | null {
     this.#raycaster.setFromCamera(pointer, this.#camera);
     for (const hit of this.#raycaster.intersectObjects([...this.#stations.pickables], false)) {
       const reach = Math.hypot(hit.point.x - this.#position.x, hit.point.z - this.#position.z);
-      if (reach <= REACH)
-        return (hit.object.userData['action'] as StationAction | undefined) ?? null;
+      const action = hit.object.userData['action'] as StationAction | undefined;
+      if (reach <= REACH && action) return { action, object: hit.object };
     }
     return null;
   }
@@ -493,6 +547,9 @@ export class NightView {
         break;
       case 'door':
         controller.toggleDoor(action.side);
+        break;
+      case 'cable':
+        controller.connectCable();
         break;
       case 'measure':
         controller.measureThermal();
@@ -580,6 +637,11 @@ export class NightView {
     }
     const moved = Math.hypot(this.#position.x - previous.x, this.#position.z - previous.z);
     this.#speed = delta > 0 ? moved / delta : 0;
+    this.#stepDistance += moved;
+    if (this.#stepDistance >= STEP_LENGTH) {
+      this.#stepDistance = 0;
+      this.#callbacks.onStep();
+    }
     if (this.#mode === 'first') this.#bodyYaw = this.#yaw;
 
     const zone = zoneAt(this.#position);
@@ -592,7 +654,16 @@ export class NightView {
 
   /** Qué puede usar el operador: lo que mira (al alcance) o lo que tiene al lado. */
   #updateFocus(state: GameViewState): void {
-    let target = this.#hitAt(new THREE.Vector2(0, 0));
+    const hit = this.#hitAt(new THREE.Vector2(0, 0));
+    let target = hit?.action ?? null;
+    // Un marco fino encuadra lo que se va a usar.
+    this.#focusFrame.visible = hit !== null;
+    if (hit) {
+      const box = new THREE.Box3().setFromObject(hit.object);
+      box.getCenter(this.#focusFrame.position);
+      const size = box.getSize(new THREE.Vector3());
+      this.#focusFrame.scale.set(size.x + 0.05, size.y + 0.05, size.z + 0.05);
+    }
     if (!target) {
       const near = (point: Point, radius: number): boolean =>
         Math.hypot(point.x - this.#position.x, point.z - this.#position.z) < radius;
@@ -612,6 +683,7 @@ export class NightView {
   }
 
   #clearFocus(): void {
+    this.#focusFrame.visible = false;
     if (this.#focusKey === 'null') return;
     this.#focusKey = 'null';
     this.#focus = null;
@@ -688,6 +760,11 @@ export class NightView {
       this.#updateOpening(time, reduceMotion);
     } else if (seated) {
       if (!this.#wasSeated) this.#resetToSeat();
+      // Libre albedrío: avanzar (W o flecha arriba) levanta al operador del escritorio.
+      const wantsToWalk = ['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'].some((key) =>
+        this.#keys.has(key),
+      );
+      if (phase === 'playing' && !this.#locked && wantsToWalk) this.#controller.stand();
       if (!state.night.monitorOpen && phase === 'playing') {
         if (this.#keys.has('ArrowLeft')) this.#seatTarget += KEY_TURN_SPEED * delta;
         if (this.#keys.has('ArrowRight')) this.#seatTarget -= KEY_TURN_SPEED * delta;
@@ -707,7 +784,7 @@ export class NightView {
         this.#yaw = 0;
         this.#pitch = -0.08;
       }
-      if (phase === 'playing') this.#updateWalking(delta, state);
+      if (phase === 'playing' && !this.#locked) this.#updateWalking(delta, state);
       if (this.#endedAt < 0) this.#placeWalkingCamera();
     }
     if (phase === 'playing' || phase === 'opening' || phase === 'intro') this.#wasSeated = seated;
@@ -738,13 +815,15 @@ export class NightView {
     this.#lastMonitor = cctv;
     this.#static = Math.max(0, this.#static - delta * 4);
 
-    const fade = this.#ending(state, time, reduceMotion);
-    const calm = phase === 'intro' || phase === 'opening';
-    const look = atmosphereFor(calm ? 0 : state.session.shift.dread, {
-      reduceMotion,
-      blackout: state.night.blackout,
-    });
-    this.#world.setDread(look.fogDensity, flicker(time, look.flickerDepth));
+    // Oscuridad: en el menú, penumbra; jugando, la tensión del turno (tareas descuidadas).
+    const darkness =
+      phase === 'intro' ? 0.6 : phase === 'opening' ? 0.15 : state.session.shift.dread;
+    const look = atmosphereFor(darkness, { reduceMotion, blackout: state.night.blackout });
+    this.#world.setDread(darkness, flicker(time, look.flickerDepth));
+    this.#updateBeacon(state, walking, time, reduceMotion);
+    // Cerca del límite ya casi no se ve nada; al llegar, el turno se pierde.
+    const nightfall = phase === 'playing' ? Math.min(1, Math.max(0, (darkness - 0.82) / 0.18)) : 0;
+    const fade = Math.max(this.#ending(state, time, reduceMotion), nightfall * 0.96);
     applyAtmosphere(this.#atmosphere, time, {
       mode: cctv ? 1 : 0,
       noise: cctv ? 0.07 : look.noise,
@@ -759,10 +838,26 @@ export class NightView {
     this.#composer.render(delta);
   }
 
-  /** Paneles, baldosas, palancas y ATS siguen al estado (solo cuando algo cambió). */
+  #updateBeacon(state: GameViewState, walking: boolean, time: number, reduceMotion: boolean): void {
+    const target = state.phase === 'playing' ? this.#guide : null;
+    const spot = target ? GUIDE_SPOTS[target] : null;
+    const seatedAtDesk = target === 'desk' && state.session.player.seated;
+    const near =
+      spot !== null &&
+      walking &&
+      Math.hypot(spot.x - this.#position.x, spot.z - this.#position.z) < 0.9;
+    this.#beacon.visible = spot !== null && !seatedAtDesk && !near;
+    if (!spot) return;
+    this.#beacon.position.set(spot.x, 0, spot.z);
+    // Respira lento (menos de un ciclo por segundo), sin destellos.
+    this.#beaconMaterial.opacity = reduceMotion ? 0.35 : 0.28 + 0.12 * Math.sin(time * 2.4);
+  }
+
+  /** Paneles, baldosas, palancas, ATS y el cable del rack D3 siguen al estado. */
   #syncStations(state: GameViewState): void {
     const { session } = state;
     const content = this.#controller.content;
+    this.#stations.syncCable(session.backup.linkUp);
     if (
       this.#thermalRow !== session.thermalRow ||
       this.#thermalMeasured !== session.thermalMeasured
@@ -798,6 +893,8 @@ export class NightView {
     const spot = this.#world.anchors.get(night.threatRoom);
     if (!room || !spot) return;
     this.#figure.place(spot.position, spot.faces);
+    // Con luz la figura duerme y no se ve: solo aparece cuando la oscuridad avanza.
+    this.#figure.group.visible = state.session.shift.dread >= THREAT_AWAKE_DREAD || night.blackout;
     // Fuera del NOC no hay puertas: si la figura está en la misma zona, se ve y te mira.
     const sameZone = walking && night.threatRoom === state.session.player.location;
     const litDoor = room.door !== null && night.lights[room.door];

@@ -32,7 +32,19 @@ const MissionSchema = v.object({
   ordered: v.boolean(),
   concept: id,
   briefing: text,
-  steps: v.pipe(v.array(v.object({ id, text, check: CheckSchema })), v.minLength(1)),
+  steps: v.pipe(
+    v.array(
+      v.object({
+        id,
+        text,
+        check: CheckSchema,
+        target: v.optional(
+          v.picklist(['desk', 'cold-aisle', 'rack-d3', 'electrical-room', 'switchboard', 'ats']),
+        ),
+      }),
+    ),
+    v.minLength(1),
+  ),
   debrief: text,
   hints: v.tuple([text, text, text]),
   expire: v.object({ consequence: text, dreadPenalty: unit }),
@@ -55,6 +67,7 @@ export const ShiftSchema = v.pipe(
       smoothingPerMinute: v.pipe(v.number(), v.minValue(0.01)),
       penaltyDecayPerMinute: v.pipe(v.number(), v.minValue(0)),
       blackoutBonus: unit,
+      urgencyWeight: v.optional(unit),
     }),
     missions: v.pipe(v.array(MissionSchema), v.minLength(1)),
   }),

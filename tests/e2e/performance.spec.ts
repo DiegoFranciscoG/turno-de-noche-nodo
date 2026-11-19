@@ -64,6 +64,7 @@ test('noche 3D: FPS y peso con CPU de gama media (T-11)', async ({ page }) => {
     await page.locator('#boot').click();
     await page.getByRole('button', { name: 'Comenzar turno' }).click();
     await page.getByRole('button', { name: 'Saltar' }).click();
+    await page.getByRole('button', { name: 'Empezar el turno' }).click();
     await page.getByRole('button', { name: 'Monitor' }).click();
   });
   report('3D', result);

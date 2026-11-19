@@ -30,7 +30,8 @@ export interface World {
   /** Qué alumbra el tablero: oficinas (circuito no crítico), emergencia y apagón total. */
   setPower(power: WorldPower): void;
   /** Densidad de la niebla y brillo relativo de las luces según la tensión. */
-  setDread(fogDensity: number, lightFactor: number): void;
+  /** Oscuridad de 0 (día pleno) a 1 (negro) y oscilación suave de las luces. */
+  setDread(darkness: number, flicker: number): void;
   /** Textos de los monitores del NOC (energía y bitácora). */
   setScreens(power: readonly string[], log: readonly string[]): void;
   update(time: number, delta: number, reduceMotion: boolean): void;
@@ -43,18 +44,18 @@ export interface WorldPower {
 }
 
 const mat = {
-  wall: new THREE.MeshLambertMaterial({ color: 0x1b2029 }),
-  wallDark: new THREE.MeshLambertMaterial({ color: 0x11141b }),
-  ceiling: new THREE.MeshLambertMaterial({ color: 0x0c0e13 }),
-  vinyl: new THREE.MeshLambertMaterial({ color: 0x171b23 }),
-  desk: new THREE.MeshLambertMaterial({ color: 0x24272e }),
+  wall: new THREE.MeshLambertMaterial({ color: 0x4a5160 }),
+  wallDark: new THREE.MeshLambertMaterial({ color: 0x343a46 }),
+  ceiling: new THREE.MeshLambertMaterial({ color: 0x3c424d }),
+  vinyl: new THREE.MeshLambertMaterial({ color: 0x454b56 }),
+  desk: new THREE.MeshLambertMaterial({ color: 0x5a5f69 }),
   frame: new THREE.MeshLambertMaterial({ color: 0x0a0b0e }),
   rack: new THREE.MeshLambertMaterial({ color: 0x14171d }),
   tray: new THREE.MeshLambertMaterial({ color: 0x2b2f38 }),
   metal: new THREE.MeshLambertMaterial({ color: 0x3a3f4a }),
   ups: new THREE.MeshLambertMaterial({ color: 0x2a2e36 }),
   battery: new THREE.MeshLambertMaterial({ color: 0x1c1f26 }),
-  door: new THREE.MeshLambertMaterial({ color: 0x2c313b }),
+  door: new THREE.MeshLambertMaterial({ color: 0x59606d }),
   glass: new THREE.MeshBasicMaterial({
     color: 0x6f8fb8,
     transparent: true,
@@ -140,12 +141,19 @@ function buildNoc(scene: THREE.Scene): THREE.MeshBasicMaterial[] {
   floor(scene, -3, 3, -1, 3, mat.vinyl);
   ceiling(scene, -3, 3, -1, 3, 3);
   // Pared frontal con ventana hacia la sala de cómputo.
-  box(scene, [6, 1, 0.12], [0, 0.5, -1], mat.wall);
+  // La ventana se acorta: a su derecha, una puerta de vidrio con lector de tarjeta lleva
+  // directo a la sala de cómputo (x 1,8 a 3,0). La amenaza no la usa: no tiene tarjeta.
+  box(scene, [4.8, 1, 0.12], [-0.6, 0.5, -1], mat.wall);
   box(scene, [6, 0.7, 0.12], [0, 2.65, -1], mat.wall);
   box(scene, [0.8, 1.3, 0.12], [-2.6, 1.65, -1], mat.wall);
-  box(scene, [0.8, 1.3, 0.12], [2.6, 1.65, -1], mat.wall);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.3), mat.glass);
-  glass.position.set(0, 1.65, -1);
+  box(scene, [0.4, 1.3, 0.12], [1.6, 1.65, -1], mat.wall);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.3), mat.glass);
+  glass.position.set(-0.4, 1.65, -1);
+  const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 2.25), mat.glass);
+  doorGlass.position.set(2.4, 1.13, -1.03);
+  scene.add(doorGlass);
+  box(scene, [0.06, 0.12, 0.04], [1.88, 1.2, -0.93], mat.metal);
+  sign(scene, 'SALA DE CÓMPUTO', '#9fb3d9', '#10141c', [2.4, 2.48, -0.93], 0, 1.0);
   scene.add(glass);
   box(scene, [6, 3, 0.12], [0, 1.5, 3], mat.wall);
   // Paredes laterales con vano de puerta (z 0.2–1.4, altura 2.2).
@@ -371,8 +379,8 @@ function buildDoor(scene: THREE.Scene, side: DoorSide): DoorRig {
 /** Construye el edificio completo, las cámaras de seguridad y los puntos donde aparece la figura. */
 export function buildWorld(): World {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x020306);
-  scene.fog = new THREE.FogExp2(0x03050a, 0.045);
+  scene.background = new THREE.Color(0x10141b);
+  scene.fog = new THREE.FogExp2(0xb8c2d0, 0.012);
 
   const screenMaterials = buildNoc(scene);
   const racks = buildDataHall(scene);
@@ -380,21 +388,28 @@ export function buildWorld(): World {
   buildEastWing(scene);
 
   // Iluminación de noche durante el corte: luz de emergencia y el brillo de los monitores.
-  scene.add(new THREE.AmbientLight(0x1a2236, 0.6));
-  scene.add(new THREE.HemisphereLight(0x22304a, 0x05060a, 0.45));
+  // Turno de día: luz blanca de oficina y sol por la ventana de la recepción.
+  const ambient = new THREE.AmbientLight(0xe4eaf3, 1.25);
+  const sky = new THREE.HemisphereLight(0xeef3fb, 0x30343c, 0.9);
+  const sun = new THREE.DirectionalLight(0xfff0d8, 0.9);
+  sun.position.set(25, 9, 3);
+  sun.target.position.set(10, 0, -4);
+  const nocCeiling = new THREE.PointLight(0xf6f8ff, 12, 9, 1.3);
+  nocCeiling.position.set(0, 2.8, 1.0);
+  scene.add(ambient, sky, sun, sun.target, nocCeiling);
   const monitors = new THREE.PointLight(0x7fb2ff, 4.5, 6, 1.4);
   monitors.position.set(0, 1.2, 0.6);
   const nocEmergency = new THREE.PointLight(0xff3344, 3, 7, 1.3);
   nocEmergency.position.set(0, 2.8, 1.4);
-  const hall = new THREE.PointLight(0xffaa55, 16, 18, 1.4);
+  const hall = new THREE.PointLight(0xf0f5ff, 26, 20, 1.3);
   hall.position.set(0, 3.0, -6.5);
-  const hallFar = new THREE.PointLight(0xff7a3c, 10, 12, 1.4);
+  const hallFar = new THREE.PointLight(0xf0f5ff, 18, 14, 1.3);
   hallFar.position.set(0, 2.8, -13.5);
-  const electrical = new THREE.PointLight(0xffb347, 5, 10, 1.4);
+  const electrical = new THREE.PointLight(0xfff3df, 14, 12, 1.3);
   electrical.position.set(11.5, 2.9, -7.5);
-  const reception = new THREE.PointLight(0x6d8cff, 4, 10, 1.4);
+  const reception = new THREE.PointLight(0xfff6e6, 16, 12, 1.3);
   reception.position.set(15, 2.9, 1);
-  const corridor = new THREE.PointLight(0xdfe8ff, 3, 8, 1.6);
+  const corridor = new THREE.PointLight(0xf2f6ff, 9, 9, 1.4);
   corridor.position.set(7.5, 2.6, 0.9);
   scene.add(monitors, nocEmergency, hall, hallFar, electrical, reception, corridor);
 
@@ -439,16 +454,22 @@ export function buildWorld(): World {
   let lightFactor = 1;
   let corridorWave = 1;
   // Luces del edificio: las de oficinas (recepción y pasillo) cuelgan del circuito no crítico.
-  const building = [hall, hallFar, electrical];
+  const building: THREE.Light[] = [hall, hallFar, electrical, nocCeiling, ambient, sky, sun];
   const office = [reception, corridor];
-  const base = new Map<THREE.PointLight, number>(
+  const base = new Map<THREE.Light, number>(
     [monitors, ...building, ...office].map((light) => [light, light.intensity]),
   );
   const fog = scene.fog;
+  const dayFog = new THREE.Color(0xb8c2d0);
+  const nightFog = new THREE.Color(0x020306);
   const applyLights = (): void => {
     const on = power.blackout ? 0 : 1;
     monitors.intensity = (base.get(monitors) ?? 0) * on;
-    for (const light of building) light.intensity = (base.get(light) ?? 0) * on * lightFactor;
+    // En el apagón queda un resto de luz ambiente (5 %) para no perder del todo la orientación.
+    for (const light of building) {
+      const floor = light === ambient || light === sky ? 0.05 : 0;
+      light.intensity = (base.get(light) ?? 0) * Math.max(on, floor) * lightFactor;
+    }
     for (const light of office) {
       const wave = light === corridor ? corridorWave : 1;
       light.intensity =
@@ -475,9 +496,18 @@ export function buildWorld(): World {
       power = next;
       applyLights();
     },
-    setDread(fogDensity, factor) {
-      if (fog instanceof THREE.FogExp2) fog.density = fogDensity;
-      lightFactor = factor;
+    setDread(darkness, flickerFactor) {
+      const d = Math.min(1, Math.max(0, darkness));
+      if (fog instanceof THREE.FogExp2) {
+        fog.density = 0.012 + 0.09 * d;
+        fog.color.copy(dayFog).lerp(nightFog, Math.min(1, d * 1.4));
+      }
+      if (scene.background instanceof THREE.Color) {
+        scene.background.setHex(0x10141b).lerp(nightFog, d);
+      }
+      // La luz cae con la oscuridad: al llegar a 1 casi no se ve nada.
+      lightFactor = (1 - 0.94 * d) * flickerFactor;
+      applyLights();
     },
     setScreens(powerLines, logLines) {
       [powerLines, logLines].forEach((lines, i) => {

@@ -68,13 +68,14 @@ describe('plano caminable del Nodo', () => {
     expect(walkable(back ?? [], OPEN)).toBe(true);
   });
 
-  it('con una puerta cerrada busca la otra; con las dos cerradas no hay salida', () => {
-    const left = new Set<DoorSide>(['left']);
-    const viaRight = routeTo(SEAT, 'cold-aisle', left);
-    expect(viaRight).not.toBeNull();
-    expect(walkable(viaRight ?? [], left)).toBe(true);
-    expect(viaRight?.some((point) => point.x > 7)).toBe(true);
-    expect(routeTo(SEAT, 'electrical-room', new Set<DoorSide>(['left', 'right']))).toBeNull();
+  it('la puerta de vidrio del NOC lleva directo a la sala de cómputo, aun con las otras cerradas', () => {
+    const both = new Set<DoorSide>(['left', 'right']);
+    const path = routeTo(SEAT, 'cold-aisle', both);
+    expect(path).not.toBeNull();
+    expect(walkable(path ?? [], both)).toBe(true);
+    // No usa las puertas laterales: cruza la pared frontal del NOC (z = −1).
+    expect(path?.some((point) => point.x < -3 || point.x > 3.2)).toBe(false);
+    expect(zoneAt({ x: 2.4, z: -1.0 })).toBe('noc');
   });
 });
 

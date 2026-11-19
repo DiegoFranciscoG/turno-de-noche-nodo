@@ -9,22 +9,23 @@ import '@fontsource/jost/latin-500.css';
 import './styles/night.css';
 import * as v from 'valibot';
 import nightSfxJson from '../data/audio/night-sfx.json';
-import charactersJson from '../data/ui/characters.json';
 import facilityJson from '../data/facility/nodo-tomebamba.json';
 import rowMissionJson from '../data/missions/ch01-row-c.json';
 import nightJson from '../data/missions/night-01.json';
 import difficultiesJson from '../data/shifts/difficulties.json';
 import shiftJson from '../data/shifts/shift-01.json';
 import ashraeJson from '../data/standards/ashrae-tc99-2021.json';
+import charactersJson from '../data/ui/characters.json';
 import nightTextsJson from '../data/ui/night-texts.es.json';
 import storyJson from '../story/shift-01.ink';
 import { atmosphereFor } from './app/atmosphere';
 import { buildContent } from './app/content';
-import { formatNumber } from './app/format';
-import { powerView } from './app/hud-model';
+import { fillTemplate, formatNumber } from './app/format';
+import { currentObjective, guideDestination, missionViews, powerView } from './app/hud-model';
 import { shiftReport, type LocationId } from './app/session';
 import { SessionController, type GameViewState } from './app/session-controller';
 import { NightAudio } from './audio/night-audio';
+import { Narrator } from './audio/voice';
 import {
   CharactersSchema,
   NightMissionSchema,
@@ -44,6 +45,8 @@ import { GameHud } from './ui/game-hud';
 const FONT_TIMEOUT_MS = 3000;
 /** Con menos de estos minutos de batería, el UPS pita más seguido. */
 const UPS_FAST_BEEP_MINUTES = 15;
+/** La voz avisa una vez cuando la luz baja de la mitad. */
+const DARKNESS_WARNING = 0.5;
 
 function randomSeed(): number {
   const [value = 0] = crypto.getRandomValues(new Uint32Array(1));
@@ -62,7 +65,7 @@ async function waitForFonts(): Promise<void> {
   ]);
 }
 
-/** Salas desde las que se oyen los pasos: las puertas y las salas conectadas a ellas. */
+/** Salas desde las que se oyen los pasos de la amenaza: las puertas y las salas vecinas. */
 function audibleRooms(night: NightParams): Set<string> {
   const doors = new Set(night.rooms.filter((room) => room.door).map((room) => room.id));
   const near = new Set(doors);
@@ -81,6 +84,7 @@ async function boot(): Promise<void> {
     rowMission: rowMissionJson,
   });
   const texts = v.parse(NightTextsSchema, nightTextsJson);
+  const t = texts.texts;
   const sfx = v.parse(NightSfxSchema, nightSfxJson);
   const { characters } = v.parse(CharactersSchema, charactersJson);
   await waitForFonts();
@@ -100,29 +104,66 @@ async function boot(): Promise<void> {
   const viewport = document.getElementById('viewport');
   if (!viewport) throw new Error('Falta #viewport');
   const audio = new NightAudio(sfx);
+  const narrator = new Narrator({});
+  narrator.setEnabled(save.settings.voice);
+
   // La vista y la interfaz se necesitan entre sí: la vista avisa por estas funciones.
   let hudRef: GameHud | null = null;
   const view = new NightView(viewport, controller, {
     onFocus: (target) => hudRef?.setFocus(target),
-    onBlocked: () => hudRef?.toast(texts.texts.blockedTitle, texts.texts.blockedText, 'bad'),
+    onBlocked: () => hudRef?.toast(t.blockedTitle, t.blockedText, 'bad'),
     onStick: (stick) => hudRef?.setStick(stick),
+    onStep: () => audio.play('footstep', 0.55),
   });
 
-  const hud = new GameHud(
+  /** "Llévame": camina hasta donde se hace el paso que toca ahora. */
+  const guide = (): void => {
+    const state = controller.store.state;
+    const objective = currentObjective(missionViews(state.session, content));
+    const target = objective?.step.target;
+    if (!target) return;
+    const destination = guideDestination(target);
+    if (destination === 'noc' && state.session.player.seated) return;
+    view.walkTo(destination);
+  };
+
+  const hud: GameHud = new GameHud(
     texts,
     controller,
     {
-      onBoot: () => audio.start(controller.store.state.settings.sound),
+      onBoot: () => {
+        audio.start(controller.store.state.settings.sound);
+        audio.startMusic();
+      },
       onStart: (settings) => {
         audio.start(settings.sound);
+        audio.stopMusic();
+        narrator.setEnabled(settings.voice);
         controller.updateSettings(settings);
         save = { ...save, settings };
         writeSave(storage, save);
         controller.beginOpening();
         view.playOpening(
-          (index) => hud.openingCue(index),
-          () => controller.start(),
+          (index) => {
+            hud.openingCue(index);
+            const line = [t.opening1, t.opening2, t.opening3][index];
+            if (line) narrator.speak(line);
+          },
+          () => {
+            // Antes de que corra el reloj: la introducción del turno.
+            controller.start();
+            controller.setPaused(true);
+            hud.showBriefing();
+            view.setInputLocked(true);
+            narrator.speak(hud.briefingTexts().join(' '));
+          },
         );
+      },
+      onBriefingDone: () => {
+        hud.hideBriefing();
+        view.setInputLocked(false);
+        narrator.cancel();
+        controller.setPaused(false);
       },
       onSkipOpening: () => view.skipOpening(),
       onRetry: () => {
@@ -137,7 +178,10 @@ async function boot(): Promise<void> {
       onStand: () => controller.stand(),
       onInteract: () => view.interact(),
       onToggleCamera: () => hud.setCameraMode(view.toggleCamera()),
-      onWalkTo: (destination) => view.walkTo(destination),
+      onWalkTo: (destination) => {
+        view.walkTo(destination);
+      },
+      onGuide: guide,
     },
     save.shifts[shiftId]?.bestScore ?? null,
   );
@@ -146,15 +190,17 @@ async function boot(): Promise<void> {
   // Guion: cada tarea abre su nudo; el reloj del turno se detiene mientras se lee.
   const runner = new InkRunner(storyJson);
   runner.setVariable('limite_max', formatNumber(content.thermal.range.max));
-  const dialogueView = new DialogueView(texts.texts.dialogueContinue, characters);
+  const dialogueView = new DialogueView(t.dialogueContinue, characters);
   const pendingKnots: string[] = [];
   let dialogueOpen = false;
   const director = new DialogueDirector(runner, dialogueView, {
     onTag: (key, value) => {
       if (key === 'entrega' && value === 'leida') controller.markHandoverRead();
     },
+    onSay: (line) => narrator.speak(line.text, { speaker: line.speaker }),
     onEnd: () => {
       dialogueOpen = false;
+      narrator.cancel();
       const next = pendingKnots.shift();
       if (next) playKnot(next);
       else controller.setPaused(false);
@@ -169,7 +215,7 @@ async function boot(): Promise<void> {
     if (dialogueOpen) pendingKnots.push(knot);
     else playKnot(knot);
   };
-  /** Epílogo de la mañana: se lee en el informe final, no en la caja de diálogo. */
+  /** Epílogo del fin de turno: se lee en el informe final, no en la caja de diálogo. */
   const epilogue = (): string[] => {
     runner.goTo('dawn');
     return runner.continueToChoice().map((line) => {
@@ -196,16 +242,19 @@ async function boot(): Promise<void> {
     hud.setBestScore(progress.bestScore);
   };
 
-  /** Zona del jugador (fuera del NOC) donde está la amenaza, o null. */
+  /** Zona del jugador (fuera del NOC) donde está la amenaza despierta, o null. */
   const hunted = (state: GameViewState): LocationId | null => {
     const { player } = state.session;
     if (player.location === 'noc') return null;
-    return state.night.threatRoom === player.location ? player.location : null;
+    return state.night.threatRoom === player.location && state.session.shift.dread >= 0.35
+      ? player.location
+      : null;
   };
 
-  // Sonidos, subtítulos, alarma del UPS y monitores del NOC según lo que cambió.
+  // Sonidos, voz, guía, alarma del UPS y monitores del NOC según lo que cambió.
   const near = audibleRooms(content.night);
   const log: string[] = [];
+  let warned = false;
   let previous: GameViewState = controller.store.state;
   controller.store.subscribe((state) => {
     const before = previous.night;
@@ -213,12 +262,14 @@ async function boot(): Promise<void> {
     const was = previous;
     previous = state;
     audio.setEnabled(state.settings.sound);
+    narrator.setEnabled(state.settings.voice);
     if (state.phase === 'ended' && was.phase === 'playing') {
       recordResult(state);
       if (state.session.status === 'won') hud.setEpilogue(epilogue());
     }
     if (state.phase === 'playing' && was.phase !== 'playing') {
       pendingKnots.length = 0;
+      warned = false;
       hud.setEpilogue([]);
     }
     if (state.phase !== 'playing' && state.phase !== 'ended') return;
@@ -235,16 +286,41 @@ async function boot(): Promise<void> {
         queueMicrotask(() => requestKnot(knot));
       } else if (event.type === 'mission-completed') {
         audio.play('success');
+        narrator.speak(fillTemplate(t.voiceCompleted, { title: mission.title }));
         log.unshift(`${clock} OK ${mission.title}`);
       } else if (event.type === 'mission-failed') {
         audio.play('fail');
+        narrator.speak(fillTemplate(t.voiceFailed, { title: mission.title }));
         log.unshift(`${clock} VENCIDA ${mission.title}`);
       }
     }
     log.length = Math.min(log.length, 2);
 
-    const power = powerView(state.session, content);
-    const look = atmosphereFor(state.session.shift.dread, {
+    // Sonidos de cada acción sobre los equipos.
+    const s = state.session;
+    const p = was.session;
+    if (s.power.circuitsOn !== p.power.circuitsOn) audio.play('breaker');
+    if (s.power.atsMode !== p.power.atsMode) audio.play('switch');
+    if (s.thermalRow.tiles !== p.thermalRow.tiles) audio.play('tile');
+    if (s.thermalRow.racks !== p.thermalRow.racks) audio.play('panel');
+    if (s.thermalMeasured && !p.thermalMeasured) audio.play('measure');
+    if (s.backup.linkUp && !p.backup.linkUp) audio.play('cable');
+
+    // La voz avisa cuando la luz baja de la mitad (una vez por bajada).
+    if (state.phase === 'playing' && s.shift.dread >= DARKNESS_WARNING && !warned) {
+      warned = true;
+      audio.play('warning');
+      narrator.speak(t.darknessWarning, { queue: true });
+      hud.caption(t.darknessWarning);
+    } else if (s.shift.dread < DARKNESS_WARNING - 0.1) {
+      warned = false;
+    }
+
+    const objective = state.phase === 'playing' ? currentObjective(missionViews(s, content)) : null;
+    view.setGuide(objective?.step.target ?? null);
+
+    const power = powerView(s, content);
+    const look = atmosphereFor(s.shift.dread, {
       reduceMotion: state.settings.reduceMotion,
       blackout: now.blackout,
     });
@@ -260,7 +336,7 @@ async function boot(): Promise<void> {
     view.setScreens(
       [
         'ENERGÍA',
-        texts.texts[
+        t[
           power.source === 'utility'
             ? 'powerUtility'
             : power.source === 'battery'
@@ -281,7 +357,8 @@ async function boot(): Promise<void> {
         audio.play('light');
       if (now.monitorOpen && (!before.monitorOpen || now.camera !== before.camera))
         audio.play('static', 0.6);
-      if (now.lastMove && now.lastMove !== before.lastMove && near.has(now.lastMove.to)) {
+      const awake = s.shift.dread >= 0.35;
+      if (awake && now.lastMove && now.lastMove !== before.lastMove && near.has(now.lastMove.to)) {
         const atDoor = content.night.rooms.some(
           (room) => room.id === now.lastMove?.to && room.door,
         );
@@ -289,19 +366,28 @@ async function boot(): Promise<void> {
         hud.roomCaption(now.lastMove.to);
       }
       if (now.blackout && !before.blackout) audio.play('blackout');
+      if (alarm !== 'off' && p.power.utilityOk) hud.caption(t.upsBeep);
       // Fuera del NOC no hay puertas: si la amenaza llega a tu zona, se oye y se avisa.
       const here = hunted(state);
       if (here && !hunted(was)) {
         audio.play('step', 1);
         hud.warnThreat(here);
       }
-      if (alarm !== 'off' && was.session.power.utilityOk) hud.caption(texts.texts.upsBeep);
     }
-    if (now.status !== before.status) {
-      if (now.status === 'lost')
+    if (s.status !== p.status && s.status === 'lost') {
+      if (s.lossReason === 'darkness') audio.play('blackout');
+      else
         audio.play(state.settings.scares ? 'scare' : 'blackout', state.settings.scares ? 1 : 0.5);
     }
-    if (state.session.status === 'won' && was.session.status !== 'won') audio.play('dawn');
+    if (s.status === 'won' && p.status !== 'won') audio.play('dawn');
+  });
+
+  /** ¿Ya se cerró la introducción? (mientras está abierta no se juega). */
+  const hudBriefingClosed = (): boolean => document.getElementById('briefing')?.hidden !== false;
+
+  // Un clic suave en cada botón de la interfaz.
+  document.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('button')) audio.play('click', 0.6);
   });
 
   // Atajos de teclado (también hay botones para todo).
@@ -311,11 +397,21 @@ async function boot(): Promise<void> {
       view.skipOpening();
       return;
     }
-    if (state.phase !== 'playing' || event.repeat || dialogueOpen) return;
+    if (state.phase !== 'playing' || event.repeat) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
       return;
     const player = state.session.player;
     const key = event.key.toLowerCase();
+    // Levantarse siempre se puede, incluso mientras alguien habla por radio.
+    if (key === 'r' && player.seated) {
+      controller.stand();
+      return;
+    }
+    if (dialogueOpen || !hudBriefingClosed()) return;
+    if (key === 'g') {
+      guide();
+      return;
+    }
     // Caminando: usar lo que está enfrente y cambiar de cámara.
     if (!player.seated) {
       if (key === 'e') view.interact();

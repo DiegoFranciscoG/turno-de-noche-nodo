@@ -67,12 +67,18 @@ async function startShift(
   }
   await page.getByRole('button', { name: 'Comenzar turno' }).click();
   await page.getByRole('button', { name: 'Saltar' }).click();
+  // Introducción del turno: el reloj espera hasta empezar.
+  await page.clock.runFor(300);
+  await page.getByRole('button', { name: 'Empezar el turno' }).click();
   // La primera tarea abre la entrega de turno de Rosa.
   await page.clock.runFor(1000);
   await expect(page.locator('#dialogue')).toBeVisible();
   await closeDialogues(page);
   await page.clock.runFor(1000);
-  await expect(page.locator('#clock')).toHaveText(/^22:0\d$/);
+  await expect(page.locator('#clock')).toHaveText(/^08:0\d$/);
+  // Empieza de pie junto al escritorio: se sienta para tener el monitor y las puertas.
+  await page.getByRole('button', { name: /Sentarse en el escritorio/ }).click();
+  await expect(page.getByRole('button', { name: 'Monitor' })).toBeVisible();
 }
 
 /** "Ir a": el operador camina solo hasta el lugar. */
@@ -201,6 +207,9 @@ test('la advertencia, el menú y el HUD no tienen violaciones graves de accesibi
 
   await page.getByRole('button', { name: 'Comenzar turno' }).click();
   await page.getByRole('button', { name: 'Saltar' }).click();
+  await expect(page.locator('#briefing')).toBeVisible();
+  expect(await scan()).toEqual([]);
+  await page.getByRole('button', { name: 'Empezar el turno' }).click();
   await expect(page.locator('#dialogue')).toBeVisible();
   expect(await scan()).toEqual([]);
   await page.getByRole('button', { name: 'Monitor' }).click();
@@ -221,13 +230,15 @@ test('el turno termina con su informe y ofrece repetir la misma semilla', async 
     await closeDialogues(page);
   }
   await expect(ending).toBeVisible();
-  await expect(page.locator('#ending-title')).toHaveText(/06:00 · Terminó tu turno|Fin del turno/);
+  await expect(page.locator('#ending-title')).toHaveText(
+    /16:00 · Terminó tu turno|Fin del turno|Cayó la noche/,
+  );
   await expect(page.locator('#report-list li')).toHaveCount(5);
   await expect(page.locator('#report-score')).toHaveText(/^Puntaje del turno: \d+ \/ 100$/);
   await expect(page.locator('#ending-seed')).toHaveText('Semilla: N1-0042');
   await page.getByRole('button', { name: 'Repetir esta semilla' }).click();
   await expect(ending).toBeHidden();
-  await expect(page.locator('#clock')).toHaveText(/^22:0\d$/);
+  await expect(page.locator('#clock')).toHaveText(/^08:0\d$/);
 });
 
 test('caminando al pasillo frío se mide la fila C con la cámara térmica', async ({ page }) => {
@@ -266,9 +277,9 @@ test('el monitor tiene consolas de respaldo, accesos y tickets', async ({ page }
   await page.getByRole('button', { name: 'Reintentar' }).last().click();
   await expect(page.locator('#backup-jobs')).toContainText('Reintentando');
   await page.getByRole('tab', { name: 'Accesos' }).click();
-  // Rosa sale a las 22:04: la bitácora solo muestra lo que ya pasó.
+  // Rosa sale a las 08:04: la bitácora solo muestra lo que ya pasó.
   await page.clock.runFor(5000);
-  await expect(page.locator('#access-list')).toContainText('22:04');
+  await expect(page.locator('#access-list')).toContainText('08:04');
   await page.getByRole('tab', { name: 'Ticket' }).click();
   await expect(page.locator('#ticket-matrix td')).toHaveCount(9);
   await page.getByRole('button', { name: 'Registrar ticket' }).click();

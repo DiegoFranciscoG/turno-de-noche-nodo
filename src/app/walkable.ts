@@ -41,6 +41,8 @@ const AREAS: readonly Area[] = [
   { zone: 'noc', x0: -2.85, x1: 2.85, z0: -0.85, z1: -0.15 },
   { zone: 'noc', x0: -3.2, x1: -2.8, z0: 0.3, z1: 1.3, door: 'left' },
   { zone: 'noc', x0: 2.8, x1: 3.2, z0: 0.3, z1: 1.3, door: 'right' },
+  // Puerta de vidrio del NOC a la sala de cómputo (siempre abre con la tarjeta del operador).
+  { zone: 'noc', x0: 1.85, x1: 2.95, z0: -1.35, z1: -0.8 },
   // Pasillo izquierdo (afuera de la puerta izquierda) y su puerta a la sala de cómputo.
   { zone: 'left-door', x0: -7.45, x1: -3.15, z0: -0.9, z1: 1.45 },
   { zone: 'row-c', x0: -6.7, x1: -5.7, z0: -1.35, z1: -0.85 },
@@ -115,6 +117,8 @@ const WAYPOINTS = {
   nocBackRight: { x: 2.3, z: 1.6 },
   nocLeft: { x: -2.3, z: 0.8 },
   nocRight: { x: 2.3, z: 0.8 },
+  nocFront: { x: 2.35, z: -0.45 },
+  hallDoor: { x: 2.35, z: -1.7 },
   leftDoor: { x: -3.7, z: 0.7 },
   leftPassage: { x: -6.2, z: 0.3 },
   leftHall: { x: -6.2, z: -1.1 },
@@ -141,6 +145,10 @@ const LINKS: ReadonlyArray<readonly [Waypoint, Waypoint, DoorSide?]> = [
   ['nocBackLeft', 'nocLeft'],
   ['seat', 'nocBackRight'],
   ['nocBackRight', 'nocRight'],
+  ['nocRight', 'nocFront'],
+  ['nocFront', 'hallDoor'],
+  ['hallDoor', 'hallFront'],
+  ['hallDoor', 'hallEast'],
   ['nocLeft', 'leftDoor', 'left'],
   ['leftDoor', 'leftPassage'],
   ['leftPassage', 'leftHall'],

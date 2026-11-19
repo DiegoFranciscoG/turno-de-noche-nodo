@@ -5,7 +5,7 @@
   "seedPrefix": "N1",
   "premise": "Turno de noche en el Nodo. Algo recorre el edificio mientras atiendes la hoja de turno.",
   "night": {
-    "startHour": 22,
+    "startHour": 8,
     "hours": 8,
     "realSecondsPerGameHour": 75,
     "threat": {

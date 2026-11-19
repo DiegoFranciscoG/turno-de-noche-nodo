@@ -212,9 +212,9 @@ describe('datos del turno 1', () => {
     expect(v.safeParse(ShiftSchema, broken).success).toBe(false);
   });
 
-  it('el turno termina a las 06:00', () => {
+  it('el turno termina a las 16:00', () => {
     const state = run(shift01, 480, () => ({}), 10);
     expect(state.ended).toBe(true);
-    expect(clockLabel(state.minute, shift01.startHour)).toBe('06:00');
+    expect(clockLabel(state.minute, shift01.startHour)).toBe('16:00');
   });
 });

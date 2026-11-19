@@ -36,6 +36,7 @@ export const FacilitySchema = v.pipe(
             okTonight: v.boolean(),
             rerunMinutes: positive,
             failure: v.nullable(text),
+            needsLink: v.optional(v.boolean()),
           }),
         ),
         v.minLength(1),

@@ -13,12 +13,15 @@ export type StationAction =
   | { readonly kind: 'ats'; readonly mode: AtsMode }
   | { readonly kind: 'sit' }
   | { readonly kind: 'door'; readonly side: DoorSide }
-  | { readonly kind: 'measure' };
+  | { readonly kind: 'measure' }
+  | { readonly kind: 'cable' };
 
 export interface Stations {
   readonly pickables: readonly THREE.Object3D[];
   syncThermal(view: ThermalView): void;
   syncElectrical(circuits: readonly CircuitView[], ats: AtsMode, source: PowerSource): void;
+  /** Cable de red del servidor de respaldo (rack D3): suelto o conectado. */
+  syncCable(connected: boolean): void;
 }
 
 /** Frente de la fila C (mira al pasillo frío) y primer rack del escenario: C5 es el quinto. */
@@ -66,12 +69,13 @@ function label(
   y: number,
   z: number,
   width: number,
+  rotationY = 0,
 ): void {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(width, width / 4),
     new THREE.MeshBasicMaterial({ map: signTexture(text, '#e8edf7', '#10141c') }),
   );
-  place(mesh, x, y, z);
+  place(mesh, x, y, z, rotationY);
   scene.add(mesh);
 }
 
@@ -189,8 +193,51 @@ export function buildStations(
     label(scene, text, x, 1.84, -11.38, 0.3);
   });
 
+  // Rack D3 (fila D, tercera posición): el puerto de red del servidor de respaldo, frente al
+  // pasillo frío. Desconectado, el cable cuelga y la luz del puerto está roja.
+  const d3Z = FIRST_RACK_Z - 2 * RACK_SPACING;
+  const portPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.34, 0.16),
+    new THREE.MeshBasicMaterial({ color: 0x1b2230 }),
+  );
+  place(portPlate, 1.032, 1.22, d3Z, -Math.PI / 2);
+  portPlate.userData['action'] = { kind: 'cable' } satisfies StationAction;
+  scene.add(portPlate);
+  pickables.push(portPlate);
+  const portLight = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.035, 0.035),
+    new THREE.MeshBasicMaterial({ color: COLORS.critical }),
+  );
+  place(portLight, 1.028, 1.26, d3Z - 0.12, -Math.PI / 2);
+  scene.add(portLight);
+  const cableMaterial = new THREE.MeshBasicMaterial({ color: 0x3b7bd6 });
+  const looseCable = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.55, 6),
+    cableMaterial,
+  );
+  looseCable.position.set(0.98, 0.92, d3Z + 0.04);
+  looseCable.rotation.z = 0.25;
+  looseCable.updateMatrix();
+  looseCable.matrixAutoUpdate = false;
+  const pluggedCable = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6),
+    cableMaterial,
+  );
+  pluggedCable.position.set(0.95, 1.22, d3Z);
+  pluggedCable.rotation.z = Math.PI / 2;
+  pluggedCable.updateMatrix();
+  pluggedCable.matrixAutoUpdate = false;
+  pluggedCable.visible = false;
+  scene.add(looseCable, pluggedCable);
+  label(scene, 'D3 · RESPALDO', 1.03, 1.45, d3Z, 0.5, -Math.PI / 2);
+
   return {
     pickables,
+    syncCable(connected) {
+      looseCable.visible = !connected;
+      pluggedCable.visible = connected;
+      portLight.material.color.setHex(connected ? COLORS.on : COLORS.critical);
+    },
     syncThermal(view) {
       const scale = { min: view.range.min - 2, max: view.range.max + 4 };
       view.racks.forEach((rack, r) => {

@@ -14,6 +14,8 @@ export interface BackupJob {
   readonly okTonight: boolean;
   readonly rerunMinutes: number;
   readonly failure: string | null;
+  /** La copia necesita el enlace de red del servidor de respaldo (cable del rack). */
+  readonly needsLink?: boolean | undefined;
 }
 
 export interface BackupParams {
@@ -25,6 +27,8 @@ export interface BackupState {
   readonly ok: Readonly<Record<string, boolean>>;
   /** Tareas reintentándose: minutos que faltan para terminar. */
   readonly running: Readonly<Record<string, number>>;
+  /** Enlace de red del servidor de respaldo (el cable del rack está conectado). */
+  readonly linkUp: boolean;
 }
 
 export interface Rule321 {
@@ -39,7 +43,19 @@ export function createBackup(params: BackupParams): BackupState {
     consoleOpened: false,
     ok: Object.fromEntries(params.jobs.map((job) => [job.id, job.okTonight])),
     running: {},
+    linkUp: !params.jobs.some((job) => job.needsLink),
   };
+}
+
+/** Reconecta el cable de red del servidor de respaldo. */
+export function connectLink(state: BackupState): BackupState {
+  return state.linkUp ? state : { ...state, linkUp: true };
+}
+
+/** ¿La tarea depende de la red y la red está caída? */
+export function blockedByLink(state: BackupState, params: BackupParams, jobId: string): boolean {
+  const job = params.jobs.find((candidate) => candidate.id === jobId);
+  return job?.needsLink === true && !state.linkUp;
 }
 
 export function evaluateRule321(state: BackupState, params: BackupParams): Rule321 {

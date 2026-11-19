@@ -76,6 +76,9 @@
         <label class="switch"
           ><input id="setting-sound" type="checkbox" /> <span id="label-sound"></span
         ></label>
+        <label class="switch"
+          ><input id="setting-voice" type="checkbox" /> <span id="label-voice"></span
+        ></label>
       </section>
       <section id="panel-howto" class="menu-panel" aria-labelledby="controls-title" hidden>
         <h2 id="controls-title"></h2>
@@ -99,17 +102,45 @@
       <button id="skip" class="skip" type="button"></button>
     </section>
 
+    <section id="briefing" class="briefing-screen" aria-labelledby="briefing-title" hidden>
+      <div class="briefing-card">
+        <p id="briefing-kicker" class="kicker"></p>
+        <h2 id="briefing-title" class="report-title"></h2>
+        <p id="briefing-text-1" class="report-lead"></p>
+        <p id="briefing-text-2"></p>
+        <p id="briefing-text-3"></p>
+        <p id="briefing-controls" class="fine"></p>
+        <button id="briefing-start" class="menu-item menu-item-primary" type="button"></button>
+      </div>
+    </section>
+
     <div id="hud" class="hud" hidden>
+      <span id="reticle" class="reticle" aria-hidden="true" hidden></span>
       <header class="hud-top">
         <div class="hud-time">
           <p class="clock"><span id="clock">22:00</span></p>
           <p id="location" class="location"></p>
         </div>
-        <div id="tension" class="tension" role="img">
-          <span id="tension-label" class="tension-label" aria-hidden="true"></span>
-          <span class="hairline" aria-hidden="true"
-            ><span id="tension-fill" class="hairline-fill"></span
-          ></span>
+        <div class="meters">
+          <div id="tension" class="tension" role="img">
+            <span id="tension-label" class="tension-label" aria-hidden="true"></span>
+            <span class="hairline" aria-hidden="true"
+              ><span id="tension-fill" class="hairline-fill"></span
+            ></span>
+          </div>
+          <div id="progress" class="tension" role="img">
+            <span id="progress-label" class="tension-label" aria-hidden="true"></span>
+            <span class="hairline" aria-hidden="true"
+              ><span id="progress-fill" class="hairline-fill progress-fill"></span
+            ></span>
+          </div>
+          <div class="objective-bar">
+            <p id="objective" class="objective"></p>
+            <button id="guide" class="text-button guide" type="button" hidden>
+              <span id="guide-key" class="interact-key" aria-hidden="true"></span>
+              <span id="guide-label"></span>
+            </button>
+          </div>
         </div>
         <div class="power">
           <p id="power-source" class="power-source"></p>
