@@ -66,6 +66,7 @@ Las etiquetas `#` van en su propia línea y se aplican a la línea siguiente. Lo
 - algún camino, probando todas las opciones, termina sin `END` o se queda sin opciones (callejón sin salida);
 - habla un personaje que no está declarado, una línea pasa de 280 caracteres o una opción pasa de 60;
 - aparece una etiqueta desconocida o un valor fuera del catálogo;
+- falta alguno de los nueve capítulos del plan;
 - la entrega no la abre Rosa, no tiene al menos una pregunta o algún camino no marca `entrega: leida`;
 - una pregunta no tiene exactamente una respuesta correcta y al menos una equivocada que vuelve a ella;
 - la respuesta correcta queda en la primera o en la última posición en más de dos tercios de las preguntas;

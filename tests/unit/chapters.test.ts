@@ -124,9 +124,26 @@ describe('campaña (T-05)', () => {
     }
   });
 
+  it('están los nueve capítulos del plan, del 0 al 8', () => {
+    expect(chapters.map((chapter) => chapter.number)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
   it('ninguna pista se repite entre capítulos', () => {
     const clues = chapters.flatMap((chapter) => chapter.clues);
     expect(new Set(clues).size).toBe(clues.length);
+  });
+
+  it('el tablero del capítulo 8 usa cada pista de los capítulos anteriores', () => {
+    const report = scripts.find((script) => script.chapter.number === 8);
+    expect(report).toBeDefined();
+    const board = walkOf('chapter-8', report?.compiled.json ?? '', 'evidence_board');
+    const used = new Set(
+      board.paths
+        .flat()
+        .flatMap((line) => (line.tags['evidencia'] ? [line.tags['evidencia']] : [])),
+    );
+    const earlier = chapters.filter((chapter) => chapter.number < 8).flatMap((c) => c.clues);
+    expect([...used].sort()).toEqual([...earlier].sort());
   });
 
   it('la respuesta correcta no va siempre en el mismo lugar', () => {

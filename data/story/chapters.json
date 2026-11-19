@@ -90,6 +90,51 @@
       "rules": ["R-G01", "R-C05", "S-04"],
       "missions": ["ticket_triage", "timeline", "change_review"],
       "clues": ["tarjeta_0213", "tarea_sin_aprobar"]
+    },
+    {
+      "number": 6,
+      "id": "chapter-6",
+      "title": "Respaldo de medianoche",
+      "script": "story/chapters/chapter-6.ink",
+      "learns": [
+        "RPO y RTO",
+        "Regla 3-2-1",
+        "Una copia que se sincroniza sola copia también el daño; hace falta una fuera de línea",
+        "Probar la restauración sin pisar el original"
+      ],
+      "rules": ["R-B01", "R-B02", "R-C06", "S-09"],
+      "missions": ["backup_strategy", "restore_test"],
+      "clues": ["bitacoras_en_cinta"]
+    },
+    {
+      "number": 7,
+      "id": "chapter-7",
+      "title": "Humo en la sala",
+      "script": "story/chapters/chapter-7.ink",
+      "learns": [
+        "Detección temprana de humo",
+        "Primero la seguridad de las personas",
+        "Cuándo no usar el paro de emergencia",
+        "Aislar solo el circuito del rack afectado; agentes limpios"
+      ],
+      "rules": ["R-F01", "R-F02", "R-C07", "S-05"],
+      "missions": ["smoke_alarm", "isolate_circuit"],
+      "clues": ["servidor_oculto"]
+    },
+    {
+      "number": 8,
+      "id": "chapter-8",
+      "title": "El informe",
+      "script": "story/chapters/chapter-8.ink",
+      "learns": [
+        "Hechos y suposiciones",
+        "Tablero de evidencias: unir pistas solo con pruebas",
+        "Cinco porqués como guía, no como regla",
+        "Cadena de custodia y acciones que cambian el sistema, no a una persona"
+      ],
+      "rules": ["R-C08", "S-21"],
+      "missions": ["evidence_board", "five_whys", "chain_of_custody", "report"],
+      "clues": []
     }
   ]
 }
