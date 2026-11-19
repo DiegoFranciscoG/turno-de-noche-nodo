@@ -185,6 +185,8 @@ test('la dificultad elegida se guarda en el dispositivo', async ({ page }) => {
 test('la advertencia, el menú y el HUD no tienen violaciones graves de accesibilidad (T-10)', async ({
   page,
 }) => {
+  // Cinco análisis de axe con el reloj real mientras el 3D se dibuja por software.
+  test.setTimeout(120_000);
   await page.goto(NIGHT_URL);
   // axe usa temporizadores: esta prueba corre con el reloj real.
   await page.clock.resume();
@@ -212,6 +214,10 @@ test('la advertencia, el menú y el HUD no tienen violaciones graves de accesibi
   await page.getByRole('button', { name: 'Empezar el turno' }).click();
   await expect(page.locator('#dialogue')).toBeVisible();
   expect(await scan()).toEqual([]);
+  // Empieza de pie: HUD caminando (objetivo, guía, barras) y luego sentado con el monitor.
+  await closeDialogues(page);
+  expect(await scan()).toEqual([]);
+  await page.getByRole('button', { name: /Sentarse en el escritorio/ }).click();
   await page.getByRole('button', { name: 'Monitor' }).click();
   expect(await scan()).toEqual([]);
 });
@@ -274,7 +280,11 @@ test('el monitor tiene consolas de respaldo, accesos y tickets', async ({ page }
   await page.getByRole('button', { name: 'Monitor' }).click();
   await page.getByRole('tab', { name: 'Respaldos' }).click();
   await expect(page.locator('#backup-rule')).toContainText('No cumple la regla 3-2-1');
-  await page.getByRole('button', { name: 'Reintentar' }).last().click();
+  // La copia en la nube no se reintenta sin red: antes hay que reconectar el cable en el rack D3.
+  const retries = page.getByRole('button', { name: 'Reintentar' });
+  await retries.last().click();
+  await expect(page.locator('#toasts')).toContainText('reconecta su cable en el rack D3');
+  await retries.first().click();
   await expect(page.locator('#backup-jobs')).toContainText('Reintentando');
   await page.getByRole('tab', { name: 'Accesos' }).click();
   // Rosa sale a las 08:04: la bitácora solo muestra lo que ya pasó.
