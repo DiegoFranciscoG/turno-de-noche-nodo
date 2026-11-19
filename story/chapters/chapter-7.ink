@@ -1,14 +1,14 @@
 // Capítulo 7 · Humo en la sala
 // Aprende: detección temprana, cuándo no usar el paro de emergencia, aislar un solo circuito y
 // salir primero (R-C07, S-05); agentes limpios (R-F01, R-F02).
-// Entradas: start, smoke_alarm, isolate_circuit y closing. Convenciones: docs/guion.md.
+// Entradas: handover, smoke_alarm, isolate_circuit y closing. Convenciones: docs/guion.md.
 
 // El juego escribe aquí el circuito del equipo escondido (depende de la semilla).
 VAR circuito = "C7-B"
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: noc
 # musica: tension_baja
 # voz: presencial

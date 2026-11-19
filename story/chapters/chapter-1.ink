@@ -1,16 +1,16 @@
 // Capítulo 1 · Calor en la fila C
 // Aprende: pasillo frío y caliente, medir en la entrada (R-T01), límite por altitud (R-T05, R-T07)
 // y paneles ciegos y baldosas (R-C01).
-// Entradas: start, thermal_scan, tiles_panels, c7_inventory y closing. Convenciones: docs/guion.md.
+// Entradas: handover, thermal_scan, tiles_panels, c7_inventory y closing. Convenciones: docs/guion.md.
 
 // El juego escribe aquí los valores de la partida (dependen de la semilla).
 VAR limite_max = "26,5"
 VAR temp_c7 = "31"
 VAR rack_hueco = "C5"
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: noc
 # musica: tension_baja
 # voz: presencial

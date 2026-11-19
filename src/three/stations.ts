@@ -14,7 +14,8 @@ export type StationAction =
   | { readonly kind: 'sit' }
   | { readonly kind: 'door'; readonly side: DoorSide }
   | { readonly kind: 'measure' }
-  | { readonly kind: 'cable' };
+  | { readonly kind: 'cable' }
+  | { readonly kind: 'logbook' };
 
 export interface Stations {
   readonly pickables: readonly THREE.Object3D[];
@@ -22,6 +23,8 @@ export interface Stations {
   syncElectrical(circuits: readonly CircuitView[], ats: AtsMode, source: PowerSource): void;
   /** Cable de red del servidor de respaldo (rack D3): suelto o conectado. */
   syncCable(connected: boolean): void;
+  /** Libro de ingreso de la garita: en blanco o con la firma del operador. */
+  syncLogbook(signed: boolean): void;
 }
 
 /** Frente de la fila C (mira al pasillo frío) y primer rack del escenario: C5 es el quinto. */
@@ -231,8 +234,41 @@ export function buildStations(
   scene.add(looseCable, pluggedCable);
   label(scene, 'D3 · RESPALDO', 1.03, 1.45, d3Z, 0.5, -Math.PI / 2);
 
+  // Garita (recepción): el libro de ingreso abierto sobre el mostrador, mirando al visitante.
+  const cover = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.025, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x5a1f24, roughness: 0.8 }),
+  );
+  place(cover, 15.4, 1.06, 3.42);
+  cover.userData['action'] = { kind: 'logbook' } satisfies StationAction;
+  scene.add(cover);
+  pickables.push(cover);
+  const pageMaterial = new THREE.MeshStandardMaterial({ color: 0xf1ede2, roughness: 0.95 });
+  for (const x of [15.29, 15.51]) {
+    const page = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.3), pageMaterial);
+    page.rotation.x = -Math.PI / 2;
+    page.position.set(x, 1.075, 3.42);
+    page.updateMatrix();
+    page.matrixAutoUpdate = false;
+    scene.add(page);
+  }
+  const signature = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.14, 0.012),
+    new THREE.MeshBasicMaterial({ color: 0x1c2a4a }),
+  );
+  signature.rotation.x = -Math.PI / 2;
+  signature.position.set(15.5, 1.077, 3.36);
+  signature.updateMatrix();
+  signature.matrixAutoUpdate = false;
+  signature.visible = false;
+  scene.add(signature);
+  label(scene, 'REGISTRO DE INGRESO', 15.4, 1.32, 3.7, 0.7, Math.PI);
+
   return {
     pickables,
+    syncLogbook(signed) {
+      signature.visible = signed;
+    },
     syncCable(connected) {
       looseCable.visible = !connected;
       pluggedCable.visible = connected;

@@ -1,11 +1,11 @@
 // Capítulo 2 · El corte
 // Aprende: prueba de transferencia y ATS (R-E04), autonomía (R-E02), cargas críticas (R-E03),
 // PUE (R-E01), N+1 y 2N (S-03) y el reparto entre circuitos A y B (S-20).
-// Entradas: start, transfer_test, ups_autonomy, pdu_balance y closing. Convenciones: docs/guion.md.
+// Entradas: handover, transfer_test, ups_autonomy, pdu_balance y closing. Convenciones: docs/guion.md.
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: noc
 # musica: rutina
 # voz: presencial

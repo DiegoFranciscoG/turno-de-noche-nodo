@@ -10,8 +10,10 @@ import {
   createSession,
   enterZone,
   markHandoverRead,
+  markPlanZone,
   measureThermal,
   openBackupConsole,
+  openPlan,
   pressAts,
   pressCircuit,
   pressDoor,
@@ -19,6 +21,7 @@ import {
   pressMonitor,
   pressSlot,
   pressTile,
+  registerAtGate,
   rerunBackupJob,
   reviewAccess,
   sit,
@@ -213,6 +216,18 @@ export class SessionController {
 
   markHandoverRead(): void {
     this.#act((session) => markHandoverRead(session));
+  }
+
+  registerAtGate(): void {
+    this.#act((session) => registerAtGate(session));
+  }
+
+  openPlan(): void {
+    this.#act((session) => openPlan(session));
+  }
+
+  markPlanZone(letter: string, zoneId: string): void {
+    this.#act((session) => markPlanZone(session, this.content, letter, zoneId));
   }
 
   connectCable(): void {

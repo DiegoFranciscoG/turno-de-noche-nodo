@@ -13,7 +13,14 @@ export type Check =
 
 /** Dónde se hace un paso (para la guía y el botón "Llévame"). */
 export type StepTarget =
-  'desk' | 'cold-aisle' | 'rack-d3' | 'electrical-room' | 'switchboard' | 'ats';
+  | 'desk'
+  | 'cold-aisle'
+  | 'rack-d3'
+  | 'electrical-room'
+  | 'switchboard'
+  | 'ats'
+  /** El libro de ingreso de la garita, en la recepción (capítulo 0). */
+  | 'logbook';
 
 export interface MissionStepDef {
   readonly id: string;

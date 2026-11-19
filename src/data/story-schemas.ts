@@ -16,9 +16,12 @@ export const ChapterSchema = v.object({
   learns: v.pipe(v.array(shortText), v.minLength(1)),
   /** Reglas y supuestos de docs/investigacion.md en que se apoya el capítulo. */
   rules: v.pipe(v.array(v.pipe(v.string(), v.regex(/^(R-[A-Z]\d{2}|S-\d{2})$/))), v.minLength(1)),
-  /** Nudos a los que salta el juego cuando empieza cada misión (además de start y closing). */
+  /** Nudos a los que salta el juego cuando empieza cada misión (además de handover y closing). */
   missions: v.pipe(v.array(knotName), v.minLength(1)),
-  clues: v.array(clueId),
+  /** Nudos que se abren al cumplir un paso ("misión_paso") o una misión ("misión_done"). */
+  events: v.array(knotName),
+  /** Pistas del misterio que el capítulo suma al expediente, con el texto que se anota. */
+  clues: v.array(v.object({ id: clueId, text: shortText })),
 });
 
 export const ChaptersSchema = v.object({

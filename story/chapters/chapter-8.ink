@@ -1,7 +1,7 @@
 // Capítulo 8 · El informe
 // Aprende: hechos y suposiciones, tablero de evidencias, cinco porqués como guía (R-C08), cadena
 // de custodia y acciones correctivas que cambian el sistema, no a una persona.
-// Entradas: start, evidence_board, five_whys, chain_of_custody, report y closing.
+// Entradas: handover, evidence_board, five_whys, chain_of_custody, report y closing.
 // Convenciones: docs/guion.md. Cada # evidencia pone en el tablero una pista de los capítulos 0 a 7.
 
 // El juego escribe aquí los valores de la partida (los mismos del capítulo 5).
@@ -9,9 +9,9 @@ VAR tarjeta = "0213"
 VAR hora_tarjeta = "02:13"
 VAR hora_mac = "02:16"
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: sala_reuniones
 # musica: calma
 # voz: presencial

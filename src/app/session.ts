@@ -12,6 +12,14 @@ import {
 } from '../sim/backup';
 import type { Facts } from '../sim/facts';
 import {
+  correctMarks,
+  createFloorPlan,
+  markZone,
+  openFloorPlan,
+  type FloorPlanParams,
+  type FloorPlanState,
+} from '../sim/floorplan';
+import {
   createItsm,
   fileTicket,
   hasCorrectTicket,
@@ -78,6 +86,7 @@ export interface GameContent {
   readonly power: PowerParams;
   readonly backup: BackupParams;
   readonly itsm: ItsmParams;
+  readonly floorPlan: FloorPlanParams;
   readonly thermal: { readonly spec: RowMissionSpec; readonly range: RangeC };
   readonly difficulties: Readonly<Record<Difficulty, DifficultyDef>>;
 }
@@ -88,6 +97,8 @@ export interface PlayerState {
   readonly seated: boolean;
   readonly camerasViewed: readonly string[];
   readonly handoverRead: boolean;
+  /** Firmó el libro de ingreso en la garita (capítulo 0). */
+  readonly registered: boolean;
 }
 
 export interface Feedback {
@@ -106,6 +117,7 @@ export interface SessionState {
   readonly itsm: ItsmState;
   readonly thermalRow: Row;
   readonly thermalMeasured: boolean;
+  readonly floorPlan: FloorPlanState;
   readonly player: PlayerState;
   readonly status: 'playing' | 'won' | 'lost';
   /** Por qué terminó perdido: la amenaza o la oscuridad (tareas descuidadas). */
@@ -136,8 +148,15 @@ export function createSession(
     itsm: createItsm(),
     thermalRow: generateScenario(seed, content.thermal.spec, content.thermal.range).row,
     thermalMeasured: false,
+    floorPlan: createFloorPlan(content.floorPlan, seed),
     // Libre desde el inicio: de pie junto al escritorio; sentarse es opcional.
-    player: { location: 'noc', seated: false, camerasViewed: [], handoverRead: false },
+    player: {
+      location: 'noc',
+      seated: false,
+      camerasViewed: [],
+      handoverRead: false,
+      registered: false,
+    },
     status: 'playing',
     lossReason: null,
     feedback: null,
@@ -148,6 +167,9 @@ export function createSession(
 export function sessionFacts(state: SessionState, content: GameContent): Facts {
   return {
     'story.handoverRead': state.player.handoverRead,
+    'access.registered': state.player.registered,
+    'map.opened': state.floorPlan.opened,
+    'map.correct': correctMarks(state.floorPlan),
     'cctv.viewedCount': state.player.camerasViewed.length,
     'player.location': state.player.location,
     'thermal.measured': state.thermalMeasured,
@@ -356,6 +378,33 @@ export function submitTicket(
   const result = fileTicket(state.itsm, content.itsm, { ...draft, scenarioId: INCIDENT_SCENARIO });
   const next = { ...state, itsm: result.state };
   return result.correct ? next : withMistake(next, content, 'ticket-wrong-priority');
+}
+
+// ——— Garita (recepción) y plano del Nodo: capítulo 0 ———
+
+/** Firma el libro de ingreso: solo en la recepción, donde está la garita de Doña Carmen. */
+export function registerAtGate(state: SessionState): SessionState {
+  if (!inLocation(state, 'reception') || state.player.registered) return state;
+  return { ...state, player: { ...state.player, registered: true } };
+}
+
+export function openPlan(state: SessionState): SessionState {
+  if (!atDesk(state)) return state;
+  const floorPlan = openFloorPlan(state.floorPlan);
+  return floorPlan === state.floorPlan ? state : { ...state, floorPlan };
+}
+
+/** Marca qué zona es una letra del plano; una marca equivocada es un error con explicación. */
+export function markPlanZone(
+  state: SessionState,
+  content: GameContent,
+  letter: string,
+  zoneId: string,
+): SessionState {
+  if (!atDesk(state)) return state;
+  const result = markZone(openFloorPlan(state.floorPlan), letter, zoneId);
+  if (!result.correct) return withMistake(state, content, 'wrong-zone');
+  return { ...state, floorPlan: result.state };
 }
 
 // ——— Pasillo frío: cámara térmica, baldosas, paneles y el rack D3 ———

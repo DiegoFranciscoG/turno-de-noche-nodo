@@ -379,6 +379,43 @@ button:disabled {
   outline-offset: 4px;
 }
 
+/* Plano del Nodo (capítulo 0): zonas con su letra y una lista para decir qué es cada una. */
+.plan-map svg {
+  display: block;
+  width: 100%;
+  max-height: 11rem;
+}
+
+.plan-zone {
+  fill: rgb(232 237 247 / 0.06);
+  stroke: var(--line);
+  stroke-width: 0.4;
+}
+
+.plan-zone-done {
+  fill: rgb(232 237 247 / 0.14);
+  stroke: var(--accent);
+}
+
+.plan-letter {
+  fill: var(--text);
+  font-family: var(--serif);
+  font-size: 5px;
+  text-anchor: middle;
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.plan-row-letter {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+}
+
 /* Interruptores de Ajustes. */
 .switch {
   display: flex;

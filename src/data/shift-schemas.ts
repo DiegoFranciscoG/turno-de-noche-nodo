@@ -39,7 +39,15 @@ const MissionSchema = v.object({
         text,
         check: CheckSchema,
         target: v.optional(
-          v.picklist(['desk', 'cold-aisle', 'rack-d3', 'electrical-room', 'switchboard', 'ats']),
+          v.picklist([
+            'desk',
+            'cold-aisle',
+            'rack-d3',
+            'electrical-room',
+            'switchboard',
+            'ats',
+            'logbook',
+          ]),
         ),
       }),
     ),

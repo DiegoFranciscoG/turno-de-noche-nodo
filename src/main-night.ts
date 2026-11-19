@@ -13,12 +13,14 @@ import facilityJson from '../data/facility/nodo-tomebamba.json';
 import rowMissionJson from '../data/missions/ch01-row-c.json';
 import nightJson from '../data/missions/night-01.json';
 import difficultiesJson from '../data/shifts/difficulties.json';
+import chapter0ShiftJson from '../data/shifts/chapter-0.json';
 import practiceShiftJson from '../data/shifts/shift-01.json';
 import ashraeJson from '../data/standards/ashrae-tc99-2021.json';
 import charactersJson from '../data/ui/characters.json';
 import nightTextsJson from '../data/ui/night-texts.es.json';
 import voiceLinesJson from '../data/audio/voice-lines.json';
 import chaptersJson from '../data/story/chapters.json';
+import chapter0StoryJson from '../story/chapters/chapter-0.ink';
 import practiceStoryJson from '../story/shift-01.ink';
 import { atmosphereFor } from './app/atmosphere';
 import { campaignOptions, chosenOption, doneKnot, missionKnot, stepKnot } from './app/campaign';
@@ -57,6 +59,7 @@ interface PlayableShift {
 }
 const PRACTICE_ID = 'shift-01';
 const PLAYABLE: Readonly<Record<string, PlayableShift>> = {
+  'chapter-0': { shift: chapter0ShiftJson, story: chapter0StoryJson, closing: 'closing' },
   [PRACTICE_ID]: { shift: practiceShiftJson, story: practiceStoryJson, closing: 'dawn' },
 };
 
@@ -240,12 +243,27 @@ async function boot(): Promise<void> {
   hudRef = hud;
 
   // Guion: cada tarea abre su nudo; el reloj del turno se detiene mientras se lee.
+  // Pistas del misterio: se anotan una vez en el expediente del dispositivo y se avisan.
+  const clueText = new Map(
+    chapters.flatMap((chapter) => chapter.clues.map((clue) => [clue.id, clue.text] as const)),
+  );
+  const noteClue = (id: string): void => {
+    const textOfClue = clueText.get(id);
+    if (!textOfClue) return;
+    audio.play('chime', 0.7);
+    hud.toast(t.clueNoted, textOfClue, 'info', true);
+    if (save.dossier.includes(id)) return;
+    save = { ...save, dossier: [...save.dossier, id] };
+    writeSave(storage, save);
+  };
+
   const dialogueView = new DialogueView(t.dialogueContinue, characters);
   const pendingKnots: string[] = [];
   let dialogueOpen = false;
   const effects: TagEffects = {
     onTag: (key, value) => {
       if (key === 'entrega' && value === 'leida') controller.markHandoverRead();
+      if (key === 'pista') noteClue(value);
     },
     onSay: (line) => narrator.speak(line.text, { speaker: line.speaker }),
     onEnd: () => {
@@ -374,6 +392,8 @@ async function boot(): Promise<void> {
     if (s.thermalRow.racks !== p.thermalRow.racks) audio.play('panel');
     if (s.thermalMeasured && !p.thermalMeasured) audio.play('measure');
     if (s.backup.linkUp && !p.backup.linkUp) audio.play('cable');
+    if (s.player.registered && !p.player.registered) audio.play('click');
+    if (s.floorPlan.marked !== p.floorPlan.marked) audio.play('click');
 
     // Sin tareas en curso el reloj se adelanta: se avisa con texto cada vez que empieza.
     if (state.phase === 'playing' && isIdle(s) && !isIdle(p) && s.shift.minute > 0) {

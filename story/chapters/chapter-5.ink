@@ -1,7 +1,7 @@
 // Capítulo 5 · Cambio sin permiso
 // Aprende: incidente o cambio (R-G01), prioridad por impacto y urgencia (S-04), relojes
 // sincronizados para ordenar bitácoras y registro de cambios (R-C05).
-// Entradas: start, ticket_triage, timeline, change_review y closing. Convenciones: docs/guion.md.
+// Entradas: handover, ticket_triage, timeline, change_review y closing. Convenciones: docs/guion.md.
 
 // El juego escribe aquí los valores de la partida (dependen de la semilla).
 VAR tarjeta = "0213"
@@ -9,9 +9,9 @@ VAR hora_tarjeta = "02:13"
 VAR hora_mac = "02:16"
 VAR hora_tarea = "02:30"
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: noc
 # musica: rutina
 # voz: presencial

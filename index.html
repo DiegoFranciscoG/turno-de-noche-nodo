@@ -195,6 +195,7 @@
           type="button"
           aria-pressed="false"
         ></button>
+        <button id="go-reception" class="text-button" type="button" aria-pressed="false"></button>
         <button id="camera-toggle" class="text-button" type="button"></button>
       </nav>
 
@@ -226,6 +227,12 @@
         <p id="generator-status" class="station-note"></p>
       </section>
 
+      <section id="station-reception" class="station" aria-labelledby="reception-title" hidden>
+        <h2 id="reception-title"></h2>
+        <button id="logbook-sign" type="button"></button>
+        <p id="logbook-status" class="station-note" aria-live="polite"></p>
+      </section>
+
       <section id="cctv" class="cctv" hidden>
         <div id="monitor-tabs" class="monitor-tabs" role="tablist"></div>
         <div id="panel-cameras" class="monitor-panel" role="tabpanel">
@@ -235,6 +242,12 @@
         <div id="panel-backups" class="monitor-panel console" role="tabpanel" hidden>
           <p id="backup-rule" class="console-rule"></p>
           <ul id="backup-jobs" class="console-list"></ul>
+        </div>
+        <div id="panel-plan" class="monitor-panel console" role="tabpanel" hidden>
+          <p id="plan-help" class="console-rule"></p>
+          <div id="plan-map" class="plan-map"></div>
+          <ul id="plan-list" class="console-list plan-list"></ul>
+          <p id="plan-progress" class="station-note" aria-live="polite"></p>
         </div>
         <div id="panel-access" class="monitor-panel console" role="tabpanel" hidden>
           <ul id="access-list" class="console-list"></ul>

@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type { BackupParams } from '../sim/backup';
+import type { FloorPlanParams } from '../sim/floorplan';
 import type { ItsmParams } from '../sim/itsm';
 import type { PowerParams } from '../sim/power';
 
@@ -67,6 +68,24 @@ export const FacilitySchema = v.pipe(
         }),
       ),
     }),
+    /** Plano del capítulo 0: zonas con su rectángulo en un viewBox de 100 × 64. */
+    floorPlan: v.object({
+      description: text,
+      zones: v.pipe(
+        v.array(
+          v.object({
+            id,
+            label: text,
+            x: v.pipe(v.number(), v.minValue(0), v.maxValue(100)),
+            y: v.pipe(v.number(), v.minValue(0), v.maxValue(64)),
+            width: positive,
+            height: positive,
+          }),
+        ),
+        v.minLength(2),
+        v.maxLength(8),
+      ),
+    }),
   }),
   v.check(
     (facility) =>
@@ -81,6 +100,12 @@ export const FacilitySchema = v.pipe(
       ),
     'un incidente usa una categoría inexistente',
   ),
+  v.check(
+    (facility) =>
+      new Set(facility.floorPlan.zones.map((zone) => zone.id)).size ===
+      facility.floorPlan.zones.length,
+    'hay zonas repetidas en el plano',
+  ),
 );
 
 export type FacilityData = v.InferOutput<typeof FacilitySchema>;
@@ -90,6 +115,7 @@ export function facilityParams(data: FacilityData): {
   power: PowerParams;
   backup: BackupParams;
   itsm: ItsmParams;
+  floorPlan: FloorPlanParams;
 } {
-  return { power: data.power, backup: data.backup, itsm: data.itsm };
+  return { power: data.power, backup: data.backup, itsm: data.itsm, floorPlan: data.floorPlan };
 }

@@ -57,6 +57,7 @@ const GUIDE_SPOTS: Record<StepTarget, Point> = {
   'electrical-room': { x: 11.4, z: -6.4 },
   switchboard: { x: 14.2, z: -10.4 },
   ats: { x: 12.8, z: -10.4 },
+  logbook: { x: 15.4, z: 2.75 },
 };
 const MENU_EXPOSURE = 1.6;
 const OPENING_EXPOSURE = 1.8;
@@ -554,6 +555,9 @@ export class NightView {
       case 'measure':
         controller.measureThermal();
         break;
+      case 'logbook':
+        controller.registerAtGate();
+        break;
     }
   }
 
@@ -858,6 +862,7 @@ export class NightView {
     const { session } = state;
     const content = this.#controller.content;
     this.#stations.syncCable(session.backup.linkUp);
+    this.#stations.syncLogbook(session.player.registered);
     if (
       this.#thermalRow !== session.thermalRow ||
       this.#thermalMeasured !== session.thermalMeasured

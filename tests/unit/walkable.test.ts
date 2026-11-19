@@ -57,7 +57,7 @@ describe('plano caminable del Nodo', () => {
   });
 
   it('hay camino caminable a cada destino desde el escritorio', () => {
-    const destinations: Destination[] = ['cold-aisle', 'electrical-room', 'noc'];
+    const destinations: Destination[] = ['cold-aisle', 'electrical-room', 'noc', 'reception'];
     for (const destination of destinations) {
       const path = routeTo(SEAT, destination, OPEN);
       expect(path, destination).not.toBeNull();
@@ -111,6 +111,8 @@ describe('caminar solo con "Ir a"', () => {
       [SEAT, 'electrical-room', 'electrical-room'],
       [{ x: 11.4, z: -6.4 }, 'noc', 'noc'],
       [{ x: 0, z: -5.6 }, 'electrical-room', 'electrical-room'],
+      [SEAT, 'reception', 'reception'],
+      [{ x: 11.4, z: -6.4 }, 'reception', 'reception'],
     ];
     for (const [from, destination, zone] of cases) {
       const path = routeTo(from, destination, OPEN) ?? [];

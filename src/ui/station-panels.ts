@@ -6,11 +6,12 @@ import type { NightTextKey, NightTextsData } from '../data/schemas';
 import type { AtsMode } from '../sim/power';
 import { byId, create } from './dom';
 
-const DESTINATIONS: readonly Destination[] = ['noc', 'cold-aisle', 'electrical-room'];
+const DESTINATIONS: readonly Destination[] = ['noc', 'cold-aisle', 'electrical-room', 'reception'];
 const DESTINATION_TEXT: Record<Destination, NightTextKey> = {
   noc: 'locationNoc',
   'cold-aisle': 'locationColdAisle',
   'electrical-room': 'locationElectrical',
+  reception: 'locationReception',
 };
 const ATS_MODES: readonly AtsMode[] = ['auto', 'manual', 'off'];
 const ATS_TEXT: Record<AtsMode, NightTextKey> = {
@@ -50,6 +51,8 @@ export class StationPanels {
   readonly #go = new Map<Destination, HTMLButtonElement>();
   readonly #cold = byId('station-cold');
   readonly #electrical = byId('station-electrical');
+  readonly #reception = byId('station-reception');
+  readonly #logbook = byId<HTMLButtonElement>('logbook-sign');
   readonly #measure = byId<HTMLButtonElement>('thermal-measure');
   readonly #rackGrid = byId('rack-grid');
   readonly #circuits = byId('circuit-list');
@@ -70,6 +73,9 @@ export class StationPanels {
     byId('cold-title').textContent = t('coldTitle');
     byId('electrical-title').textContent = t('electricalTitle');
     byId('ats-title').textContent = t('atsTitle');
+    byId('reception-title').textContent = t('receptionTitle');
+    this.#logbook.textContent = t('logbookSign');
+    this.#logbook.addEventListener('click', () => controller.registerAtGate());
     this.#measure.textContent = t('thermalMeasure');
     this.#measure.addEventListener('click', () => controller.measureThermal());
     for (const destination of DESTINATIONS) {
@@ -107,8 +113,15 @@ export class StationPanels {
 
     const atCold = playing && location === 'cold-aisle';
     const atElectrical = playing && location === 'electrical-room';
+    const atReception = playing && location === 'reception';
     setHidden(this.#cold, !atCold);
     setHidden(this.#electrical, !atElectrical);
+    setHidden(this.#reception, !atReception);
+    if (atReception) {
+      const signed = session.player.registered;
+      if (this.#logbook.disabled !== signed) this.#logbook.disabled = signed;
+      setText(byId('logbook-status'), signed ? this.#t('logbookSigned') : '');
+    }
     if (atCold) this.#renderCold(state);
     if (atElectrical) this.#renderElectrical(state);
   }

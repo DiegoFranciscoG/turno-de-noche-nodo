@@ -5,13 +5,14 @@ import type { NightTextKey, NightTextsData } from '../data/schemas';
 import type { Level } from '../sim/itsm';
 import { byId, create } from './dom';
 
-type TabId = 'cameras' | 'backups' | 'access' | 'ticket';
+type TabId = 'cameras' | 'backups' | 'access' | 'ticket' | 'plan';
 
 const TABS: ReadonlyArray<readonly [TabId, NightTextKey]> = [
   ['cameras', 'tabCameras'],
   ['backups', 'tabBackups'],
   ['access', 'tabAccess'],
   ['ticket', 'tabTicket'],
+  ['plan', 'tabPlan'],
 ];
 const LEVELS: readonly Level[] = ['alto', 'medio', 'bajo'];
 const LEVEL_TEXT: Record<Level, NightTextKey> = {
@@ -44,6 +45,8 @@ export class MonitorConsole {
   #backupKey = '';
   #accessKey = '';
   #ticketKey = '';
+  #planKey = '';
+  #planShift = '';
 
   constructor(texts: NightTextsData, controller: SessionController) {
     this.#texts = texts;
@@ -72,6 +75,7 @@ export class MonitorConsole {
     byId('label-category').textContent = t('ticketCategory');
     byId('label-impact').textContent = t('ticketImpact');
     byId('label-urgency').textContent = t('ticketUrgency');
+    byId('plan-help').textContent = t('planHelp');
     byId('ticket-submit').textContent = t('ticketSubmit');
     byId('ticket-matrix-title').textContent = t('ticketMatrix');
     const category = byId<HTMLSelectElement>('ticket-category');
@@ -105,6 +109,7 @@ export class MonitorConsole {
     for (const [id, button] of this.#tabs) button.setAttribute('aria-selected', String(id === tab));
     for (const [id, panel] of this.#panels) panel.hidden = id !== tab;
     if (tab === 'backups') this.#controller.openBackupConsole();
+    if (tab === 'plan') this.#controller.openPlan();
   }
 
   #renderMatrix(): void {
@@ -128,10 +133,88 @@ export class MonitorConsole {
   }
 
   render(state: GameViewState): void {
+    this.#syncPlanTab();
     if (!state.night.monitorOpen) return;
+    if (this.#active === 'plan') this.#renderPlan(state);
     if (this.#active === 'backups') this.#renderBackups(state);
     if (this.#active === 'access') this.#renderAccess(state);
     if (this.#active === 'ticket') this.#renderTickets(state);
+  }
+
+  /** La pestaña Plano solo aparece en los turnos que la usan (capítulo 0). */
+  #syncPlanTab(): void {
+    const content = this.#controller.content;
+    if (content.shift.id === this.#planShift) return;
+    this.#planShift = content.shift.id;
+    this.#planKey = '';
+    const used = content.shift.missions.some((mission) =>
+      mission.steps.some((step) => step.check.fact.startsWith('map.')),
+    );
+    const tab = this.#tabs.get('plan');
+    if (tab) tab.hidden = !used;
+    if (!used && this.#active === 'plan') this.select('cameras');
+  }
+
+  #renderPlan(state: GameViewState): void {
+    const plan = state.session.floorPlan;
+    const key = JSON.stringify([plan.letters, plan.marked]);
+    if (key === this.#planKey) return;
+    this.#planKey = key;
+    const { zones } = this.#controller.content.floorPlan;
+    const letterOf = (zoneId: string): string => plan.letters[zoneId] ?? '';
+
+    // Dibujo del edificio: cada zona en su lugar, marcada solo con su letra.
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 64');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', this.#t('planLabel'));
+    for (const zone of zones) {
+      const rect = document.createElementNS(svgNs, 'rect');
+      rect.setAttribute('x', String(zone.x));
+      rect.setAttribute('y', String(zone.y));
+      rect.setAttribute('width', String(zone.width));
+      rect.setAttribute('height', String(zone.height));
+      rect.setAttribute('class', zone.id in plan.marked ? 'plan-zone plan-zone-done' : 'plan-zone');
+      const letter = document.createElementNS(svgNs, 'text');
+      letter.setAttribute('x', String(zone.x + zone.width / 2));
+      letter.setAttribute('y', String(zone.y + zone.height / 2 + 2));
+      letter.setAttribute('class', 'plan-letter');
+      letter.textContent = letterOf(zone.id);
+      svg.append(rect, letter);
+    }
+    byId('plan-map').replaceChildren(svg);
+
+    // Una lista por letra: qué zona es (las ya marcadas quedan fijas).
+    const rows = [...zones]
+      .sort((a, b) => letterOf(a.id).localeCompare(letterOf(b.id)))
+      .map((zone) => {
+        const letter = letterOf(zone.id);
+        const done = plan.marked[letter];
+        const item = create('li');
+        const label = create('label', { className: 'plan-row' });
+        const select = create('select', {
+          attrs: { 'aria-label': fillTemplate(this.#t('planLetter'), { letter }) },
+        });
+        select.append(create('option', { text: this.#t('planChoose'), attrs: { value: '' } }));
+        for (const option of zones) {
+          select.append(create('option', { text: option.label, attrs: { value: option.id } }));
+        }
+        select.value = done ?? '';
+        select.disabled = done !== undefined;
+        select.addEventListener('change', () => {
+          if (select.value) this.#controller.markPlanZone(letter, select.value);
+          if (!this.#controller.store.state.session.floorPlan.marked[letter]) select.value = '';
+        });
+        label.append(create('span', { className: 'plan-row-letter', text: letter }), select);
+        item.append(label);
+        return item;
+      });
+    byId('plan-list').replaceChildren(...rows);
+    byId('plan-progress').textContent = fillTemplate(this.#t('planProgress'), {
+      count: Object.keys(plan.marked).length,
+      total: zones.length,
+    });
   }
 
   #renderBackups(state: GameViewState): void {

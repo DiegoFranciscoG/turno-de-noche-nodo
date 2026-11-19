@@ -533,6 +533,8 @@ export class GameHud {
         return t.focusMeasure;
       case 'cable':
         return t.focusCable;
+      case 'logbook':
+        return state.session.player.registered ? t.focusLogbookDone : t.focusLogbook;
       case 'door':
         return fillTemplate(state.night.doors[target.side] ? t.focusDoorOpen : t.focusDoorClose, {
           side: side(target.side),

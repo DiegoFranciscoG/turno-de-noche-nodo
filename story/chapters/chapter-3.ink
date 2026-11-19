@@ -1,7 +1,7 @@
 // Capítulo 3 · Etiquetas cruzadas
 // Aprende: identificador y registro de cada cable (S-19), localizador de tonos, certificación de
 // cobre y los 90 m del enlace permanente (R-I06, R-C03).
-// Entradas: start, trace_cable, patch_map, certify_link y closing. Convenciones: docs/guion.md.
+// Entradas: handover, trace_cable, patch_map, certify_link y closing. Convenciones: docs/guion.md.
 
 // El juego escribe aquí los valores de la partida (dependen de la semilla).
 VAR puerto = "14"
@@ -10,9 +10,9 @@ VAR rack_real = "C7"
 VAR largo_enlace = "97"
 VAR puerto_oculto = "22"
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: noc
 # musica: rutina
 # voz: presencial

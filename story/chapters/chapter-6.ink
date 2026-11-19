@@ -1,16 +1,16 @@
 // Capítulo 6 · Respaldo de medianoche
 // Aprende: RPO y RTO (R-B02), regla 3-2-1 (R-B01), copias fuera de línea, la sincronización que
 // copia también el daño y la prueba de restauración (R-C06).
-// Entradas: start, backup_strategy, restore_test y closing. Convenciones: docs/guion.md.
+// Entradas: handover, backup_strategy, restore_test y closing. Convenciones: docs/guion.md.
 
 // El juego escribe aquí los valores de la partida (dependen de la semilla).
 VAR rpo = "una hora"
 VAR rto = "cuatro horas"
 VAR puerto_oculto = "22"
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: noc
 # musica: rutina
 # voz: presencial

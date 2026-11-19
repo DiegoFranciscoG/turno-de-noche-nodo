@@ -131,6 +131,7 @@ export function shiftProgress(views: readonly MissionView[]): { done: number; to
 /** A qué lugar camina "Llévame" para cada paso. */
 export function guideDestination(target: StepTarget): Destination {
   if (target === 'desk') return 'noc';
+  if (target === 'logbook') return 'reception';
   if (target === 'cold-aisle' || target === 'rack-d3') return 'cold-aisle';
   return 'electrical-room';
 }

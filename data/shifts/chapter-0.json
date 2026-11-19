@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-0",
+  "title": "Primer turno",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": { "minutes": 20 },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "Todo turno empieza escuchando a quien se va: qué quedó pendiente y qué pasó raro. Hoy es tu primer día: escucha y responde.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": { "fact": "story.handoverRead", "equals": true },
+          "target": "desk"
+        }
+      ],
+      "debrief": "La entrega de turno evita que lo pendiente se pierda entre un turno y otro. Rosa te dejó el día y la primera regla: lo que se descuida, se oscurece.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer ni qué había pasado de noche.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "id": "registration",
+      "title": "Registrarse en la garita",
+      "kind": "scheduled",
+      "startsAt": "08:10",
+      "deadline": { "minutes": 30 },
+      "ordered": true,
+      "concept": "control-de-acceso",
+      "briefing": "En un centro de datos cada ingreso queda registrado: quién, a qué hora y a qué viene. La tarjeta es personal y abre solo lo que tu trabajo necesita.",
+      "steps": [
+        {
+          "id": "go",
+          "text": "Ve a la recepción, donde está la garita de Doña Carmen",
+          "check": { "fact": "player.location", "equals": "reception" },
+          "target": "logbook"
+        },
+        {
+          "id": "sign",
+          "text": "Firma el libro de ingreso",
+          "check": { "fact": "access.registered", "equals": true },
+          "target": "logbook"
+        }
+      ],
+      "debrief": "El libro de ingreso y la tarjeta personal permiten saber después quién estuvo en cada sala y a qué hora. Sin orden de trabajo nadie entra, por amable que sea.",
+      "hints": [
+        "La garita de Doña Carmen está en la recepción, al final del pasillo de servicio.",
+        "Sal por la puerta derecha del NOC y sigue el pasillo hasta la recepción.",
+        "En la recepción, acércate al mostrador, apunta al libro y pulsa E, o usa el botón Firmar el libro de ingreso."
+      ],
+      "expire": {
+        "consequence": "No firmaste el ingreso: si algo pasa, nadie puede probar quién estaba en el edificio.",
+        "dreadPenalty": 0.15
+      },
+      "feedback": {}
+    },
+    {
+      "id": "tour",
+      "title": "Recorrido por el Nodo",
+      "kind": "scheduled",
+      "startsAt": "08:50",
+      "deadline": { "minutes": 50 },
+      "ordered": true,
+      "concept": "espacios-del-centro-de-datos",
+      "briefing": "Antes de operar hay que saber dónde está cada cosa: los equipos en sus filas, la energía en la sala eléctrica y el monitoreo en el NOC.",
+      "steps": [
+        {
+          "id": "computer-room",
+          "text": "Entra a la sala de cómputo por la puerta de vidrio del NOC",
+          "check": { "fact": "player.location", "equals": "row-c" },
+          "target": "cold-aisle"
+        },
+        {
+          "id": "electrical-room",
+          "text": "Visita la sala eléctrica",
+          "check": { "fact": "player.location", "equals": "electrical-room" },
+          "target": "electrical-room"
+        },
+        {
+          "id": "back",
+          "text": "Vuelve al NOC",
+          "check": { "fact": "player.location", "equals": "noc" },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Ya conoces el camino: la sala de cómputo con sus pasillos frío y caliente, la sala eléctrica de Don Wilson y el NOC, desde donde se vigila todo.",
+      "hints": [
+        "Sigue la baliza: primero la sala de cómputo, después la sala eléctrica y de vuelta al NOC.",
+        "La puerta de vidrio frente al escritorio da a la sala de cómputo; la sala eléctrica está al fondo, a la derecha.",
+        "Pulsa G o Llévame y el operador camina solo hasta el lugar de cada paso."
+      ],
+      "expire": {
+        "consequence": "No terminaste el recorrido: todavía hay zonas del Nodo que no sabrías encontrar en una emergencia.",
+        "dreadPenalty": 0.15
+      },
+      "feedback": {}
+    },
+    {
+      "id": "zones-map",
+      "title": "Marcar las zonas en el plano",
+      "kind": "scheduled",
+      "startsAt": "10:00",
+      "deadline": { "minutes": 40 },
+      "ordered": true,
+      "concept": "plano-del-centro-de-datos",
+      "briefing": "Un plano sirve si cualquiera puede leerlo: en una emergencia no hay tiempo de adivinar dónde está cada sala.",
+      "steps": [
+        {
+          "id": "open",
+          "text": "Siéntate y abre el plano en el monitor",
+          "check": { "fact": "map.opened", "equals": true },
+          "target": "desk"
+        },
+        {
+          "id": "mark",
+          "text": "Marca qué es cada una de las cinco zonas",
+          "check": { "fact": "map.correct", "gte": 5 },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Cuarto de entrada, distribución principal, filas de equipos, sala eléctrica y NOC: los espacios básicos de un centro de datos y dónde están en el Nodo.",
+      "hints": [
+        "Siéntate en el escritorio, abre el monitor y elige la pestaña Plano.",
+        "Piensa en qué pasa en cada zona: por dónde llegan los cables de la calle, dónde están los racks, los tableros y las pantallas.",
+        "El cuarto de entrada está en el borde del edificio; la distribución principal, entre las filas y el NOC; la sala eléctrica, junto a las filas, al otro lado."
+      ],
+      "expire": {
+        "consequence": "El plano quedó sin marcar: el próximo que llegue tampoco va a saber dónde está cada cosa.",
+        "dreadPenalty": 0.15
+      },
+      "feedback": {
+        "wrong-zone": "Esa letra no es esa zona. Piensa en lo que pasa ahí: ¿llegan cables de afuera, hay racks, hay tableros o hay pantallas?"
+      }
+    }
+  ]
+}

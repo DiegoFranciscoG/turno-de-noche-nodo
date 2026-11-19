@@ -1,7 +1,7 @@
 // Capítulo 4 · La VLAN fantasma
 // Aprende: spine-leaf, VLAN de gestión (1 a 4094), direcciones de una /24, tabla MAC y por qué
 // una MAC administrada localmente no dice de quién es un equipo (R-N01, R-N02, R-C04).
-// Entradas: start, read_terminal, subnet_calc, mac_table y closing. Convenciones: docs/guion.md.
+// Entradas: handover, read_terminal, subnet_calc, mac_table y closing. Convenciones: docs/guion.md.
 
 // El juego escribe aquí los valores de la partida (dependen de la semilla). Red privada: RFC 1918.
 VAR vlan_gestion = "10"
@@ -9,9 +9,9 @@ VAR red_gestion = "10.20.0.0/24"
 VAR mac_oculta = "02:4C:7A:19:E3:5B"
 VAR puerto_oculto = "22"
 
--> start
+-> handover
 
-=== start ===
+=== handover ===
 # fondo: noc
 # musica: tension_baja
 # voz: presencial

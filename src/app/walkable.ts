@@ -133,6 +133,8 @@ const WAYPOINTS = {
   corridor: { x: 8.0, z: 0.9 },
   corridorEnd: { x: 11.6, z: 0.9 },
   reception: { x: 13.2, z: 0.9 },
+  /** Frente al mostrador de la garita, donde está el libro de ingreso. */
+  receptionDesk: { x: 15.4, z: 2.5 },
   receptionSouth: { x: 13.2, z: -2.6 },
   electricalNorth: { x: 13.0, z: -4.2 },
 } as const satisfies Record<string, Point>;
@@ -163,18 +165,20 @@ const LINKS: ReadonlyArray<readonly [Waypoint, Waypoint, DoorSide?]> = [
   ['rightDoor', 'corridor'],
   ['corridor', 'corridorEnd'],
   ['corridorEnd', 'reception'],
+  ['reception', 'receptionDesk'],
   ['reception', 'receptionSouth'],
   ['receptionSouth', 'electricalNorth'],
   ['electricalNorth', 'electrical'],
 ];
 
-/** Destinos de "Ir a": el escritorio del NOC, el pasillo frío y la sala eléctrica. */
-export type Destination = 'noc' | 'cold-aisle' | 'electrical-room';
+/** Destinos de "Ir a": el escritorio del NOC, el pasillo frío, la sala eléctrica y la garita. */
+export type Destination = 'noc' | 'cold-aisle' | 'electrical-room' | 'reception';
 
 const DESTINATION_POINT: Record<Destination, Waypoint> = {
   noc: 'seat',
   'cold-aisle': 'coldAisle',
   'electrical-room': 'electrical',
+  reception: 'receptionDesk',
 };
 
 function distance(a: Point, b: Point): number {

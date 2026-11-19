@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
+import { doneKnot, missionKnot, stepKnot } from '../../src/app/campaign';
 import { ChaptersSchema, StoryTagsSchema } from '../../src/data/story-schemas';
 import { InkRunner, type StoryLine } from '../../src/story/ink-runner';
 import { compileInk } from '../../vite-plugins/ink';
@@ -129,7 +130,7 @@ describe('campaña (T-05)', () => {
   });
 
   it('ninguna pista se repite entre capítulos', () => {
-    const clues = chapters.flatMap((chapter) => chapter.clues);
+    const clues = chapters.flatMap((chapter) => chapter.clues.map((clue) => clue.id));
     expect(new Set(clues).size).toBe(clues.length);
   });
 
@@ -142,7 +143,9 @@ describe('campaña (T-05)', () => {
         .flat()
         .flatMap((line) => (line.tags['evidencia'] ? [line.tags['evidencia']] : [])),
     );
-    const earlier = chapters.filter((chapter) => chapter.number < 8).flatMap((c) => c.clues);
+    const earlier = chapters
+      .filter((chapter) => chapter.number < 8)
+      .flatMap((c) => c.clues.map((clue) => clue.id));
     expect([...used].sort()).toEqual([...earlier].sort());
   });
 
@@ -157,7 +160,8 @@ describe('campaña (T-05)', () => {
 
 describe.each(scripts)('capítulo $chapter.number · $chapter.title (T-05)', (script) => {
   const { chapter, source, compiled } = script;
-  const entries = ['start', ...chapter.missions, 'closing'];
+  const entries = ['handover', ...chapter.missions, ...chapter.events, 'closing'];
+  const clueIds = chapter.clues.map((clue) => clue.id);
   const walkAll = (): Walk[] => entries.map((knot) => walkOf(chapter.id, compiled.json, knot));
   const allLines = (): StoryLine[] => walkAll().flatMap((result) => result.paths.flat());
 
@@ -189,10 +193,10 @@ describe.each(scripts)('capítulo $chapter.number · $chapter.title (T-05)', (sc
   it('cada etiqueta es conocida y su valor está en el catálogo', () => {
     const earlierClues = chapters
       .filter((other) => other.number < chapter.number)
-      .flatMap((other) => other.clues);
+      .flatMap((other) => other.clues.map((clue) => clue.id));
     for (const line of allLines()) {
       for (const [key, value] of Object.entries(line.tags)) {
-        if (key === 'pista') expect(chapter.clues, value).toContain(value);
+        if (key === 'pista') expect(clueIds, value).toContain(value);
         else if (key === 'evidencia') expect(earlierClues, value).toContain(value);
         else {
           expect([...CATALOG_TAGS, ...CLUE_TAGS], key).toContain(key);
@@ -205,7 +209,7 @@ describe.each(scripts)('capítulo $chapter.number · $chapter.title (T-05)', (sc
   });
 
   it('la entrega la abre Rosa con una pregunta y siempre queda marcada como leída', () => {
-    const start = walkOf(chapter.id, compiled.json, 'start');
+    const start = walkOf(chapter.id, compiled.json, 'handover');
     expect(start.choices.length).toBeGreaterThan(0);
     for (const path of start.paths) {
       expect(path[0]?.speaker).toBe('ROSA');
@@ -236,6 +240,36 @@ describe.each(scripts)('capítulo $chapter.number · $chapter.title (T-05)', (sc
         .map((line) => line.tags['pista'])
         .filter((clue): clue is string => clue !== undefined),
     );
-    expect([...found].sort()).toEqual([...chapter.clues].sort());
+    expect([...found].sort()).toEqual([...clueIds].sort());
+  });
+});
+
+/** Capítulos que ya tienen su hoja de turno: se juegan, así que guion y datos deben coincidir. */
+const playable = scripts.filter((script) =>
+  existsSync(
+    fileURLToPath(new URL(`../../data/shifts/${script.chapter.id}.json`, import.meta.url)),
+  ),
+);
+
+describe.each(playable)('capítulo jugable .number: guion y hoja de turno coinciden', (script) => {
+  const { chapter } = script;
+  const shift = readJson(`data/shifts/${chapter.id}.json`) as {
+    missions: { id: string; steps: { id: string }[] }[];
+  };
+
+  it('empieza con la entrega y cada misión tiene su nudo, y viceversa', () => {
+    expect(shift.missions[0]?.id).toBe('handover');
+    const knots = shift.missions.slice(1).map((mission) => missionKnot(mission.id));
+    expect([...knots].sort()).toEqual([...chapter.missions].sort());
+  });
+
+  it('cada nudo de evento corresponde a un paso o a una misión de la hoja de turno', () => {
+    const possible = new Set(
+      shift.missions.flatMap((mission) => [
+        doneKnot(mission.id),
+        ...mission.steps.map((step) => stepKnot(mission.id, step.id)),
+      ]),
+    );
+    for (const event of chapter.events) expect([...possible], event).toContain(event);
   });
 });

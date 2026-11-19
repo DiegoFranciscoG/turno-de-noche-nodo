@@ -5,6 +5,9 @@
  */
 export const KNOWN_FACTS = {
   'story.handoverRead': 'boolean',
+  'access.registered': 'boolean',
+  'map.opened': 'boolean',
+  'map.correct': 'number',
   'cctv.viewedCount': 'number',
   'player.location': 'string',
   'thermal.measured': 'boolean',
