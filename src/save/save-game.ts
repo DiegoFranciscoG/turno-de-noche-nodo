@@ -2,13 +2,18 @@ import * as v from 'valibot';
 import { canonicalJson, cyrb53 } from './checksum';
 
 /** Versión actual del formato del guardado. Subirla exige agregar su migración. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'tdn.save';
 /** Sal fija de la suma de verificación (disuasión, no secreto: está en el bundle). */
 const CHECKSUM_SALT = 'turno-de-noche';
 
 export const DifficultySchema = v.picklist(['aprendiz', 'operador', 'turno-real']);
 export type Difficulty = v.InferOutput<typeof DifficultySchema>;
+
+/** El turno de práctica (shift-NN) o un capítulo de la campaña (chapter-N). */
+export const ShiftIdSchema = v.pipe(v.string(), v.regex(/^(shift-\d{2}|chapter-[0-8])$/));
+/** Primer turno de la campaña: donde empieza quien juega por primera vez. */
+export const FIRST_SHIFT = 'chapter-0';
 
 const ShiftProgressSchema = v.object({
   attempts: v.pipe(v.number(), v.integer(), v.minValue(0)),
@@ -27,9 +32,12 @@ export const SaveDataSchema = v.object({
     /** Voz que lee diálogos e instrucciones (versión 2 del guardado). */
     voice: v.boolean(),
     difficulty: DifficultySchema,
+    /** Turno elegido en el menú (versión 3 del guardado). */
+    shift: ShiftIdSchema,
   }),
-  shifts: v.record(v.pipe(v.string(), v.regex(/^shift-\d{2}$/)), ShiftProgressSchema),
-  dossier: v.array(v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/))),
+  shifts: v.record(ShiftIdSchema, ShiftProgressSchema),
+  /** Pistas del misterio anotadas en el expediente (ids de data/story/chapters.json). */
+  dossier: v.array(v.pipe(v.string(), v.regex(/^[a-z0-9_-]+$/))),
 });
 
 export type SaveData = v.InferOutput<typeof SaveDataSchema>;
@@ -44,6 +52,7 @@ export function defaultSave(): SaveData {
       sound: true,
       voice: true,
       difficulty: 'operador',
+      shift: FIRST_SHIFT,
     },
     shifts: {},
     dossier: [],
@@ -64,6 +73,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     ...data,
     saveVersion: 2,
     settings: { ...(data['settings'] as Record<string, unknown>), voice: true },
+  }),
+  // 2 → 3: llega la campaña por capítulos; se empieza por el primero sin perder el progreso.
+  2: (data) => ({
+    ...data,
+    saveVersion: 3,
+    settings: { ...(data['settings'] as Record<string, unknown>), shift: FIRST_SHIFT },
   }),
 };
 

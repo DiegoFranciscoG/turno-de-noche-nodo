@@ -31,8 +31,15 @@ const sample: SaveData = {
     sound: true,
     voice: false,
     difficulty: 'aprendiz',
+    shift: 'chapter-1',
   },
   shifts: {
+    'chapter-0': {
+      attempts: 1,
+      bestScore: 100,
+      completedMissions: ['handover', 'zones-map'],
+      survived: true,
+    },
     'shift-01': {
       attempts: 3,
       bestScore: 82,
@@ -40,7 +47,7 @@ const sample: SaveData = {
       survived: true,
     },
   },
-  dossier: ['ups-autonomy', 'ashrae-altitude'],
+  dossier: ['visitas_de_madrugada', 'c7_calienta_vacio'],
 };
 
 describe('suma de verificación', () => {
@@ -112,8 +119,22 @@ describe('guardado del progreso (T-08)', () => {
     writeSave(storage, v1 as unknown as SaveData);
     const result = loadSave(storage);
     expect(result.status).toBe('migrated');
-    expect(result.data.settings).toEqual({ ...oldSettings, voice: true });
+    expect(result.data.settings).toEqual({ ...oldSettings, voice: true, shift: 'chapter-0' });
     expect(result.data.shifts).toEqual(sample.shifts);
+  });
+
+  it('la versión 2 pasa a la 3: la campaña empieza en el capítulo 0 sin perder el progreso', () => {
+    const storage = memoryStorage();
+    const { scares, reduceMotion, sound, voice, difficulty } = sample.settings;
+    const v2Settings = { scares, reduceMotion, sound, voice, difficulty };
+    const practice = { 'shift-01': sample.shifts['shift-01'] };
+    const v2 = { ...sample, saveVersion: 2, settings: v2Settings, shifts: practice };
+    writeSave(storage, v2 as unknown as SaveData);
+    const result = loadSave(storage);
+    expect(result.status).toBe('migrated');
+    expect(result.data.settings).toEqual({ ...v2Settings, shift: 'chapter-0' });
+    expect(result.data.shifts).toEqual(practice);
+    expect(result.data.dossier).toEqual(sample.dossier);
   });
 
   it('si el almacenamiento falla (modo privado) el juego sigue con valores por defecto', () => {
@@ -136,6 +157,7 @@ describe('guardado del progreso (T-08)', () => {
       sound: fc.boolean(),
       voice: fc.boolean(),
       difficulty: fc.constantFrom('aprendiz' as const, 'operador' as const, 'turno-real' as const),
+      shift: fc.constantFrom('chapter-0', 'chapter-8', 'shift-01'),
       attempts: fc.nat(1000),
       bestScore: fc.integer({ min: 0, max: 100 }),
       survived: fc.boolean(),
@@ -151,6 +173,7 @@ describe('guardado del progreso (T-08)', () => {
             sound: value.sound,
             voice: value.voice,
             difficulty: value.difficulty,
+            shift: value.shift,
           },
           shifts: {
             'shift-01': {

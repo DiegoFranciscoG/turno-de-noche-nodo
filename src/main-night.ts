@@ -13,18 +13,21 @@ import facilityJson from '../data/facility/nodo-tomebamba.json';
 import rowMissionJson from '../data/missions/ch01-row-c.json';
 import nightJson from '../data/missions/night-01.json';
 import difficultiesJson from '../data/shifts/difficulties.json';
-import shiftJson from '../data/shifts/shift-01.json';
+import practiceShiftJson from '../data/shifts/shift-01.json';
 import ashraeJson from '../data/standards/ashrae-tc99-2021.json';
 import charactersJson from '../data/ui/characters.json';
 import nightTextsJson from '../data/ui/night-texts.es.json';
 import voiceLinesJson from '../data/audio/voice-lines.json';
-import storyJson from '../story/shift-01.ink';
+import chaptersJson from '../data/story/chapters.json';
+import practiceStoryJson from '../story/shift-01.ink';
 import { atmosphereFor } from './app/atmosphere';
+import { campaignOptions, chosenOption, doneKnot, missionKnot, stepKnot } from './app/campaign';
 import { buildContent } from './app/content';
 import { fillTemplate, formatNumber } from './app/format';
 import { currentObjective, guideDestination, missionViews, powerView } from './app/hud-model';
-import { isIdle, shiftReport, type LocationId } from './app/session';
+import { isIdle, shiftReport, type GameContent, type LocationId } from './app/session';
 import { SessionController, type GameViewState } from './app/session-controller';
+import { storyVariables } from './app/story-vars';
 import { NightAudio } from './audio/night-audio';
 import { Narrator } from './audio/voice';
 import {
@@ -34,15 +37,28 @@ import {
   NightTextsSchema,
   VoiceLinesSchema,
 } from './data/schemas';
+import { ChaptersSchema } from './data/story-schemas';
 import { browserStorage, loadSave, writeSave, type SaveData } from './save/save-game';
 import type { NightParams } from './sim/night';
 import { decodeSeed, encodeSeed, SEED_SPACE } from './sim/seed';
 import { clockLabel } from './sim/shift';
-import { DialogueDirector } from './story/dialogue-director';
+import { DialogueDirector, type TagEffects } from './story/dialogue-director';
 import { InkRunner } from './story/ink-runner';
 import { NightView } from './three/night-view';
 import { DialogueView } from './ui/dialogue-view';
 import { GameHud } from './ui/game-hud';
+
+/** Turnos que ya se pueden jugar: su hoja de turno, su guion y el nudo que cierra el día. */
+interface PlayableShift {
+  readonly shift: unknown;
+  readonly story: string;
+  /** Nudo que se lee en el informe final cuando se sobrevive el turno. */
+  readonly closing: string;
+}
+const PRACTICE_ID = 'shift-01';
+const PLAYABLE: Readonly<Record<string, PlayableShift>> = {
+  [PRACTICE_ID]: { shift: practiceShiftJson, story: practiceStoryJson, closing: 'dawn' },
+};
 
 const FONT_TIMEOUT_MS = 3000;
 /** Con menos de estos minutos de batería, el UPS pita más seguido. */
@@ -77,32 +93,61 @@ function audibleRooms(night: NightParams): Set<string> {
 
 async function boot(): Promise<void> {
   const { seedPrefix } = v.parse(NightMissionSchema, nightJson);
-  const content = buildContent({
-    shift: shiftJson,
+  // Mismo edificio para todos los turnos; cambia la hoja de turno. Todo se valida al arrancar.
+  const building = {
     difficulties: difficultiesJson,
     night: nightJson,
     facility: facilityJson,
     ashrae: ashraeJson,
     rowMission: rowMissionJson,
-  });
+  };
+  const contents = new Map<string, GameContent>(
+    Object.entries(PLAYABLE).map(([id, entry]) => [
+      id,
+      buildContent({ ...building, shift: entry.shift }),
+    ]),
+  );
+  const contentOf = (id: string): GameContent => {
+    const found = contents.get(id);
+    if (!found) throw new RangeError(`Turno desconocido: ${id}`);
+    return found;
+  };
+  const playableOf = (id: string): PlayableShift => {
+    const found = PLAYABLE[id];
+    if (!found) throw new RangeError(`Turno desconocido: ${id}`);
+    return found;
+  };
   const texts = v.parse(NightTextsSchema, nightTextsJson);
   const t = texts.texts;
   const sfx = v.parse(NightSfxSchema, nightSfxJson);
   const { characters } = v.parse(CharactersSchema, charactersJson);
+  const { chapters } = v.parse(ChaptersSchema, chaptersJson);
+  const options = campaignOptions(
+    chapters,
+    new Set(contents.keys()),
+    { id: PRACTICE_ID, title: contentOf(PRACTICE_ID).shift.title },
+    t.chapterLabel,
+  );
   await waitForFonts();
 
   // Progreso y ajustes guardados en el dispositivo (nada personal).
   const storage = browserStorage();
   let save: SaveData = loadSave(storage).data;
-  const shiftId = content.shift.id;
+  let current = chosenOption(options, save.settings.shift);
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const fromUrl = new URLSearchParams(window.location.search).get('semilla');
   const seed = (fromUrl ? decodeSeed(fromUrl, seedPrefix) : null) ?? randomSeed();
-  const controller = new SessionController(content, seed, encodeSeed(seed, seedPrefix), {
-    ...save.settings,
-    reduceMotion: save.settings.reduceMotion || prefersReducedMotion,
-  });
+  const controller = new SessionController(
+    contentOf(current.id),
+    seed,
+    encodeSeed(seed, seedPrefix),
+    {
+      ...save.settings,
+      reduceMotion: save.settings.reduceMotion || prefersReducedMotion,
+      shift: current.id,
+    },
+  );
   const viewport = document.getElementById('viewport');
   if (!viewport) throw new Error('Falta #viewport');
   const audio = new NightAudio(sfx);
@@ -121,7 +166,7 @@ async function boot(): Promise<void> {
   /** "Llévame": camina hasta donde se hace el paso que toca ahora. */
   const guide = (): void => {
     const state = controller.store.state;
-    const objective = currentObjective(missionViews(state.session, content));
+    const objective = currentObjective(missionViews(state.session, controller.content));
     const target = objective?.step.target;
     if (!target) return;
     const destination = guideDestination(target);
@@ -142,6 +187,10 @@ async function boot(): Promise<void> {
         audio.stopMusic();
         narrator.setEnabled(settings.voice);
         controller.updateSettings(settings);
+        // El turno elegido en el menú: su hoja de turno y su guion.
+        current = chosenOption(options, settings.shift);
+        controller.load(contentOf(current.id));
+        loadStory(current.id);
         save = { ...save, settings };
         writeSave(storage, save);
         controller.beginOpening();
@@ -185,17 +234,16 @@ async function boot(): Promise<void> {
       },
       onGuide: guide,
     },
-    save.shifts[shiftId]?.bestScore ?? null,
+    options,
+    Object.fromEntries(Object.entries(save.shifts).map(([id, p]) => [id, p.bestScore])),
   );
   hudRef = hud;
 
   // Guion: cada tarea abre su nudo; el reloj del turno se detiene mientras se lee.
-  const runner = new InkRunner(storyJson);
-  runner.setVariable('limite_max', formatNumber(content.thermal.range.max));
   const dialogueView = new DialogueView(t.dialogueContinue, characters);
   const pendingKnots: string[] = [];
   let dialogueOpen = false;
-  const director = new DialogueDirector(runner, dialogueView, {
+  const effects: TagEffects = {
     onTag: (key, value) => {
       if (key === 'entrega' && value === 'leida') controller.markHandoverRead();
     },
@@ -207,19 +255,31 @@ async function boot(): Promise<void> {
       if (next) playKnot(next);
       else controller.setPaused(false);
     },
-  });
+  };
+  let runner = new InkRunner(playableOf(current.id).story);
+  let director = new DialogueDirector(runner, dialogueView, effects);
+  /** Cada turno trae su propio guion. */
+  function loadStory(id: string): void {
+    runner = new InkRunner(playableOf(id).story);
+    director = new DialogueDirector(runner, dialogueView, effects);
+    pendingKnots.length = 0;
+  }
   function playKnot(knot: string): void {
     dialogueOpen = true;
     controller.setPaused(true);
+    // Los valores del guion ({limite_max}…) salen de la partida en curso.
+    runner.setVariables(storyVariables(controller.store.state.session, controller.content));
     director.jumpTo(knot);
   }
   const requestKnot = (knot: string): void => {
+    if (!runner.hasKnot(knot)) return;
     if (dialogueOpen) pendingKnots.push(knot);
     else playKnot(knot);
   };
   /** Epílogo del fin de turno: se lee en el informe final, no en la caja de diálogo. */
   const epilogue = (): string[] => {
-    runner.goTo('dawn');
+    runner.setVariables(storyVariables(controller.store.state.session, controller.content));
+    runner.goTo(playableOf(current.id).closing);
     return runner.continueToChoice().map((line) => {
       const name = line.speaker ? characters[line.speaker]?.name : undefined;
       return name ? `${name}: ${line.text}` : line.text;
@@ -228,8 +288,8 @@ async function boot(): Promise<void> {
 
   /** Guarda el resultado del turno: intentos, mejor puntaje y misiones cumplidas. */
   const recordResult = (state: GameViewState): void => {
-    const report = shiftReport(state.session, content);
-    const previous = save.shifts[shiftId];
+    const report = shiftReport(state.session, controller.content);
+    const previous = save.shifts[current.id];
     const completed = report.lines.filter((line) => line.status === 'completed');
     const progress = {
       attempts: (previous?.attempts ?? 0) + 1,
@@ -239,9 +299,9 @@ async function boot(): Promise<void> {
       ],
       survived: (previous?.survived ?? false) || state.session.status === 'won',
     };
-    save = { ...save, shifts: { ...save.shifts, [shiftId]: progress } };
+    save = { ...save, shifts: { ...save.shifts, [current.id]: progress } };
     writeSave(storage, save);
-    hud.setBestScore(progress.bestScore);
+    hud.setBestScore(current.id, progress.bestScore);
   };
 
   /** Zona del jugador (fuera del NOC) donde está la amenaza despierta, o null. */
@@ -254,7 +314,7 @@ async function boot(): Promise<void> {
   };
 
   // Sonidos, voz, guía, alarma del UPS y monitores del NOC según lo que cambió.
-  const near = audibleRooms(content.night);
+  const near = audibleRooms(controller.content.night);
   const log: string[] = [];
   let warned = false;
   let previous: GameViewState = controller.store.state;
@@ -276,20 +336,27 @@ async function boot(): Promise<void> {
     }
     if (state.phase !== 'playing' && state.phase !== 'ended') return;
 
-    const clock = clockLabel(state.session.shift.minute, content.shift.startHour);
+    const { shift } = controller.content;
+    const clock = clockLabel(state.session.shift.minute, shift.startHour);
     for (const event of state.events) {
-      const mission = content.shift.missions.find((m) => m.id === event.missionId);
+      const mission = shift.missions.find((m) => m.id === event.missionId);
       if (!mission) continue;
       if (event.type === 'mission-started') {
         audio.play(mission.kind === 'incident' ? 'ring' : 'chime');
         log.unshift(`${clock} ${mission.title}`);
-        const knot = mission.id.replaceAll('-', '_');
+        const knot = missionKnot(mission.id);
         // Fuera de la notificación en curso: el diálogo pausa el reloj con otra actualización.
+        queueMicrotask(() => requestKnot(knot));
+      } else if (event.type === 'step-completed') {
+        // Un paso puede tener su propio diálogo (por ejemplo, al llegar a la sala eléctrica).
+        const knot = stepKnot(mission.id, event.stepId);
         queueMicrotask(() => requestKnot(knot));
       } else if (event.type === 'mission-completed') {
         audio.play('success');
         narrator.speak(fillTemplate(t.voiceCompleted, { title: mission.title }));
         log.unshift(`${clock} OK ${mission.title}`);
+        const knot = doneKnot(mission.id);
+        queueMicrotask(() => requestKnot(knot));
       } else if (event.type === 'mission-failed') {
         audio.play('fail');
         narrator.speak(fillTemplate(t.voiceFailed, { title: mission.title }));
@@ -323,10 +390,11 @@ async function boot(): Promise<void> {
       warned = false;
     }
 
-    const objective = state.phase === 'playing' ? currentObjective(missionViews(s, content)) : null;
+    const objective =
+      state.phase === 'playing' ? currentObjective(missionViews(s, controller.content)) : null;
     view.setGuide(objective?.step.target ?? null);
 
-    const power = powerView(s, content);
+    const power = powerView(s, controller.content);
     const look = atmosphereFor(s.shift.dread, {
       reduceMotion: state.settings.reduceMotion,
       blackout: now.blackout,
@@ -366,7 +434,7 @@ async function boot(): Promise<void> {
         audio.play('static', 0.6);
       const awake = s.shift.dread >= 0.35;
       if (awake && now.lastMove && now.lastMove !== before.lastMove && near.has(now.lastMove.to)) {
-        const atDoor = content.night.rooms.some(
+        const atDoor = controller.content.night.rooms.some(
           (room) => room.id === now.lastMove?.to && room.door,
         );
         audio.play('step', atDoor ? 1 : 0.55);
@@ -440,7 +508,7 @@ async function boot(): Promise<void> {
       controller.toggleMonitor();
     } else if (/^[1-9]$/.test(key)) {
       const camera = `CAM ${key}`;
-      if (content.night.rooms.some((room) => room.camera === camera))
+      if (controller.content.night.rooms.some((room) => room.camera === camera))
         controller.selectCamera(camera);
     }
   });

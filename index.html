@@ -30,6 +30,13 @@
       <nav id="menu-list" class="menu-list">
         <button id="start" class="menu-item menu-item-primary" type="button"></button>
         <button
+          id="menu-chapters"
+          class="menu-item"
+          type="button"
+          aria-expanded="false"
+          aria-controls="panel-chapters"
+        ></button>
+        <button
           id="menu-difficulty"
           class="menu-item"
           type="button"
@@ -58,6 +65,13 @@
           aria-controls="panel-credits"
         ></button>
       </nav>
+      <section id="panel-chapters" class="menu-panel" aria-labelledby="chapters-title" hidden>
+        <h2 id="chapters-title"></h2>
+        <fieldset class="difficulty">
+          <legend id="chapters-legend" class="visually-hidden"></legend>
+          <div id="chapter-options" class="difficulty-options chapter-options"></div>
+        </fieldset>
+      </section>
       <section id="panel-difficulty" class="menu-panel" aria-labelledby="difficulty-title" hidden>
         <h2 id="difficulty-title"></h2>
         <fieldset class="difficulty">
@@ -92,6 +106,7 @@
         <p id="disclaimer" class="fine"></p>
       </section>
       <footer class="menu-footer">
+        <p id="menu-chapter-current"></p>
         <p id="menu-difficulty-current"></p>
         <p id="best-score" hidden></p>
       </footer>

@@ -52,6 +52,20 @@ export class InkRunner {
     this.#story.variablesState.$(name, value);
   }
 
+  /** Escribe solo las variables que el guion declara con VAR; las demás se ignoran. */
+  setVariables(values: Readonly<Record<string, string | number | boolean>>): void {
+    for (const [name, value] of Object.entries(values)) {
+      if (this.#story.variablesState.GlobalVariableExistsWithName(name)) {
+        this.setVariable(name, value);
+      }
+    }
+  }
+
+  /** ¿El guion tiene este nudo? Los nudos de paso y de cierre de misión son opcionales. */
+  hasKnot(name: string): boolean {
+    return this.#story.KnotContainerWithName(name) !== null;
+  }
+
   /** Avanza hasta la próxima decisión o hasta el final y devuelve las líneas producidas. */
   continueToChoice(): StoryLine[] {
     const lines: StoryLine[] = [];

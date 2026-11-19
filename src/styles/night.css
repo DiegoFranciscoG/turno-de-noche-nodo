@@ -364,6 +364,16 @@ button:disabled {
   color: var(--accent);
 }
 
+/* Capítulos que todavía no se pueden jugar: se ven, pero apagados. */
+.difficulty-option:has(input:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.chapter-options .difficulty-name {
+  font-size: 1.3rem;
+}
+
 .difficulty-option:has(input:focus-visible) {
   outline: 1px solid var(--focus);
   outline-offset: 4px;

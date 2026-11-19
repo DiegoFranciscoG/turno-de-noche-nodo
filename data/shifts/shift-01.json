@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "shift-01",
-  "title": "Turno 1 · El corte",
+  "title": "Turno de práctica · El corte",
   "nightId": "night-01",
   "startHour": 8,
   "hours": 8,

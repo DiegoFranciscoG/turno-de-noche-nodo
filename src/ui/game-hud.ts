@@ -1,3 +1,4 @@
+import { chosenOption, type CampaignOption } from '../app/campaign';
 import { fillTemplate, formatDuration, formatNumber } from '../app/format';
 import {
   activeViews,
@@ -30,7 +31,7 @@ const TOAST_MS = 7000;
 const LONG_TOAST_MS = 11000;
 const MAX_TOASTS = 3;
 const DIFFICULTIES: readonly Difficulty[] = ['aprendiz', 'operador', 'turno-real'];
-const MENU_PANELS = ['difficulty', 'settings', 'howto', 'credits'] as const;
+const MENU_PANELS = ['chapters', 'difficulty', 'settings', 'howto', 'credits'] as const;
 
 const DIFFICULTY_TEXT: Record<Difficulty, readonly [NightTextKey, NightTextKey]> = {
   aprendiz: ['difficultyAprendiz', 'difficultyAprendizText'],
@@ -157,11 +158,13 @@ export class GameHud {
   readonly #stickKnob = byId('stick-knob');
   readonly #captions = byId('captions');
   readonly #difficulty = new Map<Difficulty, HTMLInputElement>();
+  readonly #chapters = new Map<string, HTMLInputElement>();
+  readonly #options: readonly CampaignOption[];
   readonly #menuItems = new Map<string, HTMLButtonElement>();
   readonly #stations: StationPanels;
   readonly #console: MonitorConsole;
   #booted = false;
-  #bestScore: number | null;
+  readonly #bestScores: Map<string, number>;
   #epilogue: readonly string[] = [];
   #focus: StationAction | null = null;
   #cameraMode: CameraMode = 'third';
@@ -175,12 +178,14 @@ export class GameHud {
     texts: NightTextsData,
     controller: SessionController,
     actions: HudActions,
-    bestScore: number | null,
+    options: readonly CampaignOption[],
+    bestScores: Readonly<Record<string, number>>,
   ) {
     this.#texts = texts;
     this.#controller = controller;
     this.#params = controller.nightParams;
-    this.#bestScore = bestScore;
+    this.#options = options;
+    this.#bestScores = new Map(Object.entries(bestScores));
     const t = (key: NightTextKey): string => texts.texts[key];
 
     const staticTexts: ReadonlyArray<readonly [string, NightTextKey]> = [
@@ -191,6 +196,9 @@ export class GameHud {
       ['intro-title', 'title'],
       ['intro-subtitle', 'subtitle'],
       ['start', 'start'],
+      ['menu-chapters', 'menuChapters'],
+      ['chapters-title', 'chaptersTitle'],
+      ['chapters-legend', 'chaptersTitle'],
       ['menu-difficulty', 'menuDifficulty'],
       ['menu-settings', 'menuSettings'],
       ['menu-howto', 'menuHowto'],
@@ -258,7 +266,25 @@ export class GameHud {
     }
 
     const settings = controller.store.state.settings;
-    const options = byId('difficulty-options');
+    // Capítulos: los que todavía no se juegan se ven, pero no se pueden elegir.
+    const chosen = chosenOption(options, settings.shift).id;
+    const chapterList = byId('chapter-options');
+    for (const option of options) {
+      const input = create('input', {
+        attrs: { type: 'radio', name: 'shift', value: option.id, id: `shift-${option.id}` },
+      });
+      input.checked = option.id === chosen;
+      input.disabled = !option.playable;
+      input.addEventListener('change', () => this.#renderMenuFooter());
+      const label = create('label', { className: 'difficulty-option', attrs: { for: input.id } });
+      label.append(input, create('span', { className: 'difficulty-name', text: option.label }));
+      if (!option.playable) {
+        label.append(create('span', { className: 'difficulty-text', text: t('chapterSoon') }));
+      }
+      chapterList.append(label);
+      this.#chapters.set(option.id, input);
+    }
+    const difficultyList = byId('difficulty-options');
     for (const difficulty of DIFFICULTIES) {
       const [labelKey, textKey] = DIFFICULTY_TEXT[difficulty];
       const input = create('input', {
@@ -277,7 +303,7 @@ export class GameHud {
         create('span', { className: 'difficulty-name', text: t(labelKey) }),
         create('span', { className: 'difficulty-text', text: t(textKey) }),
       );
-      options.append(label);
+      difficultyList.append(label);
       this.#difficulty.set(difficulty, input);
     }
     this.#renderMenuFooter();
@@ -297,6 +323,7 @@ export class GameHud {
         sound: sound.checked,
         voice: voice.checked,
         difficulty: this.#chosenDifficulty(),
+        shift: this.#chosenShift().id,
       });
     });
     byId('skip').addEventListener('click', actions.onSkipOpening);
@@ -366,16 +393,24 @@ export class GameHud {
     return DIFFICULTIES.find((d) => this.#difficulty.get(d)?.checked) ?? 'operador';
   }
 
+  /** El turno marcado en el menú (o el primero que se pueda jugar). */
+  #chosenShift(): CampaignOption {
+    const marked = [...this.#chapters].find(([, input]) => input.checked)?.[0] ?? '';
+    return chosenOption(this.#options, marked);
+  }
+
   #renderMenuFooter(): void {
+    const option = this.#chosenShift();
+    setText(byId('intro-subtitle'), option.label);
+    setText(byId('menu-chapter-current'), option.label);
     const name = this.#t(DIFFICULTY_TEXT[this.#chosenDifficulty()][0]);
     byId('menu-difficulty-current').textContent = fillTemplate(this.#t('difficultyCurrent'), {
       name,
     });
     const best = byId('best-score');
-    best.hidden = this.#bestScore === null;
-    if (this.#bestScore !== null) {
-      best.textContent = fillTemplate(this.#t('bestScore'), { score: this.#bestScore });
-    }
+    const score = this.#bestScores.get(option.id);
+    best.hidden = score === undefined;
+    if (score !== undefined) best.textContent = fillTemplate(this.#t('bestScore'), { score });
   }
 
   /** Líneas finales del guion para el informe (solo al sobrevivir el turno). */
@@ -383,8 +418,9 @@ export class GameHud {
     this.#epilogue = lines;
   }
 
-  setBestScore(score: number | null): void {
-    this.#bestScore = score;
+  /** Mejor puntaje de un turno (capítulo o práctica) en este dispositivo. */
+  setBestScore(shiftId: string, score: number): void {
+    this.#bestScores.set(shiftId, score);
     this.#renderMenuFooter();
   }
 
@@ -410,6 +446,7 @@ export class GameHud {
 
   /** Introducción del turno: qué se hace, cómo se gana y cómo se pierde. */
   showBriefing(): void {
+    setText(byId('briefing-kicker'), this.#chosenShift().label);
     this.#briefing.hidden = false;
     byId<HTMLButtonElement>('briefing-start').focus({ preventScroll: true });
   }
@@ -801,10 +838,9 @@ export class GameHud {
       }),
     );
     const best = byId('report-best');
-    best.hidden = this.#bestScore === null;
-    if (this.#bestScore !== null) {
-      best.textContent = fillTemplate(t.reportBest, { score: this.#bestScore });
-    }
+    const score = this.#bestScores.get(state.settings.shift);
+    best.hidden = score === undefined;
+    if (score !== undefined) best.textContent = fillTemplate(t.reportBest, { score });
     byId('ending-seed').textContent = `${t.seedLabel}: ${state.seedCode}`;
     this.#ending.hidden = false;
     byId<HTMLButtonElement>('retry').focus();

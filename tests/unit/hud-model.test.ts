@@ -232,6 +232,7 @@ describe('controlador de la sesión', () => {
     sound: false,
     voice: false,
     difficulty: 'operador',
+    shift: 'shift-01',
   } as const;
 
   it('pasa por la cinemática y solo corre el turno al jugar', () => {

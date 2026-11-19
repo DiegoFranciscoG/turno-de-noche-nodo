@@ -40,6 +40,8 @@ export interface GameSettings {
   /** Voz que lee diálogos e instrucciones. */
   readonly voice: boolean;
   readonly difficulty: Difficulty;
+  /** Turno elegido en el menú: un capítulo de la campaña o el turno de práctica. */
+  readonly shift: string;
 }
 
 /** intro → opening (cinemática) → playing → ended. */
@@ -66,11 +68,11 @@ const MAX_FRAME_SECONDS = 0.25;
 /** Une la sesión pura con el estado observable que leen la escena 3D y la interfaz. */
 export class SessionController {
   readonly store: Store<GameViewState>;
-  readonly content: GameContent;
+  #content: GameContent;
   #accumulator = 0;
 
   constructor(content: GameContent, seed: number, seedCode: string, settings: GameSettings) {
-    this.content = content;
+    this.#content = content;
     const session = createSession(content, seed, settings.difficulty);
     this.store = new Store<GameViewState>({
       phase: 'intro',
@@ -81,6 +83,21 @@ export class SessionController {
       night: session.night,
       paused: false,
       events: [],
+    });
+  }
+
+  /** Contenido del turno en juego (la hoja de turno cambia; el edificio es el mismo). */
+  get content(): GameContent {
+    return this.#content;
+  }
+
+  /** Cambia de turno (un capítulo o la práctica) y deja la partida lista para empezar. */
+  load(content: GameContent): void {
+    this.#content = content;
+    this.#accumulator = 0;
+    this.store.update((state) => {
+      const session = createSession(content, state.seed, state.settings.difficulty);
+      return { ...state, phase: 'intro', session, night: session.night, paused: false, events: [] };
     });
   }
 
