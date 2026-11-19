@@ -14,6 +14,7 @@ import rowMissionJson from '../data/missions/ch01-row-c.json';
 import nightJson from '../data/missions/night-01.json';
 import difficultiesJson from '../data/shifts/difficulties.json';
 import chapter0ShiftJson from '../data/shifts/chapter-0.json';
+import chapter1ShiftJson from '../data/shifts/chapter-1.json';
 import practiceShiftJson from '../data/shifts/shift-01.json';
 import ashraeJson from '../data/standards/ashrae-tc99-2021.json';
 import charactersJson from '../data/ui/characters.json';
@@ -21,6 +22,7 @@ import nightTextsJson from '../data/ui/night-texts.es.json';
 import voiceLinesJson from '../data/audio/voice-lines.json';
 import chaptersJson from '../data/story/chapters.json';
 import chapter0StoryJson from '../story/chapters/chapter-0.ink';
+import chapter1StoryJson from '../story/chapters/chapter-1.ink';
 import practiceStoryJson from '../story/shift-01.ink';
 import { atmosphereFor } from './app/atmosphere';
 import { campaignOptions, chosenOption, doneKnot, missionKnot, stepKnot } from './app/campaign';
@@ -60,6 +62,7 @@ interface PlayableShift {
 const PRACTICE_ID = 'shift-01';
 const PLAYABLE: Readonly<Record<string, PlayableShift>> = {
   'chapter-0': { shift: chapter0ShiftJson, story: chapter0StoryJson, closing: 'closing' },
+  'chapter-1': { shift: chapter1ShiftJson, story: chapter1StoryJson, closing: 'closing' },
   [PRACTICE_ID]: { shift: practiceShiftJson, story: practiceStoryJson, closing: 'dawn' },
 };
 

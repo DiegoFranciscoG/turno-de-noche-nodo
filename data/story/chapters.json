@@ -39,8 +39,8 @@
         "Paneles ciegos y baldosas perforadas en su lugar"
       ],
       "rules": ["R-T01", "R-T05", "R-T07", "R-C01"],
-      "missions": ["thermal_scan", "tiles_panels", "c7_inventory"],
-      "events": [],
+      "missions": ["thermal_scan", "tiles_panels"],
+      "events": ["tiles_panels_done"],
       "clues": [
         {
           "id": "c7_calienta_vacio",

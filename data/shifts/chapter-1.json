@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-1",
+  "title": "Calor en la fila C",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": { "minutes": 20 },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "La entrega de hoy trae una alerta: la fila C se está calentando desde la madrugada. Escucha qué sabe Rosa antes de tocar nada.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": { "fact": "story.handoverRead", "equals": true },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Antes de actuar, se pregunta qué se sabe y qué no. Rosa no te dio la respuesta: te dio la forma de encontrarla.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías que la fila C venía calentándose de madrugada.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "id": "thermal-scan",
+      "title": "Medir la fila C",
+      "kind": "scheduled",
+      "startsAt": "08:20",
+      "deadline": { "minutes": 40 },
+      "ordered": true,
+      "concept": "ashrae-altitud",
+      "briefing": "ASHRAE recomienda que el aire llegue a la entrada de los servidores entre 18 y 27 °C. En Cuenca, a 2550 m, el aire es menos denso y enfría menos: para equipos clase A1 el límite baja a 26,5 °C. Se mide en la entrada, no detrás del servidor.",
+      "steps": [
+        {
+          "id": "go",
+          "text": "Ve al pasillo frío de la fila C",
+          "check": { "fact": "player.location", "equals": "cold-aisle" },
+          "target": "cold-aisle"
+        },
+        {
+          "id": "measure",
+          "text": "Mide las entradas con la cámara térmica",
+          "check": { "fact": "thermal.measured", "equals": true },
+          "target": "cold-aisle"
+        }
+      ],
+      "debrief": "Mediste en la entrada de cada servidor y con el límite de la altura de Cuenca. Ahora sabes cuáles están fuera de rango y dónde mirar.",
+      "hints": [
+        "El pasillo frío está entre las filas C y D: entra por la puerta de vidrio del NOC.",
+        "Lo que importa es el aire que entra al servidor, no el que sale por detrás.",
+        "En el pasillo frío, apunta a la cámara térmica y pulsa E, o usa el botón Medir con la cámara térmica."
+      ],
+      "expire": {
+        "consequence": "Nadie midió a tiempo: el hospital siguió con servidores lentos sin que nadie supiera por qué.",
+        "dreadPenalty": 0.2
+      },
+      "feedback": {}
+    },
+    {
+      "id": "tiles-panels",
+      "title": "Dejar la fila C en rango",
+      "kind": "scheduled",
+      "startsAt": "09:00",
+      "deadline": { "minutes": 50 },
+      "ordered": true,
+      "concept": "flujo-de-aire",
+      "briefing": "Los paneles ciegos tapan los espacios vacíos del rack para que el aire frío pase por los equipos y no se escape; las baldosas perforadas llevan ese aire frío donde hace falta.",
+      "steps": [
+        {
+          "id": "fix",
+          "text": "Deja todas las entradas entre 18 y 26,5 °C",
+          "check": { "fact": "thermal.outOfRange", "lte": 0 },
+          "target": "cold-aisle"
+        }
+      ],
+      "debrief": "Los paneles ciegos evitan que el aire caliente vuelva al frente por los huecos, y las baldosas perforadas llevan el aire frío donde hace falta. Bajar el aire de toda la sala habría gastado energía sin resolver la causa.",
+      "hints": [
+        "El aire frío sale por las baldosas perforadas; el caliente vuelve al frente por los huecos sin panel ciego.",
+        "Mira los servidores más altos y los huecos abiertos que tienen debajo.",
+        "Cierra los huecos con paneles ciegos y lleva las baldosas perforadas a los racks con servidores arriba."
+      ],
+      "expire": {
+        "consequence": "Dos servidores del hospital se apagaron para protegerse del calor.",
+        "dreadPenalty": 0.3
+      },
+      "feedback": {
+        "fixed-panel": "Ese panel no sale: está atornillado por dentro. Anótalo: no es normal en un rack."
+      }
+    }
+  ]
+}
