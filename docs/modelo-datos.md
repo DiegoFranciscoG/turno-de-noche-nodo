@@ -281,4 +281,18 @@ El jugador ya no viaja con un temporizador: camina. `src/app/walkable.ts` descri
 | PLAYER_STATE | `location`, `seated` | zona, `boolean` | sentado solo en el NOC | monitor, luces y consolas solo sentado; puertas también de pie dentro del NOC |
 | WAYPOINT / LINK | puntos y tramos de "Ir a" | metros | cada tramo cabe con un cuerpo de 0,26 m de radio | Dijkstra evita las puertas cerradas |
 
-Reglas que verifican las pruebas: cada punto cae en su zona; el escritorio y los racks no se pisan; una puerta cerrada no se atraviesa; al chocar el operador se desliza por la pared; desde el escritorio hay camino caminable a cada destino y el operador llega sin trabarse; con las dos puertas cerradas no hay salida.
+Reglas que verifican las pruebas: cada punto cae en su zona; el escritorio y los racks no se pisan; una puerta cerrada no se atraviesa; al chocar el operador se desliza por la pared; desde el escritorio hay camino caminable a cada destino y el operador llega sin trabarse; la puerta de vidrio del NOC lleva directo a la sala de cómputo aunque las dos puertas laterales estén cerradas.
+
+## 10. Turno de día, oscuridad y guía
+
+| Entidad | Campo | Tipo | Regla |
+|---|---|---|---|
+| SHIFT | `startHour` = 8, `dread.urgencyWeight` = 0,6, `penaltyDecayPerMinute` = 0 | número | la urgencia oscurece hasta 60 %; cada tarea vencida deja oscuridad permanente |
+| SESSION_STATE | `lossReason` | `threat \| darkness \| null` | con la oscuridad en 0,985 el turno se pierde |
+| MISSION_STEP | `target` | `desk \| cold-aisle \| rack-d3 \| electrical-room \| switchboard \| ats` | dónde se hace el paso (baliza y "Llévame") |
+| BACKUP_STATE | `linkUp` | `boolean` | sin el cable del rack D3 la copia en la nube no se reintenta |
+| PLAYER_STATE | `seated` al empezar | `boolean` = `false` | el turno empieza de pie; sentarse es opcional (E junto a la silla) y W, ↑ o R levantan en cualquier momento |
+| SAVE (v2) | `settings.voice` | `boolean` | migración 1 → 2: se agrega activada sin perder el progreso |
+| VOICE_LINES | `schemaVersion`, `description`, `lines` | `1`, texto, mapa `"PERSONAJE\|texto"` → `voice/<12 hex>.mp3` | cada línea del guion y de la narración tiene grabación; cada archivo existe en `public/voice` (F58, S-18) |
+
+La amenaza duerme mientras la tensión esté bajo 0,35 (con luz no se mueve ni ataca); un apagón la despierta igual.

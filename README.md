@@ -13,10 +13,14 @@ Las empresas no dejan entrar a estudiantes a una sala de cómputo, ni se puede p
 
 ## Funcionalidades
 Hechas (turno 1 "El corte", jugable de principio a fin):
-- **Hoja de turno con plazos reales**: cinco tareas entre las 22:00 y las 06:00 (recibir el turno, ronda de temperatura, corte de energía, respaldo nocturno y un acceso sin orden de trabajo). Cada una tiene pasos, contexto, tres pistas que cuestan puntos y una explicación al cumplirla o al vencer.
+- **Turno de día que se oscurece si fallas**: el turno va de 08:00 a 16:00 con el edificio iluminado. Cada tarea que se acerca a su plazo oscurece la escena y cada tarea vencida deja oscuridad permanente; si la luz se apaga del todo, pierdes. En la oscuridad despierta la amenaza.
+- **Guía hacia cada tarea**: la línea "Ahora" dice el paso que toca, una baliza marca el lugar en 3D y "Llévame" (G) camina hasta allí. Barras de luz, de tareas cumplidas y de pasos de cada tarea.
+- **Introducción y voces humanas**: antes de empezar se explica qué hacer, cómo se gana y cómo se pierde. Rosa, Wilson, Carmen, Andrés, la llamada del hospital y el narrador hablan con voces grabadas de antemano con Kokoro-82M (Apache-2.0): suenan naturales en cualquier navegador y sin conexión. Si una frase no tiene grabación, la lee la voz del navegador.
+- **Tareas físicas**: por ejemplo, reconectar el cable de red del servidor de respaldo en el rack D3 antes de reintentar la copia en la nube.
+- **Hoja de turno con plazos reales**: cinco tareas que se abren entre las 08:00 y las 12:13 (recibir el turno, ronda de temperatura, corte de energía, verificar el respaldo nocturno y un acceso sin orden de trabajo). Cada una tiene pasos, contexto, tres pistas que cuestan puntos y una explicación al cumplirla o al vencer.
 - **El plazo es la física**: en el corte, el tiempo disponible es la autonomía del UPS (energía ÷ carga); bajar cargas no críticas lo alarga y el ATS en manual explica por qué el generador no entró.
 - **Tensión que se ve y se oye**: al acercarse un plazo crecen la niebla, el parpadeo suave de las luces, la pérdida de color, el tinte rojo, el latido y un dron grave. Todo bajo 3 cambios por segundo (WCAG 2.3.1).
-- **Caminas por el Nodo en primera o tercera persona**: un operador con chaleco de alta visibilidad y linterna recorre el NOC, los pasillos, la recepción, la sala de cómputo y la sala eléctrica, con colisiones contra paredes y puertas. Teclado (WASD), ratón o pantalla táctil (palanca virtual); "Ir a" lo hace caminar solo, para quien juega solo con teclado.
+- **Caminas por el Nodo en primera o tercera persona, a donde quieras**: empiezas de pie; sentarte al escritorio es opcional (E junto a la silla) y W, ↑ o R te levantan en cualquier momento. Un operador con chaleco de alta visibilidad y linterna recorre el NOC, los pasillos, la recepción, la sala de cómputo (entrando por la puerta de vidrio del NOC) y la sala eléctrica, con colisiones contra paredes y puertas. Teclado (WASD), ratón o pantalla táctil (palanca virtual); "Ir a" lo hace caminar solo, para quien juega solo con teclado.
 - **Equipos que se usan de verdad**: en el pasillo frío, cámara térmica, baldosas y paneles ciegos; en la sala eléctrica, tablero de cargas, ATS y luces de fuente; en el NOC, puertas, luces y monitor. Te acercas, apuntas y pulsas E (o tocas), y cada acción también tiene un botón accesible.
 - **Menú de videojuego**: advertencia de contenido, menú sobre la escena 3D (con la figura esperando al fondo del pasillo), dificultad, ajustes, controles y créditos; tipografía Cormorant Garamond y Jost, sin íconos.
 - **Monitor con consolas**: cámaras con visión nocturna, consola de respaldos (regla 3-2-1), bitácora de accesos y mesa de servicio con matriz impacto × urgencia.
@@ -26,7 +30,7 @@ Hechas (turno 1 "El corte", jugable de principio a fin):
 - **Adaptable**: tres dificultades (Aprendiz, Operador, Turno real), sustos desactivables, reducir movimiento, subtítulos, teclado completo, celular horizontal y escritorio, resolución adaptativa, cámara en primera o tercera persona.
 - **Guardado local con suma de verificación y migraciones**: si alguien edita el progreso, el juego lo detecta y empieza de cero sin romperse.
 
-Planificadas: más turnos, expediente técnico, tablero de evidencias, voces, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
+Planificadas: más turnos, expediente técnico, tablero de evidencias, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
 
 ## Arquitectura
 ```mermaid
@@ -48,7 +52,7 @@ flowchart LR
 | Lenguaje y build | TypeScript 6.0 + Vite 8 | Tipado estricto y sitio estático para GitHub Pages |
 | Simulación | TypeScript puro + Valibot | Determinista con semilla y validable con pruebas |
 | Guion | ink + inkjs 2.4 | Los guionistas editan en Inky sin tocar código |
-| Audio | Web Audio + ZzFX | Zumbido de 60 Hz, ventiladores y efectos sintetizados, sin archivos de terceros |
+| Audio | Web Audio + ZzFX; voces en MP3 | Zumbido de 60 Hz, ventiladores y efectos sintetizados, sin archivos de terceros; voces grabadas con Kokoro-82M que no envían texto a ningún servicio |
 | Pruebas | Vitest, fast-check, Playwright, axe-core | Unitarias, por propiedades, de punta a punta y de accesibilidad |
 
 ## Modelo de datos
@@ -112,6 +116,7 @@ GitHub Pages con GitHub Actions (fase 9). Límites verificados: sitio publicado 
 - Rangos térmicos: ASHRAE TC 9.9, *Thermal Guidelines for Data Processing Environments*, 5.ª ed. (2021); valores citados con palabras propias.
 - Infraestructura: ANSI/TIA-942-C (2024). Gestión de servicios: ITIL® (Version 5); ITIL® es marca registrada de AXELOS Limited (grupo PeopleCert).
 - Fuentes tipográficas: Cormorant Garamond y Jost (SIL OFL 1.1), autoalojadas con Fontsource.
+- Voces: grabadas con el modelo Kokoro-82M v1.0 (Apache-2.0, entrenado con audio permisivo) mediante kokoro-onnx (MIT). espeak-ng (GPL-3.0) solo se usa en la computadora que graba y no forma parte del juego. Para regenerarlas: [tools/voces/README.md](tools/voces/README.md).
 - Lista completa con enlaces y fechas en [docs/investigacion.md](docs/investigacion.md).
 
 ## Autor

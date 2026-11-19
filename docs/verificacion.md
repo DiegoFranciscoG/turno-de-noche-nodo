@@ -27,8 +27,8 @@ Todas las dependencias se instalan con versión exacta (`save-exact`), sin rango
 ## b) Kokoro-82M (voces)
 - Licencia de los pesos: Apache-2.0; entrenado con audio permisivo; los datos CC BY usados son japoneses y franceses, no españoles (F15).
 - Voces en español: `ef_dora` (femenina), `em_alex` y `em_santa` (masculinas), con `lang_code='e'` y espeak-ng `es`. Kokoro no publica calificación de calidad para ellas (F16).
-- Generación sin conexión: el paquete `kokoro` de PyPI exige Python < 3.13 y tu equipo tiene 3.13. Opción recomendada: `kokoro-onnx` 0.6.1 (MIT, admite 3.13, sin PyTorch) más espeak-ng (GPL-3.0, solo en tu computadora, no se distribuye). Salida en Opus con respaldo AAC (R-W05).
-- Pendiente para la fase 8: descargar el modelo (unos 300 MB) requiere tu permiso; antes se escuchan las tres voces.
+- Generación sin conexión: el paquete `kokoro` de PyPI exige Python < 3.13 y tu equipo tiene 3.13. Opción recomendada: `kokoro-onnx` 0.6.1 (MIT, admite 3.13, sin PyTorch) más espeak-ng (GPL-3.0, solo en tu computadora, no se distribuye). Salida final en MP3 mono (corrección 10 de investigacion.md).
+- Hecho el 18-nov-2026, con tu permiso: se descargó la versión int8 del modelo (88 MB) y las voces (27 MB) desde F58 a una carpeta temporal fuera del repositorio, se grabaron las 34 frases del turno 1 (1,5 MB en `public/voice/`) y el modelo no se distribuye. El SHA-256 de ambos archivos está en `tools/voces/README.md`.
 
 ## c) Licencias de arte y fuentes
 | Recurso | Licencia | Fuente | Estado |

@@ -64,6 +64,9 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | F54 | NFPA — respuestas a comentarios públicos de NFPA 110 (ciclo 2024, comité EPS-AAA) | https://docinfofiles.nfpa.org/files/AboutTheCodes/110/110_A2024_EPS_AAA_FD_PIResponses.pdf | 2026-11-17 | Tabla 4.1(b): un sistema "Tipo 10" restablece la energía en 10 s o menos. Si un UPS sostiene la carga crítica, no es obligatorio que el generador entre en menos de 10 s: la capacidad de las baterías fija cuánto tiempo hay para que entre |
 | F55 | npm — paquete `@fontsource/cormorant-garamond` | https://www.npmjs.com/package/@fontsource/cormorant-garamond | 2026-11-18 | Versión 5.3.0, licencia SIL OFL 1.1 (metadatos del registro); títulos y voces del rediseño |
 | F56 | npm — paquete `@fontsource/jost` | https://www.npmjs.com/package/@fontsource/jost | 2026-11-18 | Versión 5.3.0, licencia SIL OFL 1.1 (metadatos del registro); textos de la interfaz |
+| F57 | W3C — *Web Speech API* (informe del grupo comunitario) | https://webaudio.github.io/web-speech-api/ | 2026-11-18 | `speechSynthesis` lee texto con las voces del navegador; cada voz indica si es local (`localService`). El juego prefiere voces locales: el texto no sale del equipo y funciona sin conexión. Desde que hay voces grabadas (F58) es solo el respaldo para frases sin grabación |
+| F58 | kokoro-onnx — publicación `model-files-v1.0` | https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 | 2026-11-18 | `kokoro-v1.0.int8.onnx` (88 MB) y `voices-v1.0.bin` (27 MB) de Kokoro v1.0. La publicación no trae sumas de verificación: el SHA-256 de los archivos usados queda en `tools/voces/README.md` |
+| F59 | caniuse — formato MP3 (datos del repositorio Fyrd/caniuse) | https://caniuse.com/mp3 | 2026-11-18 | Las versiones actuales de Chrome, Edge, Firefox, Safari (macOS e iOS), Chrome para Android y Samsung Internet reproducen MP3 |
 
 ## 2. Reglas derivadas
 
@@ -129,7 +132,7 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | R-W02 | CSP en etiqueta `meta`, como primer elemento después de `charset`; `frame-ancestors` no aplica por esa vía | Build de producción |
 | R-W03 | `assetsInlineLimit: 0` para no generar URIs `data:` de fuentes o imágenes y mantener una CSP estricta | Configuración de Vite |
 | R-W04 | Registrar el service worker con `injectRegister: 'script'` (archivo externo), nunca `inline` | Fase 9 (PWA) |
-| R-W05 | Voces en Opus con respaldo AAC para Safari antiguos; Phaser elige el primer formato reproducible | Fase 8 |
+| R-W05 | Voces en Opus con respaldo AAC para Safari antiguos; Phaser elige el primer formato reproducible | Reemplazada en el turno 1 por MP3 (corrección 10) |
 
 ### 2.9 Juego de terror en 3D (F47 a F53)
 | Regla | Contenido | Uso |
@@ -154,6 +157,7 @@ El juego no trata datos personales: no hay cuentas, formularios, analítica ni c
 7. **Kokoro (F15 a F19)**: el paquete `kokoro` de PyPI no funciona con Python 3.13 (la versión instalada). Opciones: `kokoro-onnx` 0.6.1 (MIT, admite 3.13) o un entorno con Python 3.12. espeak-ng (GPL-3.0) se usa solo en la máquina del desarrollador y no se distribuye. Las voces en español no tienen calificación de calidad publicada: hay que escucharlas antes de decidir.
 8. **Marca ITIL (F33)**: la marca registrada figura a nombre de AXELOS Limited, del grupo PeopleCert.
 9. **PUE (F42)**: ISO/IEC 30134-2 tiene edición 2026, que reemplaza a la de 2016.
+10. **Formato de las voces (F26, F59)**: el plan pedía Opus con respaldo AAC. Las 34 frases del turno 1 se graban en MP3 mono: un solo archivo por frase que reproducen todos los navegadores actuales (F59), 1,5 MB en total. Opus se reconsidera si el audio crece en los turnos siguientes.
 
 ## 4. Supuestos (no verificados)
 - **S-01** Altitud del Nodo Tomebamba = 2550 m. Para Cuenca encontré 2535–2560 m en fuentes secundarias, sin fuente oficial del GAD Municipal ni del IGM. Es un parámetro de datos, fácil de corregir.
@@ -171,5 +175,6 @@ El juego no trata datos personales: no hay cuentas, formularios, analítica ni c
 - **S-15** Tiempos de ejecución de los trabajos de respaldo y cargas por circuito del tablero: valores didácticos para el turno 1.
 - **S-16** El UPS pita mientras está en batería y más seguido con poca autonomía: comportamiento habitual de estos equipos; el intervalo exacto (aquí 2 s y 1 s) depende del fabricante.
 - **S-17** La bitácora de accesos, las tarjetas y sus titulares son ficticios; no representan a ninguna persona real (LOPDP).
+- **S-18** Pronunciación de las voces en español (`ef_dora`, `em_alex`, `em_santa`): Kokoro no publica calificación de calidad para ellas (F16); se eligieron escuchándolas. Las voces son sintéticas y no imitan a ninguna persona real; conviene que un hablante nativo revise la pronunciación de siglas como UPS o ATS.
 - **S-13** Las cámaras de seguridad con infrarrojo hacen brillar las cintas reflectivas: efecto conocido de la retrorreflexión; se presenta como recurso visual, sin afirmación técnica en el expediente.
 - **S-10** Compatibilidad entre Inky 0.15.2 (ink 1.2.1) e inkjs 2.4.0: la tabla oficial llega hasta ink 1.2.0 ↔ inkjs 2.3.0. Mitigación: el guión se compila durante el build con el compilador de inkjs 2.4.0, el mismo motor que lo ejecuta.
