@@ -67,6 +67,17 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 | F57 | W3C — *Web Speech API* (informe del grupo comunitario) | https://webaudio.github.io/web-speech-api/ | 2026-11-18 | `speechSynthesis` lee texto con las voces del navegador; cada voz indica si es local (`localService`). El juego prefiere voces locales: el texto no sale del equipo y funciona sin conexión. Desde que hay voces grabadas (F58) es solo el respaldo para frases sin grabación |
 | F58 | kokoro-onnx — publicación `model-files-v1.0` | https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 | 2026-11-18 | `kokoro-v1.0.int8.onnx` (88 MB) y `voices-v1.0.bin` (27 MB) de Kokoro v1.0. La publicación no trae sumas de verificación: el SHA-256 de los archivos usados queda en `tools/voces/README.md` |
 | F59 | caniuse — formato MP3 (datos del repositorio Fyrd/caniuse) | https://caniuse.com/mp3 | 2026-11-18 | Las versiones actuales de Chrome, Edge, Firefox, Safari (macOS e iOS), Chrome para Android y Samsung Internet reproducen MP3 |
+| F60 | IETF — RFC 7938 *Use of BGP for Routing in Large-Scale Data Centers* (ago-2016), §3.2 | https://www.rfc-editor.org/rfc/rfc7938 | 2026-11-19 | La topología Clos plegada se conoce como red "Leaf and Spine": "spine" es la etapa central y "leaf" la de entrada y salida, donde se conectan los servidores; crece a lo ancho con switches iguales |
+| F61 | IETF — RFC 5905 *Network Time Protocol Version 4* | https://www.rfc-editor.org/rfc/rfc5905 | 2026-11-19 | Protocolo estándar para sincronizar los relojes de los equipos de una red. El juego lo usa para enseñar que dos bitácoras solo se pueden ordenar juntas si sus relojes están sincronizados |
+| F62 | IETF — RFC 950 *Internet Standard Subnetting Procedure* | https://www.rfc-editor.org/rfc/rfc950 | 2026-11-19 | Direcciones especiales: todo ceros significa "esta red" y todo unos, "todos los equipos" (difusión). Por eso en una /24 quedan 254 direcciones para equipos |
+| F63 | Juniper Networks — documentación de Junos: *802.1Q VLAN IDs and Ethernet Interface Types* | https://www.juniper.net/documentation/us/en/software/junos/multicast-l2/topics/concept/ethernet-802-1q-vlan-id-by-interface-type.html | 2026-11-19 | El identificador de VLAN de 802.1Q tiene 12 bits; el 0 marca solo prioridad y el 4095 está reservado, así que las VLAN usables van de 1 a 4094 (coincide con los manuales de HP; el texto de IEEE 802.1Q no se consultó) |
+| F64 | CISA — *#StopRansomware Guide* | https://www.cisa.gov/stopransomware/ransomware-guide | 2026-11-19 | Mantener respaldos fuera de línea y cifrados, y probar con regularidad que se pueden restaurar. Las copias automáticas en la nube pueden no bastar: si los archivos locales se dañan, se sincronizan y sobrescriben los buenos. La guía no pide explícitamente copias "inmutables" |
+| F65 | ENERGY STAR (EPA y DOE) — *Manage Airflow for Cooling Efficiency* | https://www.energystar.gov/products/data_center_equipment/16-more-ways-cut-energy-waste-data-center/manage-airflow-cooling | 2026-11-19 | Los paneles ciegos tapan los espacios vacíos del rack para que el aire frío pase por los equipos y no por encima o por debajo; las estrategias principales son pasillo frío y caliente, contención y enfriamiento en fila |
+| F66 | NHS England — *Using five whys to review a simple problem* (QSIR) y manual *Five whys* del Improvement Hub | https://www.england.nhs.uk/improvement-hub/wp-content/uploads/sites/44/2015/08/learning-handbook-five-whys.pdf | 2026-11-19 | Se pregunta "¿por qué?" una y otra vez; cinco es una regla práctica (pueden ser menos o más). Es una herramienta básica para problemas simples: sola no alcanza para investigar fallas de sistemas complejos |
+| F67 | Fluke Networks (fabricante de certificadores) — *Twisted Pair Cabling and 10 Gigabit Cabling* | https://www.flukenetworks.com/expertise/learn-about/twisted-pair-cabling-and-10-gigabit-cabling | 2026-11-19 | Una certificación de cobre mide mapa de cableado, longitud, pérdida de inserción, NEXT y PS NEXT, retardo de propagación y diferencia de retardo. Es documentación del fabricante; los límites exactos de TIA-568.2-D no se consultaron |
+| F68 | *Cabling Installation & Maintenance* — *A standards-based design in the data center* | https://cablinginstall.com/home/article/16467062/a-standardsbased-design-in-the-data-center | 2026-11-19 | Espacios de TIA-942: cuarto de entrada, MDA, HDA, ZDA (opcional) y EDA (filas de equipos). Revista del sector, fuente secundaria: refuerza S-02 sin el texto de la norma |
+| F69 | AKCP y *Cabling Installation & Maintenance* sobre ANSI/TIA-606-D | https://www.akcp.com/2025/04/07/data-center-cable-labeling-standards/ | 2026-11-19 | 606-D (2021) pide un identificador único para cada componente administrado (cables, espacios, terminaciones) y un registro que lo describa; los gabinetes se ubican por coordenadas de la cuadrícula del piso. Fuentes secundarias (S-19) |
+| F70 | *EC&M* — *Emergency Power Off Systems Explained* (NEC 645 y NFPA 75) | https://www.ecmweb.com/design/article/20903758/emergency-power-off-systems-explained | 2026-11-19 | El paro de emergencia (EPO) de una sala de TI corta la energía de los equipos de TI y del aire acondicionado dedicado de la sala. Revista del sector, fuente secundaria (S-05) |
 
 ## 2. Reglas derivadas
 
@@ -147,6 +158,18 @@ Convención: **F-xx** = fuente, **R-xx** = regla derivada que usa el juego, **S-
 ### 2.10 Privacidad (F45)
 El juego no trata datos personales: no hay cuentas, formularios, analítica ni cookies. El progreso guardado en el dispositivo no identifica a nadie. Así se cumple la minimización de datos de la LOPDP por diseño.
 
+### 2.11 Capítulos de la campaña (F27, F40, F41, F44, F60 a F70)
+| Regla | Contenido | Capítulo |
+|---|---|---|
+| R-C01 | Al servidor le importa el aire de su entrada; los paneles ciegos evitan que el aire frío se escape sin pasar por los equipos (F27, F65) | 1 · Calor en la fila C |
+| R-C02 | Autonomía = energía ÷ carga (R-E02); PUE = energía total ÷ energía de TI (R-E01); N+1 y 2N con la definición habitual (S-03) | 2 · El corte |
+| R-C03 | Enlace permanente de cobre de hasta 90 m y canal de hasta 100 m (F44); la certificación mide mapa de cableado, longitud, pérdida de inserción y NEXT (F67); cada componente lleva identificador único y registro (F69, S-19) | 3 · Etiquetas cruzadas |
+| R-C04 | Spine-leaf = Clos plegada (F60); VLAN usables de 1 a 4094 (F63); una /24 deja 254 direcciones para equipos (F62); una MAC con el bit local no trae fabricante (F39) | 4 · La VLAN fantasma |
+| R-C05 | Las bitácoras de distintos equipos solo se ordenan juntas con relojes sincronizados (F61); incidente, cambio y configuración son prácticas distintas de ITIL (F32) | 5 · Cambio sin permiso |
+| R-C06 | 3-2-1 (F41); RPO y RTO (F40); copias fuera de línea y pruebas de restauración; la sincronización automática puede copiar también el daño (F64) | 6 · Respaldo de medianoche |
+| R-C07 | Detección temprana de humo; el EPO apaga todos los equipos de TI y el aire de la sala, así que primero se aísla solo el circuito afectado (F70, S-05); agentes limpios vigentes (F34, F35) | 7 · Humo en la sala |
+| R-C08 | Cinco porqués como guía, no como regla (F66); cadena de custodia: registro cronológico de quién tuvo la evidencia (F40) | 8 · El informe |
+
 ## 3. Correcciones al plan original
 1. **Humedad (F27)**: el plan dice "máximo 60 % de humedad relativa", que es el valor de la edición 2015. La 5.ª edición (2021) permite hasta 70 % si la corrosión medida es baja y pide 50 % o menos si es alta.
 2. **Cableado (F29)**: el plan dice que TIA-942-C "recomienda al menos dos cables" de cobre 6A. El documento de TIA dice que **exige** dos cables 6A o superior **para puntos de acceso inalámbricos** de alto rendimiento y **recomienda** dos fibras en horizontal y backbone.
@@ -161,14 +184,14 @@ El juego no trata datos personales: no hay cuentas, formularios, analítica ni c
 
 ## 4. Supuestos (no verificados)
 - **S-01** Altitud del Nodo Tomebamba = 2550 m. Para Cuenca encontré 2535–2560 m en fuentes secundarias, sin fuente oficial del GAD Municipal ni del IGM. Es un parámetro de datos, fácil de corregir.
-- **S-02** Nombres de espacios sala de entrada, ZDA y EDA de TIA-942 (el texto normativo es de pago; MDA, IDA y HDA sí están verificados en F29).
-- **S-03** Definiciones de N, N+1, 2N, ATS, UPS y autonomía de baterías: se verifican con fuente oficial en la fase 2.
+- **S-02** Nombres de espacios sala de entrada, ZDA y EDA de TIA-942 (el texto normativo es de pago; MDA, IDA y HDA sí están verificados en F29). Una revista del sector los confirma (F68), sin ser la norma.
+- **S-03** Definiciones de N, N+1 y 2N: el guion usa las habituales (N es lo necesario, N+1 suma un equipo de reserva, 2N duplica el sistema completo). Solo se encontraron fuentes secundarias, no el documento de Uptime Institute. La autonomía ya está verificada (R-E02).
 - **S-04** Prioridad de incidentes como matriz impacto × urgencia: práctica habitual de gestión de servicios; la guía oficial de ITIL es de pago. Se verifica en la fase 6 o con revisión docente.
-- **S-05** Protocolo contra incendios (paro de emergencia, desconexión de energía al descargar el agente, detección temprana): se verifica con NFPA 75 (2024) en la fase 7 y con revisión docente.
-- **S-06** Técnica de los cinco porqués: no tiene una norma única; se elige fuente en la fase 7.
+- **S-05** Protocolo contra incendios (paro de emergencia, desconexión de energía al descargar el agente, detección temprana): una revista del sector describe el EPO según NEC 645 y NFPA 75 (F70), pero el texto de NFPA 75 (2024) no se consultó. Requiere revisión docente.
+- **S-06** Técnica de los cinco porqués: resuelto con la guía de NHS England (F66).
 - **S-07** GitHub Pages no permite definir cabeceras HTTP propias: la documentación oficial no ofrece esa opción. Por eso la CSP va en `meta`.
 - **S-08** Frecuencia (60 Hz) y tensiones nominales de la red eléctrica en Ecuador: se verifican con la entidad reguladora en la fase 2.
-- **S-09** Copias inmutables como control frente a ransomware: se verifica con fuente oficial en la fase 6.
+- **S-09** Copias inmutables como control frente a ransomware: CISA no las pide explícitamente (F64). El capítulo 6 usa copias fuera de línea, que sí recomienda.
 - **S-11** Cerraduras magnéticas que se liberan al faltar la energía (diseño "a prueba de fallas" para la evacuación): se verifica con la norma de seguridad humana correspondiente en la fase 7.
 - **S-12** Valores del UPS del nodo (5,6 kWh útiles y 5,6 kW de carga, es decir, 60 minutos de juego de autonomía): son didácticos, elegidos para que el corte se pueda resolver con calma; un UPS real de sala suele durar menos minutos. No describen un equipo real.
 - **S-14** El generador del juego tarda 2 minutos de juego en tomar la carga después de pasar el ATS a automático. Es una simplificación que incluye el arranque y la verificación del operador; un sistema Tipo 10 real entra en 10 s (F54).
@@ -176,5 +199,8 @@ El juego no trata datos personales: no hay cuentas, formularios, analítica ni c
 - **S-16** El UPS pita mientras está en batería y más seguido con poca autonomía: comportamiento habitual de estos equipos; el intervalo exacto (aquí 2 s y 1 s) depende del fabricante.
 - **S-17** La bitácora de accesos, las tarjetas y sus titulares son ficticios; no representan a ninguna persona real (LOPDP).
 - **S-18** Pronunciación de las voces en español (`ef_dora`, `em_alex`, `em_santa`): Kokoro no publica calificación de calidad para ellas (F16); se eligieron escuchándolas. Las voces son sintéticas y no imitan a ninguna persona real; conviene que un hablante nativo revise la pronunciación de siglas como UPS o ATS.
+- **S-19** Detalles de ANSI/TIA-606-D (clases de administración, formato exacto de los identificadores): solo fuentes secundarias (F69). El guion se limita a "cada cable tiene un identificador único y un registro".
+- **S-20** Repartir la carga entre los circuitos A y B para que uno solo aguante si el otro cae: práctica habitual sin fuente oficial consultada; el guion solo lo plantea como razonamiento ("si los dos van llenos, uno solo no alcanza").
+- **S-21** El misterio (un servidor de minería escondido, un contratista, sus horarios) es ficción: ninguna persona ni empresa del juego existe.
 - **S-13** Las cámaras de seguridad con infrarrojo hacen brillar las cintas reflectivas: efecto conocido de la retrorreflexión; se presenta como recurso visual, sin afirmación técnica en el expediente.
 - **S-10** Compatibilidad entre Inky 0.15.2 (ink 1.2.1) e inkjs 2.4.0: la tabla oficial llega hasta ink 1.2.0 ↔ inkjs 2.3.0. Mitigación: el guión se compila durante el build con el compilador de inkjs 2.4.0, el mismo motor que lo ejecuta.
