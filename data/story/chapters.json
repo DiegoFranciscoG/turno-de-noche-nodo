@@ -45,6 +45,51 @@
       "rules": ["R-E01", "R-E02", "R-E03", "R-E04", "R-C02", "S-03", "S-20"],
       "missions": ["transfer_test", "ups_autonomy", "pdu_balance"],
       "clues": ["c7_circuito_b"]
+    },
+    {
+      "number": 3,
+      "id": "chapter-3",
+      "title": "Etiquetas cruzadas",
+      "script": "story/chapters/chapter-3.ink",
+      "learns": [
+        "Cada cable lleva un identificador único y su registro",
+        "Seguir un cable con el localizador de tonos",
+        "Certificar un enlace: mapa de cableado, longitud, pérdida y diafonía",
+        "Enlace permanente de hasta 90 m y canal de hasta 100 m"
+      ],
+      "rules": ["R-I06", "R-C03", "S-19"],
+      "missions": ["trace_cable", "patch_map", "certify_link"],
+      "clues": ["etiquetas_cambiadas", "puerto_fuera_de_plano"]
+    },
+    {
+      "number": 4,
+      "id": "chapter-4",
+      "title": "La VLAN fantasma",
+      "script": "story/chapters/chapter-4.ink",
+      "learns": [
+        "Red spine-leaf: cada leaf sube a todos los spine",
+        "VLAN de gestión y los identificadores de 1 a 4094",
+        "Direcciones de una /24 para equipos",
+        "Tabla MAC contra inventario; una MAC administrada localmente no dice de quién es"
+      ],
+      "rules": ["R-N01", "R-N02", "R-C04"],
+      "missions": ["read_terminal", "subnet_calc", "mac_table"],
+      "clues": ["mac_sin_registro"]
+    },
+    {
+      "number": 5,
+      "id": "chapter-5",
+      "title": "Cambio sin permiso",
+      "script": "story/chapters/chapter-5.ink",
+      "learns": [
+        "Incidente o cambio",
+        "Prioridad con la matriz de impacto y urgencia",
+        "Relojes sincronizados para ordenar las bitácoras",
+        "Registro de cambios: lo que no se aprobó no debió pasar"
+      ],
+      "rules": ["R-G01", "R-C05", "S-04"],
+      "missions": ["ticket_triage", "timeline", "change_review"],
+      "clues": ["tarjeta_0213", "tarea_sin_aprobar"]
     }
   ]
 }

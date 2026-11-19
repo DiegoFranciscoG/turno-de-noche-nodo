@@ -31,7 +31,7 @@ Mauricio tenía acceso legítimo para mantener la climatización. Escondió en e
 | 1 | Calor en la fila C | Pasillo frío y caliente, medir en la entrada, límite por altitud, paneles ciegos y baldosas | `thermal_scan`, `tiles_panels`, `c7_inventory` | `c7_calienta_vacio` |
 | 2 | El corte | Prueba de transferencia, ATS, autonomía del UPS, cargas críticas, PUE, N+1, circuitos A y B | `transfer_test`, `ups_autonomy`, `pdu_balance` | `c7_circuito_b` |
 | 3 | Etiquetas cruzadas | Etiquetado y registros, localizador de tonos, certificación, 90 m y 100 m | `trace_cable`, `patch_map`, `certify_link` | `etiquetas_cambiadas`, `puerto_fuera_de_plano` |
-| 4 | La VLAN fantasma | Spine-leaf, VLAN de gestión, subredes, tabla MAC, direcciones administradas localmente | `read_terminal`, `subnet_calc`, `mac_table` | `mac_sin_fabricante` |
+| 4 | La VLAN fantasma | Spine-leaf, VLAN de gestión, subredes, tabla MAC contra inventario, direcciones administradas localmente | `read_terminal`, `subnet_calc`, `mac_table` | `mac_sin_registro` |
 | 5 | Cambio sin permiso | Incidente o cambio, prioridad, relojes sincronizados, registro de cambios | `ticket_triage`, `timeline`, `change_review` | `tarjeta_0213`, `tarea_sin_aprobar` |
 | 6 | Respaldo de medianoche | RPO y RTO, 3-2-1, copias fuera de línea, prueba de restauración | `backup_strategy`, `restore_test` | `bitacoras_en_cinta` |
 | 7 | Humo en la sala | Detección temprana, cuándo no usar el paro de emergencia, aislar un solo circuito | `smoke_alarm`, `isolate_circuit` | `servidor_oculto` |
