@@ -37,3 +37,7 @@ venv/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Herramienta de voces: entorno y lista de frases temporales
+.venv-voces/
+frases.json

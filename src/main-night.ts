@@ -17,6 +17,7 @@ import shiftJson from '../data/shifts/shift-01.json';
 import ashraeJson from '../data/standards/ashrae-tc99-2021.json';
 import charactersJson from '../data/ui/characters.json';
 import nightTextsJson from '../data/ui/night-texts.es.json';
+import voiceLinesJson from '../data/audio/voice-lines.json';
 import storyJson from '../story/shift-01.ink';
 import { atmosphereFor } from './app/atmosphere';
 import { buildContent } from './app/content';
@@ -31,6 +32,7 @@ import {
   NightMissionSchema,
   NightSfxSchema,
   NightTextsSchema,
+  VoiceLinesSchema,
 } from './data/schemas';
 import { browserStorage, loadSave, writeSave, type SaveData } from './save/save-game';
 import type { NightParams } from './sim/night';
@@ -104,7 +106,7 @@ async function boot(): Promise<void> {
   const viewport = document.getElementById('viewport');
   if (!viewport) throw new Error('Falta #viewport');
   const audio = new NightAudio(sfx);
-  const narrator = new Narrator({});
+  const narrator = new Narrator(v.parse(VoiceLinesSchema, voiceLinesJson).lines);
   narrator.setEnabled(save.settings.voice);
 
   // La vista y la interfaz se necesitan entre sí: la vista avisa por estas funciones.

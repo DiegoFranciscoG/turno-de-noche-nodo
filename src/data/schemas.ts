@@ -483,6 +483,13 @@ export const NightSfxSchema = v.object({
   }),
 });
 
+/** Grabaciones de voz: "PERSONAJE|texto" → archivo en public/voice (generadas con Kokoro). */
+export const VoiceLinesSchema = v.object({
+  schemaVersion: v.literal(1),
+  description: uiText,
+  lines: v.record(uiText, v.pipe(v.string(), v.regex(/^voice\/[a-f0-9]{12}\.mp3$/))),
+});
+
 export type NightTextsData = v.InferOutput<typeof NightTextsSchema>;
 export type NightTextKey = keyof NightTextsData['texts'];
 export type NightSfxData = v.InferOutput<typeof NightSfxSchema>;

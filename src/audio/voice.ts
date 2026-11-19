@@ -1,7 +1,8 @@
 /**
- * Voz narrada. Si una frase tiene grabación propia (`lines`), se reproduce como audio del
- * sitio; si no, la lee la síntesis de voz del navegador, que prefiere voces locales: el texto no
- * sale del equipo y funciona sin conexión.
+ * Voz narrada. Cada frase del guion y de la interfaz está grabada de antemano con una voz
+ * neuronal (Kokoro-82M, Apache-2.0) y se reproduce como audio del propio sitio: suena humana
+ * en cualquier navegador y sin conexión. Si una frase no tiene grabación, se usa la síntesis
+ * de voz del navegador como respaldo (prefiere voces locales: el texto no sale del equipo).
  */
 
 const NARRATOR = 'NARRADOR';

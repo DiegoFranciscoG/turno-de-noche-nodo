@@ -27,4 +27,9 @@ export default defineConfig(
     files: ['tests/**/*.ts'],
     rules: { 'no-console': 'off' },
   },
+  {
+    // Herramientas de desarrollo que corren en Node (no forman parte del juego).
+    files: ['tools/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+  },
 );
