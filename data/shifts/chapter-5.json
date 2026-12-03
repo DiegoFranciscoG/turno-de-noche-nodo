@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-5",
+  "title": "Cambio sin permiso",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": {
+        "minutes": 20
+      },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "Hoy no hay que correr: hay que ordenar lo que pasó anoche con las bitácoras de la puerta, del switch y del servidor de respaldo.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": {
+            "fact": "story.handoverRead",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Un incidente es una interrupción; un cambio es algo que alguien decide hacer, con aprobación.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer hoy.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "wrong-priority": "La prioridad sale de la matriz: ¿a cuánta gente afecta y qué tan urgente es para ellos? Lo rápido o lo cercano no cuenta."
+      },
+      "id": "ticket-triage",
+      "title": "Clasificar los tickets",
+      "startsAt": "08:20",
+      "deadline": {
+        "minutes": 30
+      },
+      "concept": "prioridad-de-incidentes",
+      "briefing": "La prioridad sale de una matriz de impacto (a cuánta gente afecta) por urgencia (qué tan pronto hace falta). Así dos operadores deciden lo mismo.",
+      "steps": [
+        {
+          "id": "ticket-priority",
+          "text": "Decide qué ticket se atiende primero",
+          "check": {
+            "fact": "exercise.ticket-priority",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Impacto alto y urgencia alta dan prioridad alta. Lo rápido o lo cercano no cuenta.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Mira a cuánta gente afecta cada ticket.",
+        "El que afecta a todo el hospital y no puede esperar va primero."
+      ],
+      "expire": {
+        "consequence": "Los tickets se atendieron por orden de llegada y el más grave esperó.",
+        "dreadPenalty": 0.15
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "unsynced-clocks": "Cada equipo escribe la hora de su reloj; se pueden comparar solo si todos toman la hora de la misma fuente. Mira de dónde la toman.",
+        "wrong-order": "Ordena por la hora, no por la fila de la tabla: con los relojes sincronizados, la hora manda."
+      },
+      "id": "timeline",
+      "title": "Armar la línea de tiempo de anoche",
+      "startsAt": "09:10",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "relojes-sincronizados",
+      "briefing": "Cada equipo escribe la hora de su propio reloj. Dos bitácoras solo se pueden ordenar juntas si los equipos toman la hora de la misma fuente, con NTP.",
+      "steps": [
+        {
+          "id": "ntp-check",
+          "text": "Comprueba que los relojes están sincronizados",
+          "check": {
+            "fact": "exercise.ntp-check",
+            "equals": true
+          },
+          "target": "desk"
+        },
+        {
+          "id": "timeline-order",
+          "text": "Ordena lo que pasó anoche",
+          "check": {
+            "fact": "exercise.timeline-order",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Con los relojes sincronizados, la línea de tiempo es un hecho: puerta a las 02:13, equipo nuevo en la red a las 02:16, tarea creada a las 02:30.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Primero mira de dónde toma la hora cada equipo.",
+        "Después ordena por la hora, no por la fila de la tabla."
+      ],
+      "expire": {
+        "consequence": "La línea de tiempo quedó sin armar: los hechos siguieron sueltos.",
+        "dreadPenalty": 0.15
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "approved-change": "Ese cambio tiene quién lo pidió y quién lo aprobó. Busca el que no tiene ni lo uno ni lo otro."
+      },
+      "id": "change-review",
+      "title": "Revisar el registro de cambios",
+      "startsAt": "10:10",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "habilitacion-de-cambios",
+      "briefing": "Todo cambio pasa por el registro: quién lo pide, quién lo aprueba y cuándo se hace. Lo que no está ahí no debió pasar.",
+      "steps": [
+        {
+          "id": "change-register",
+          "text": "Encuentra el cambio que nadie aprobó",
+          "check": {
+            "fact": "exercise.change-register",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "La tarea \"limpieza\" no tiene solicitud ni aprobación: es un cambio sin permiso. Se reporta con sus pruebas, sin acusar a nadie todavía.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Revisa quién pidió y quién aprobó cada cambio.",
+        "El que buscas no tiene ni lo uno ni lo otro."
+      ],
+      "expire": {
+        "consequence": "El cambio sin permiso siguió corriendo cada noche.",
+        "dreadPenalty": 0.15
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ticket-priority",
+      "place": "desk",
+      "title": "Mesa de servicio · tickets de la mañana",
+      "prompt": "Con la matriz de impacto y urgencia, ¿cuál se atiende primero?",
+      "tables": [
+        {
+          "caption": "Tickets abiertos",
+          "columns": ["Ticket", "Impacto", "Urgencia"],
+          "rows": [
+            ["Correo del hospital caído", "Alto: todo el hospital", "Alta"],
+            ["Impresora de la oficina 3 sin papel", "Bajo: una oficina", "Baja"],
+            ["Pantalla del NOC parpadea", "Bajo: el NOC", "Media"],
+            ["Contraseña olvidada de un usuario", "Bajo: una persona", "Media"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "mail",
+          "label": "El correo del hospital"
+        },
+        {
+          "id": "printer",
+          "label": "La impresora: es lo más rápido"
+        },
+        {
+          "id": "screen",
+          "label": "La pantalla del NOC: la vemos todo el día"
+        },
+        {
+          "id": "password",
+          "label": "La contraseña: el usuario está esperando"
+        }
+      ],
+      "answer": "mail",
+      "mistake": "wrong-priority",
+      "done": "Prioridad alta: impacto alto y urgencia alta. La matriz decide, no lo rápido ni lo cercano."
+    },
+    {
+      "id": "ntp-check",
+      "place": "desk",
+      "title": "Estado de la hora en los equipos",
+      "prompt": "¿Puedes ordenar juntas las bitácoras de estos tres equipos?",
+      "tables": [
+        {
+          "caption": "Sincronización con NTP",
+          "columns": ["Equipo", "Toma la hora de", "Desfase"],
+          "rows": [
+            ["Control de acceso (puerta)", "ntp-01", "+0,2 s"],
+            ["Switch de gestión", "ntp-01", "−0,1 s"],
+            ["Servidor de respaldo", "ntp-01", "+0,4 s"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "synced",
+          "label": "Sí: los tres usan el mismo servidor NTP"
+        },
+        {
+          "id": "never",
+          "label": "No: cada equipo tiene su propio reloj"
+        },
+        {
+          "id": "same-room",
+          "label": "Solo si están en la misma sala"
+        },
+        {
+          "id": "always",
+          "label": "Sí: las horas escritas siempre sirven"
+        }
+      ],
+      "answer": "synced",
+      "mistake": "unsynced-clocks",
+      "done": "Los tres toman la hora de ntp-01 con menos de un segundo de desfase: sus bitácoras se pueden ordenar juntas."
+    },
+    {
+      "id": "timeline-order",
+      "place": "desk",
+      "title": "Línea de tiempo de anoche",
+      "prompt": "¿Qué pasó primero?",
+      "tables": [
+        {
+          "caption": "Bitácoras (relojes sincronizados)",
+          "columns": ["Fuente", "Hora", "Evento"],
+          "rows": [
+            ["Servidor de respaldo", "02:30", "Se crea la tarea programada \"limpieza\""],
+            ["Control de acceso", "02:13", "La tarjeta 0213 abre la sala de cómputo"],
+            ["Switch de gestión", "02:16", "Aparece una MAC nueva en Gi1/0/22"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "door",
+          "label": "La tarjeta 0213 abrió la sala"
+        },
+        {
+          "id": "mac",
+          "label": "Apareció la MAC nueva en el puerto 22"
+        },
+        {
+          "id": "task",
+          "label": "Se creó la tarea \"limpieza\""
+        }
+      ],
+      "answer": "door",
+      "mistake": "wrong-order",
+      "done": "02:13 la puerta, 02:16 la MAC nueva en el puerto 22, 02:30 la tarea programada."
+    },
+    {
+      "id": "change-register",
+      "place": "desk",
+      "title": "Registro de cambios de anoche",
+      "prompt": "¿Qué cambio no debió pasar?",
+      "tables": [
+        {
+          "caption": "Cambios registrados y encontrados",
+          "columns": ["Cambio", "Pidió", "Aprobó", "Estado"],
+          "rows": [
+            ["CHG-0841 Firmware del UPS", "Don Wilson", "Ing. Rosa Guamán", "Aprobado, 22:00"],
+            [
+              "CHG-0842 Reinicio del switch de borde",
+              "Andrés Ortiz",
+              "Ing. Rosa Guamán",
+              "Aprobado, 23:30"
+            ],
+            ["Tarea \"limpieza\" en respaldo-01", "—", "—", "Sin registro"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "chg-0841",
+          "label": "CHG-0841, el firmware del UPS"
+        },
+        {
+          "id": "chg-0842",
+          "label": "CHG-0842, el reinicio del switch"
+        },
+        {
+          "id": "cleanup",
+          "label": "La tarea \"limpieza\" del servidor de respaldo"
+        }
+      ],
+      "answer": "cleanup",
+      "mistake": "approved-change",
+      "done": "La tarea \"limpieza\" no tiene solicitud ni aprobación: es un cambio sin permiso."
+    }
+  ]
+}

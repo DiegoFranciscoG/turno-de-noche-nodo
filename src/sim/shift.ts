@@ -1,3 +1,4 @@
+import type { ExerciseDef } from './exercises';
 import type { FactName, Facts, FactValue } from './facts';
 
 /**
@@ -78,6 +79,8 @@ export interface ShiftDef {
     readonly urgencyWeight?: number | undefined;
   };
   readonly missions: readonly MissionDef[];
+  /** Ejercicios que las misiones piden resolver (hecho "exercise.<id>"). */
+  readonly exercises?: readonly ExerciseDef[] | undefined;
 }
 
 export type MissionStatus = 'upcoming' | 'active' | 'completed' | 'failed';

@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-3",
+  "title": "Etiquetas cruzadas",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": {
+        "minutes": 20
+      },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "El puerto 14 del patch panel dice ir al C5, pero el C5 no responde por ahí. Rosa quiere que lo compruebes con tus propias manos.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": {
+            "fact": "story.handoverRead",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Una etiqueta la puso una persona; lo que se comprueba en el cable manda. Etiqueta y registro tienen que decir lo mismo.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer hoy.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "wrong-trace": "El tono se cuela a los cables vecinos. El cable es el que pita fuerte y sin dudas, no el que dice la etiqueta."
+      },
+      "id": "trace-cable",
+      "title": "Seguir el cable del puerto 14",
+      "startsAt": "08:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "localizador-de-tonos",
+      "briefing": "El localizador de tonos inyecta una señal en un extremo y la sonda la escucha en el otro. El tono se cuela a los cables vecinos: el bueno es el que pita fuerte y sin dudas.",
+      "steps": [
+        {
+          "id": "go",
+          "text": "Ve al patch panel de la fila C, en el pasillo frío",
+          "check": {
+            "fact": "player.location",
+            "equals": "cold-aisle"
+          },
+          "target": "cold-aisle"
+        },
+        {
+          "id": "tone-trace",
+          "text": "Sigue el cable con la sonda",
+          "check": {
+            "fact": "exercise.tone-trace",
+            "equals": true
+          },
+          "target": "cold-aisle"
+        }
+      ],
+      "debrief": "El cable del puerto 14 llega al C7 y no al C5: alguien cambió las etiquetas.",
+      "hints": [
+        "El patch panel de la fila C está en el pasillo frío.",
+        "La sonda pita en varios racks, pero no igual en todos.",
+        "Elige el rack donde la señal es fuerte y está en un solo cable."
+      ],
+      "expire": {
+        "consequence": "El cable quedó sin seguir: el registro siguió mintiendo.",
+        "dreadPenalty": 0.15
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "record-mismatch": "Etiqueta y registro se corrigen juntos, con lo que se comprobó en el cable. Y lo que no aparece en el plano no se toca sin reportarlo: es evidencia."
+      },
+      "id": "patch-map",
+      "title": "Corregir el registro del patch panel",
+      "startsAt": "09:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "etiquetado-y-registro",
+      "briefing": "Cada cable lleva un identificador único y un registro que lo describe. Si la etiqueta y el registro no coinciden con lo que hay, alguien cambió algo sin documentar.",
+      "steps": [
+        {
+          "id": "patch-records",
+          "text": "Corrige el registro con lo que encontraste",
+          "check": {
+            "fact": "exercise.patch-records",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Etiqueta y registro se corrigen juntos. Lo que no aparece en el plano se reporta, no se toca: puede ser evidencia.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Compara etiqueta, registro y destino real de cada puerto.",
+        "Hay que corregir dos puertos y reportar uno que no debería existir."
+      ],
+      "expire": {
+        "consequence": "El registro quedó como estaba: el próximo que lo lea va a seguir equivocado.",
+        "dreadPenalty": 0.15
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "wrong-certification": "Los 100 m son del canal completo, con los cordones. El enlace permanente llega hasta 90 m, y este mide 97."
+      },
+      "id": "certify-link",
+      "title": "Certificar el enlace del C5",
+      "startsAt": "10:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "certificacion-de-cobre",
+      "briefing": "Un certificador mide mapa de cableado, longitud, pérdida de inserción y diafonía (NEXT). Un enlace permanente de cobre llega hasta 90 m; el canal completo, con los cordones, hasta 100 m.",
+      "steps": [
+        {
+          "id": "go",
+          "text": "Ve al patch panel de la fila C",
+          "check": {
+            "fact": "player.location",
+            "equals": "cold-aisle"
+          },
+          "target": "cold-aisle"
+        },
+        {
+          "id": "certify",
+          "text": "Lee la certificación y decide",
+          "check": {
+            "fact": "exercise.certify",
+            "equals": true
+          },
+          "target": "cold-aisle"
+        }
+      ],
+      "debrief": "El enlace falló por longitud: 97 m en un enlace permanente que admite 90. Se rehace la ruta; aprobarlo por los 100 m del canal sería confundir dos medidas.",
+      "hints": [
+        "Mira qué prueba falló y cuál es su límite.",
+        "Los 100 m incluyen los cordones de los dos extremos.",
+        "Un enlace permanente de más de 90 m no se aprueba: se rehace por el camino corto."
+      ],
+      "expire": {
+        "consequence": "El enlace quedó sin certificar: puede fallar en cualquier momento.",
+        "dreadPenalty": 0.15
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "tone-trace",
+      "place": "cold-aisle",
+      "title": "Localizador de tonos · puerto 14",
+      "prompt": "Pusiste el tono en el puerto 14. ¿A qué rack llega ese cable?",
+      "tables": [
+        {
+          "caption": "Lo que marca la sonda, rack por rack",
+          "columns": ["Rack", "Señal", "Comentario"],
+          "rows": [
+            ["C5", "Media", "Se cuela por el cable vecino"],
+            ["C6", "Débil", "—"],
+            ["C7", "Fuerte", "Sin dudas, en un solo cable"],
+            ["C8", "Media", "Se cuela por el cable vecino"],
+            ["C9", "Débil", "—"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "c5",
+          "label": "Al C5, como dice la etiqueta"
+        },
+        {
+          "id": "c7",
+          "label": "Al C7"
+        },
+        {
+          "id": "c8",
+          "label": "Al C8"
+        },
+        {
+          "id": "cut",
+          "label": "A ninguno: el cable está cortado"
+        }
+      ],
+      "answer": "c7",
+      "mistake": "wrong-trace",
+      "done": "El cable del puerto 14 llega al C7, no al C5: la etiqueta está cambiada."
+    },
+    {
+      "id": "patch-records",
+      "place": "desk",
+      "title": "Registro del patch panel de la fila C",
+      "prompt": "¿Qué corrección deja el registro igual a lo que encontraste?",
+      "tables": [
+        {
+          "caption": "Etiqueta, registro y destino real (localizador)",
+          "columns": ["Puerto", "Etiqueta", "Registro", "Destino real"],
+          "rows": [
+            ["12", "C6", "C6", "C6"],
+            ["13", "C8", "C8", "C8"],
+            ["14", "C5", "C5", "C7"],
+            ["15", "C7", "C7", "C5"],
+            ["22", "Sin etiqueta", "No existe", "Cable conectado"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "labels-only",
+          "label": "Corregir solo las etiquetas de 14 y 15"
+        },
+        {
+          "id": "labels-records-report",
+          "label": "Corregir etiquetas y registro de 14 y 15, y reportar el 22"
+        },
+        {
+          "id": "unplug-22",
+          "label": "Desconectar el 22 sin avisar a nadie"
+        },
+        {
+          "id": "keep",
+          "label": "Dejar todo igual: el registro manda"
+        }
+      ],
+      "answer": "labels-records-report",
+      "mistake": "record-mismatch",
+      "done": "Etiquetas y registro de los puertos 14 y 15 corregidos. El 22 quedó reportado: tiene un cable que no está en ningún plano."
+    },
+    {
+      "id": "certify",
+      "place": "cold-aisle",
+      "title": "Certificador · enlace permanente del C5",
+      "prompt": "¿Qué hay que hacer con este enlace?",
+      "tables": [
+        {
+          "caption": "Resultado de la certificación",
+          "columns": ["Prueba", "Resultado", "Límite"],
+          "rows": [
+            ["Mapa de cableado", "Correcto", "Pin a pin"],
+            ["Longitud", "97 m", "90 m (enlace permanente)"],
+            ["Pérdida de inserción", "Dentro del límite", "Según la categoría"],
+            ["NEXT", "Dentro del límite", "Según la categoría"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "connector",
+          "label": "Cambiar el conector RJ45"
+        },
+        {
+          "id": "reroute",
+          "label": "Rehacer la ruta: pasa de los 90 m"
+        },
+        {
+          "id": "approve",
+          "label": "Aprobarlo: el canal llega a 100 m"
+        },
+        {
+          "id": "brand",
+          "label": "Cambiar el cable por otra marca"
+        }
+      ],
+      "answer": "reroute",
+      "mistake": "wrong-certification",
+      "done": "Enlace rechazado por longitud y reportado para rehacer la ruta por el camino corto."
+    }
+  ]
+}

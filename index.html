@@ -233,6 +233,11 @@
         <p id="logbook-status" class="station-note" aria-live="polite"></p>
       </section>
 
+      <section id="station-exercises" class="station" aria-labelledby="exercises-title" hidden>
+        <h2 id="exercises-title"></h2>
+        <div id="exercise-list"></div>
+      </section>
+
       <section id="cctv" class="cctv" hidden>
         <div id="monitor-tabs" class="monitor-tabs" role="tablist"></div>
         <div id="panel-cameras" class="monitor-panel" role="tabpanel">
@@ -243,6 +248,7 @@
           <p id="backup-rule" class="console-rule"></p>
           <ul id="backup-jobs" class="console-list"></ul>
         </div>
+        <div id="panel-tasks" class="monitor-panel console" role="tabpanel" hidden></div>
         <div id="panel-plan" class="monitor-panel console" role="tabpanel" hidden>
           <p id="plan-help" class="console-rule"></p>
           <div id="plan-map" class="plan-map"></div>

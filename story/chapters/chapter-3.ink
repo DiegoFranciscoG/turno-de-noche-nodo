@@ -1,14 +1,8 @@
 // Capítulo 3 · Etiquetas cruzadas
 // Aprende: identificador y registro de cada cable (S-19), localizador de tonos, certificación de
 // cobre y los 90 m del enlace permanente (R-I06, R-C03).
-// Entradas: handover, trace_cable, patch_map, certify_link y closing. Convenciones: docs/guion.md.
-
-// El juego escribe aquí los valores de la partida (dependen de la semilla).
-VAR puerto = "14"
-VAR rack_esperado = "C5"
-VAR rack_real = "C7"
-VAR largo_enlace = "97"
-VAR puerto_oculto = "22"
+// Entradas: handover, trace_cable, trace_cable_done, patch_map, patch_map_done, certify_link,
+// certify_link_done y closing. Convenciones: docs/guion.md.
 
 -> handover
 
@@ -16,7 +10,7 @@ VAR puerto_oculto = "22"
 # fondo: noc
 # musica: rutina
 # voz: presencial
-ROSA: Andrés dice que el puerto {puerto} del patch panel de la fila C va al {rack_esperado}, según la etiqueta. Pero el {rack_esperado} no responde por ahí.
+ROSA: Andrés dice que el puerto 14 del patch panel de la fila C va al C5, según la etiqueta. Pero el C5 no responde por ahí.
 - (pregunta_etiqueta)
 ROSA: La etiqueta dice una cosa y la red hace otra. ¿A cuál le crees?
 * [A la etiqueta: para eso está]
@@ -34,26 +28,32 @@ ROSA: Cada cable tiene que tener un identificador único y su registro. Si no co
 # musica: tension_baja
 # mecanica: localizador_cables
 # voz: chat
-ANDRES: Te escribo desde el chat. Pon el generador de tono en el puerto {puerto} y pasa la sonda por la fila hasta que pite.
+ANDRES: Te escribo desde el chat. Pon el generador de tono en el puerto 14 y pasa la sonda por la fila hasta que pite. El patch panel está en el pasillo frío.
 ANDRES: Yo lo haría, pero mi café se enfrió otra vez. Es el tercer café frío del día.
 - (pregunta_sonda)
-ANDRES: La sonda pita fuerte en dos racks vecinos. ¿Cómo sabes cuál es el cable?
+ANDRES: La sonda va a pitar en racks vecinos. ¿Cómo sabes cuál es el cable?
 * [Busco donde pita más fuerte, cable por cable]
     ANDRES: Eso. Vas acercando la sonda a cada cable hasta que el tono no deja dudas.
-* [Me quedo con el primero que pitó]
+* [Me quedo con el primero que pite]
     ANDRES: El tono se cuela a los cables de al lado. Que pite no basta. ¿Dónde tendría que pitar más fuerte?
     -> pregunta_sonda
 -
+-> END
+
+=== trace_cable_done ===
+# fondo: sala_computo
+# musica: tension_alta
+# voz: chat
 # pista: etiquetas_cambiadas
-ANDRES: ¿Pita en el {rack_real}? ¿No en el {rack_esperado}? Entonces alguien cambió las etiquetas. Y no fui yo: yo etiqueto bonito.
+ANDRES: ¿Pita en el C7? ¿No en el C5? Entonces alguien cambió las etiquetas. Y no fui yo: yo etiqueto bonito.
 -> END
 
 === patch_map ===
-# fondo: sala_computo
+# fondo: noc
 # musica: tension_baja
 # mecanica: mapa_patch_panel
 # voz: radio
-ROSA: Corrige el mapa del patch panel con lo que encontraste. Puerto por puerto.
+ROSA: Corrige el registro del patch panel con lo que encontraste. Lo tienes en el monitor, puerto por puerto.
 - (pregunta_registro)
 ROSA: Si corriges la etiqueta pero no el registro, ¿qué pasa la próxima vez?
 * [Nada: la etiqueta ya está bien]
@@ -62,8 +62,14 @@ ROSA: Si corriges la etiqueta pero no el registro, ¿qué pasa la próxima vez?
 * [El registro vuelve a mentir]
     ROSA: Exacto. Etiqueta y registro se corrigen juntos, o no se corrige nada.
 -
+-> END
+
+=== patch_map_done ===
+# fondo: noc
+# musica: tension_alta
+# voz: radio
 # pista: puerto_fuera_de_plano
-ROSA: Espera. El puerto {puerto_oculto} tiene un cable conectado y en el plano no existe. ¿A dónde va eso?
+ROSA: Espera. El puerto 22 tiene un cable conectado y en el plano no existe. ¿A dónde va eso?
 -> END
 
 === certify_link ===
@@ -71,16 +77,22 @@ ROSA: Espera. El puerto {puerto_oculto} tiene un cable conectado y en el plano n
 # musica: tension_baja
 # mecanica: certificador
 # voz: chat
-ANDRES: Ya que estás ahí, certifica el enlace del {rack_esperado}. El certificador mide mapa de cableado, longitud, pérdida y diafonía.
+ANDRES: Ya que andas en eso, certifica el enlace del C5. El certificador mide mapa de cableado, longitud, pérdida y diafonía.
 - (pregunta_largo)
-ANDRES: Te sale "falla de longitud": el enlace permanente mide {largo_enlace} metros. ¿Por qué falla?
-* [Porque pasa de los 90 m del enlace permanente]
-    ANDRES: Bingo. Hasta 90 metros el enlace permanente, y 100 el canal completo con los cordones. Alguien lo llevó por el camino largo.
-* [Porque el cable es de mala marca]
+ANDRES: Si te sale falla de longitud, ¿qué es lo primero que miras?
+* [Si pasa de los 90 m del enlace permanente]
+    ANDRES: Bingo. Hasta 90 metros el enlace permanente, y 100 el canal completo con los cordones.
+* [La marca del cable]
     ANDRES: Puede ser malo, pero el certificador te está diciendo otra cosa: longitud. ¿Hasta cuánto puede medir un enlace permanente?
     -> pregunta_largo
 -
-ANDRES: Lo dejo reportado para rehacer la ruta. Gracias. Mi café y yo te debemos una.
+-> END
+
+=== certify_link_done ===
+# fondo: sala_computo
+# musica: rutina
+# voz: chat
+ANDRES: Lo dejo reportado para rehacer la ruta. Alguien lo llevó por el camino largo. Mi café y yo te debemos una.
 -> END
 
 === closing ===

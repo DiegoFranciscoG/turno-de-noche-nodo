@@ -457,6 +457,8 @@ export const NightTextsSchema = v.object({
     logbookSign: uiText,
     logbookSigned: uiText,
     tabPlan: uiText,
+    tabTasks: uiText,
+    exercisesTitle: uiText,
     planHelp: uiText,
     planLabel: uiText,
     planLetter: uiText,

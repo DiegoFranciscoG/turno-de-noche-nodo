@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-2",
+  "title": "El corte",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": {
+        "minutes": 20
+      },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "Hoy hay prueba de transferencia: se simula un corte para comprobar que el generador entra solo. Antes, Rosa repasa autonomía y redundancia.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": {
+            "fact": "story.handoverRead",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "La autonomía es energía entre carga, y N+1 es lo necesario más uno de reserva. Con eso se entiende lo que pasa en un corte.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer hoy.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "ats-off": "En apagado el ATS no transfiere nunca. Para que pase la carga al generador por sí solo, debe estar en AUTO."
+      },
+      "id": "transfer-test",
+      "title": "Preparar la prueba de transferencia",
+      "startsAt": "08:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "ats-automatico",
+      "briefing": "Un sistema de emergencia Tipo 10 entra en 10 segundos o menos, pero solo si el ATS está en automático. En manual espera a que alguien lo mueva.",
+      "steps": [
+        {
+          "id": "go",
+          "text": "Ve a la sala eléctrica",
+          "check": {
+            "fact": "player.location",
+            "equals": "electrical-room"
+          },
+          "target": "electrical-room"
+        },
+        {
+          "id": "ats",
+          "text": "Deja el ATS en AUTO",
+          "check": {
+            "fact": "power.atsMode",
+            "equals": "auto"
+          },
+          "target": "ats"
+        }
+      ],
+      "debrief": "Con el ATS en automático, un corte arranca el generador y le pasa la carga sin que nadie tenga que estar ahí.",
+      "hints": [
+        "El panel del ATS está en la sala eléctrica, al fondo a la derecha.",
+        "El ATS quedó en manual después del mantenimiento.",
+        "En la sala eléctrica, apunta al botón AUTO del ATS y pulsa E, o usa el botón AUTO del panel."
+      ],
+      "expire": {
+        "consequence": "El ATS siguió en manual: en un corte real, el generador no habría tomado la carga.",
+        "dreadPenalty": 0.2
+      }
+    },
+    {
+      "kind": "incident",
+      "ordered": false,
+      "feedback": {
+        "shed-critical": "Esa carga es crítica: alimenta los servidores. Desconecta solo lo que no lo es (iluminación de oficinas, climatización de confort, tomacorrientes)."
+      },
+      "id": "ups-autonomy",
+      "title": "Sostener la sala en el corte",
+      "trigger": "utility-failure",
+      "startsAt": "09:10",
+      "deadline": {
+        "fact": "power.batteryMinutesLeft"
+      },
+      "concept": "autonomia-ups",
+      "briefing": "Se abrió la red para la prueba. El UPS sostiene la sala con sus baterías mientras el generador toma la carga: el tiempo disponible es energía restante entre carga.",
+      "steps": [
+        {
+          "id": "shed",
+          "text": "Baja las cargas que no son críticas",
+          "check": {
+            "fact": "power.nonCriticalShed",
+            "equals": true
+          },
+          "target": "switchboard"
+        },
+        {
+          "id": "generator",
+          "text": "Comprueba que el generador tomó la carga",
+          "check": {
+            "fact": "power.source",
+            "equals": "generator"
+          },
+          "target": "ats"
+        }
+      ],
+      "debrief": "Al quitar la carga no crítica, el UPS ganó minutos; el generador tomó la carga porque el ATS estaba en automático. Los racks nunca se tocaron.",
+      "hints": [
+        "La autonomía depende de la carga: menos carga, más minutos de batería.",
+        "En la sala eléctrica está el tablero de cargas: luces de oficina, aire de confort y tomas no son críticas.",
+        "Baja los interruptores no críticos y espera a que el generador tome la carga."
+      ],
+      "expire": {
+        "consequence": "La batería se agotó antes de que el generador tomara la carga.",
+        "dreadPenalty": 0.3
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "wrong-circuit": "Compara lo que dice el inventario con lo que mide el tablero: el que no cuadra por mucho es el que consume de más."
+      },
+      "id": "pdu-balance",
+      "title": "Revisar los circuitos A y B",
+      "startsAt": "10:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "circuitos-a-b",
+      "briefing": "Cada servidor tiene dos fuentes, una en el circuito A y otra en el B. Si los dos van llenos, uno solo no aguanta cuando el otro cae. Y lo medido tiene que cuadrar con el inventario.",
+      "steps": [
+        {
+          "id": "pdu-anomaly",
+          "text": "Encuentra el circuito que no cuadra con el inventario",
+          "check": {
+            "fact": "exercise.pdu-anomaly",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Un medidor dice lo que pasa; un inventario dice lo que alguien escribió. Cuando no cuadran, hay algo conectado que nadie registró.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Compara la columna del inventario con la medida, circuito por circuito.",
+        "Busca la diferencia grande, no la de una décima: esa sí es una medición normal."
+      ],
+      "expire": {
+        "consequence": "Nadie revisó los circuitos: el consumo de más siguió escondido.",
+        "dreadPenalty": 0.15
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "pdu-anomaly",
+      "place": "desk",
+      "title": "Consumo por circuito de la fila C",
+      "prompt": "¿Qué circuito consume más de lo que suma su inventario?",
+      "tables": [
+        {
+          "caption": "Medición del tablero de la fila C (kW)",
+          "columns": ["Circuito", "Según inventario", "Medido"],
+          "rows": [
+            ["C5-A", "0,6", "0,6"],
+            ["C5-B", "0,6", "0,6"],
+            ["C6-A", "0,9", "0,9"],
+            ["C6-B", "0,9", "1,0"],
+            ["C7-A", "0,4", "0,4"],
+            ["C7-B", "0,4", "2,4"],
+            ["C8-A", "0,7", "0,7"],
+            ["C8-B", "0,7", "0,7"],
+            ["C9-A", "0,5", "0,5"],
+            ["C9-B", "0,5", "0,5"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "c6-b",
+          "label": "C6-B"
+        },
+        {
+          "id": "c7-a",
+          "label": "C7-A"
+        },
+        {
+          "id": "c7-b",
+          "label": "C7-B"
+        },
+        {
+          "id": "c9-b",
+          "label": "C9-B"
+        }
+      ],
+      "answer": "c7-b",
+      "mistake": "wrong-circuit",
+      "done": "C7-B: el inventario suma 0,4 kW y el medidor marca 2,4 kW. Hay algo conectado que nadie registró."
+    }
+  ]
+}

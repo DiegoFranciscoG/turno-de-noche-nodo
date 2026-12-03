@@ -15,6 +15,13 @@ import nightJson from '../data/missions/night-01.json';
 import difficultiesJson from '../data/shifts/difficulties.json';
 import chapter0ShiftJson from '../data/shifts/chapter-0.json';
 import chapter1ShiftJson from '../data/shifts/chapter-1.json';
+import chapter2ShiftJson from '../data/shifts/chapter-2.json';
+import chapter3ShiftJson from '../data/shifts/chapter-3.json';
+import chapter4ShiftJson from '../data/shifts/chapter-4.json';
+import chapter5ShiftJson from '../data/shifts/chapter-5.json';
+import chapter6ShiftJson from '../data/shifts/chapter-6.json';
+import chapter7ShiftJson from '../data/shifts/chapter-7.json';
+import chapter8ShiftJson from '../data/shifts/chapter-8.json';
 import practiceShiftJson from '../data/shifts/shift-01.json';
 import ashraeJson from '../data/standards/ashrae-tc99-2021.json';
 import charactersJson from '../data/ui/characters.json';
@@ -23,6 +30,13 @@ import voiceLinesJson from '../data/audio/voice-lines.json';
 import chaptersJson from '../data/story/chapters.json';
 import chapter0StoryJson from '../story/chapters/chapter-0.ink';
 import chapter1StoryJson from '../story/chapters/chapter-1.ink';
+import chapter2StoryJson from '../story/chapters/chapter-2.ink';
+import chapter3StoryJson from '../story/chapters/chapter-3.ink';
+import chapter4StoryJson from '../story/chapters/chapter-4.ink';
+import chapter5StoryJson from '../story/chapters/chapter-5.ink';
+import chapter6StoryJson from '../story/chapters/chapter-6.ink';
+import chapter7StoryJson from '../story/chapters/chapter-7.ink';
+import chapter8StoryJson from '../story/chapters/chapter-8.ink';
 import practiceStoryJson from '../story/shift-01.ink';
 import { atmosphereFor } from './app/atmosphere';
 import { campaignOptions, chosenOption, doneKnot, missionKnot, stepKnot } from './app/campaign';
@@ -63,6 +77,13 @@ const PRACTICE_ID = 'shift-01';
 const PLAYABLE: Readonly<Record<string, PlayableShift>> = {
   'chapter-0': { shift: chapter0ShiftJson, story: chapter0StoryJson, closing: 'closing' },
   'chapter-1': { shift: chapter1ShiftJson, story: chapter1StoryJson, closing: 'closing' },
+  'chapter-2': { shift: chapter2ShiftJson, story: chapter2StoryJson, closing: 'closing' },
+  'chapter-3': { shift: chapter3ShiftJson, story: chapter3StoryJson, closing: 'closing' },
+  'chapter-4': { shift: chapter4ShiftJson, story: chapter4StoryJson, closing: 'closing' },
+  'chapter-5': { shift: chapter5ShiftJson, story: chapter5StoryJson, closing: 'closing' },
+  'chapter-6': { shift: chapter6ShiftJson, story: chapter6StoryJson, closing: 'closing' },
+  'chapter-7': { shift: chapter7ShiftJson, story: chapter7StoryJson, closing: 'closing' },
+  'chapter-8': { shift: chapter8ShiftJson, story: chapter8StoryJson, closing: 'closing' },
   [PRACTICE_ID]: { shift: practiceShiftJson, story: practiceStoryJson, closing: 'dawn' },
 };
 

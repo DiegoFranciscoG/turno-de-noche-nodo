@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-6",
+  "title": "Respaldo de medianoche",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": {
+        "minutes": 20
+      },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "El hospital puede perder como máximo una hora de datos (RPO) y estar sin servicio como máximo cuatro horas (RTO). Hoy se prueba si los respaldos cumplen.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": {
+            "fact": "story.handoverRead",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "El RPO dice cuántos datos se pueden perder; el RTO, cuánto se puede tardar en volver.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer hoy.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "synced-copy": "Una copia que se sincroniza sola recibe también el borrado. Busca la que estaba desconectada cuando corrió la tarea."
+      },
+      "id": "backup-strategy",
+      "title": "Encontrar la copia que conserva las bitácoras",
+      "startsAt": "08:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "copias-fuera-de-linea",
+      "briefing": "Regla 3-2-1: tres copias, dos tipos de medio, una fuera del sitio. Una copia que se sincroniza sola también copia el daño: hace falta una fuera de línea.",
+      "steps": [
+        {
+          "id": "offline-copy",
+          "text": "Decide qué copia puede tener las bitácoras borradas",
+          "check": {
+            "fact": "exercise.offline-copy",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "La cinta semanal estaba desconectada cuando corrió la tarea: es la única copia que el borrado no alcanzó.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Mira qué copias se sincronizan solas con el original.",
+        "Busca la que estaba desconectada."
+      ],
+      "expire": {
+        "consequence": "Nadie buscó la copia buena: las bitácoras borradas parecían perdidas.",
+        "dreadPenalty": 0.15
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "restore-over-evidence": "Si la restauración sale mal, ¿qué pasa con lo que hay ahora en el original? Además, lo que hay ahí también es evidencia."
+      },
+      "id": "restore-test",
+      "title": "Restaurar en el servidor de pruebas",
+      "startsAt": "09:20",
+      "deadline": {
+        "minutes": 50
+      },
+      "concept": "prueba-de-restauracion",
+      "briefing": "Un respaldo que nunca se restauró es una promesa. Se restaura en un lugar donde un error no dañe nada, y se mide el tiempo contra el RTO.",
+      "steps": [
+        {
+          "id": "restore-target",
+          "text": "Elige dónde restaurar",
+          "check": {
+            "fact": "exercise.restore-target",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Restaurar en pruebas protege el original, que además es evidencia. Se hizo dentro del RTO de cuatro horas.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Piensa qué pasa con lo que ya hay en cada destino.",
+        "El original no se pisa y la nube se sincroniza con él."
+      ],
+      "expire": {
+        "consequence": "La restauración nunca se probó: nadie sabe si el respaldo sirve.",
+        "dreadPenalty": 0.2
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "offline-copy",
+      "place": "desk",
+      "title": "Copias de las bitácoras del servidor de respaldo",
+      "prompt": "La tarea \"limpieza\" borra bitácoras cada noche. ¿Qué copia puede conservarlas?",
+      "tables": [
+        {
+          "caption": "Dónde hay copia",
+          "columns": ["Copia", "Medio", "Lugar", "¿Se sincroniza sola?"],
+          "rows": [
+            ["Original", "Disco", "Nodo", "—"],
+            ["NAS", "Disco", "Nodo", "Sí, cada hora"],
+            ["Nube", "Nube", "Otra ciudad", "Sí, continua"],
+            ["Cinta semanal", "Cinta", "Caja fuerte de otra sede", "No: fuera de línea"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "nas",
+          "label": "La del NAS"
+        },
+        {
+          "id": "cloud",
+          "label": "La de la nube"
+        },
+        {
+          "id": "tape",
+          "label": "La cinta semanal"
+        },
+        {
+          "id": "original",
+          "label": "El original"
+        }
+      ],
+      "answer": "tape",
+      "mistake": "synced-copy",
+      "done": "La cinta: otro medio, fuera del sitio y desconectada. Lo que se borra en el original no le llega."
+    },
+    {
+      "id": "restore-target",
+      "place": "desk",
+      "title": "Restauración de prueba",
+      "prompt": "¿Dónde restauras las bitácoras de la cinta?",
+      "tables": [
+        {
+          "caption": "Destinos posibles",
+          "columns": ["Destino", "Qué pasa con lo que ya tiene"],
+          "rows": [
+            ["Servidor original (respaldo-01)", "Se reemplaza"],
+            ["Servidor de pruebas (pruebas-02)", "No tiene nada importante"],
+            ["Nube", "Se sincroniza con el original"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "original",
+          "label": "Encima del servidor original"
+        },
+        {
+          "id": "test",
+          "label": "En el servidor de pruebas"
+        },
+        {
+          "id": "cloud",
+          "label": "En la nube"
+        }
+      ],
+      "answer": "test",
+      "mistake": "restore-over-evidence",
+      "done": "Restaurado en pruebas-02 en 48 minutos, dentro del RTO de cuatro horas, sin tocar el original."
+    }
+  ]
+}

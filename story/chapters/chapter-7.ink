@@ -1,10 +1,8 @@
 // Capítulo 7 · Humo en la sala
 // Aprende: detección temprana, cuándo no usar el paro de emergencia, aislar un solo circuito y
 // salir primero (R-C07, S-05); agentes limpios (R-F01, R-F02).
-// Entradas: handover, smoke_alarm, isolate_circuit y closing. Convenciones: docs/guion.md.
-
-// El juego escribe aquí el circuito del equipo escondido (depende de la semilla).
-VAR circuito = "C7-B"
+// Entradas: handover, smoke_alarm, isolate_circuit, isolate_circuit_done y closing.
+// Convenciones: docs/guion.md.
 
 -> handover
 
@@ -27,7 +25,7 @@ ROSA: Regla de oro: si ves llama o humo denso, sales, avisas y cierras la puerta
 -> END
 
 === smoke_alarm ===
-# fondo: sala_computo
+# fondo: noc
 # musica: alarma
 # mecanica: deteccion_humo
 # voz: radio
@@ -36,7 +34,7 @@ WILSON: Mire las cámaras primero: ¿se ve llama?
 - (pregunta_epo)
 WILSON: Sale un poco de humo del C7, sin llama. ¿Aprieta el paro de emergencia?
 * [No todavía: aíslo solo el circuito del C7]
-    WILSON: De ley. El paro es para cuando no queda otra. Vamos al tablero.
+    WILSON: De ley. El paro es para cuando no queda otra.
 * [Sí, de una]
     WILSON: El paro apaga todos los equipos de la sala y el aire. El hospital se queda sin nada. ¿Hace falta apagar todo si el humo sale de un solo rack?
     -> pregunta_epo
@@ -49,18 +47,14 @@ WILSON: Si en algún momento ve llama, se olvida del tablero: sale y avisa.
 # musica: tension_alta
 # mecanica: aislar_circuito
 # voz: radio
-WILSON: Estoy en el tablero. Dígame cuál bajo. Solo uno, y el correcto.
-- (pregunta_circuito)
-WILSON: ¿Qué circuito alimenta lo que está echando humo?
-* [El circuito A del C7]
-    WILSON: El A alimenta los dos servidores del inventario, y esos están bien. ¿Cuál era el que consumía de más hace unos días?
-    -> pregunta_circuito
-* [El {circuito}]
-    WILSON: Ese mismo. Bajando el {circuito}... listo. Se fue el ruido y ya no sale humo.
--
+WILSON: Estoy en el tablero de la fila C. Venga y dígame cuál bajo. Solo uno, y el correcto.
+-> END
+
+=== isolate_circuit_done ===
 # fondo: sala_computo
 # musica: revelacion
 # voz: presencial
+WILSON: Ese mismo. Ya bajé el C7-B: se fue el ruido y ya no sale humo.
 ROSA: Ya llegué. Abramos el panel atornillado del C7, con guantes y fotos de todo.
 # pista: servidor_oculto
 ROSA: Ahí está: un servidor que no existe en ningún inventario, lleno de tarjetas gráficas. Estaba minando criptomonedas con nuestra luz y nuestro aire.

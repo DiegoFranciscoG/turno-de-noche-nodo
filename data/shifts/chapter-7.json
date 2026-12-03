@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-7",
+  "title": "Humo en la sala",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": {
+        "minutes": 20
+      },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "Hoy se repasa el protocolo de incendio: detección temprana, cuándo no usar el paro de emergencia y salir primero.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": {
+            "fact": "story.handoverRead",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Avisar antes de que haya llama sirve para aislar un solo equipo en vez de apagar toda la sala.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer hoy.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "kind": "incident",
+      "ordered": true,
+      "feedback": {
+        "epo-too-soon": "El paro de emergencia apaga todos los equipos de la sala y el aire; el agente es para fuego de verdad. Con humo leve en un solo rack, ¿hace falta apagar todo?"
+      },
+      "id": "smoke-alarm",
+      "title": "Prealarma de humo en la fila C",
+      "startsAt": "08:30",
+      "deadline": {
+        "minutes": 20
+      },
+      "concept": "deteccion-temprana",
+      "briefing": "La detección temprana aspira el aire y avisa antes de que se vea el humo. Primero la seguridad de las personas: con llama o humo denso se sale y se avisa.",
+      "steps": [
+        {
+          "id": "smoke-first",
+          "text": "Decide qué haces primero",
+          "check": {
+            "fact": "exercise.smoke-first",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Sin llama y con el humo en un solo rack, se aísla su circuito. El paro de emergencia apaga toda la sala y el aire: es para cuando no queda otra.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Mira la cámara: ¿hay llama?",
+        "Si el humo sale de un solo rack y no hay llama, no hace falta apagar todo."
+      ],
+      "expire": {
+        "consequence": "La prealarma quedó sin respuesta y el humo siguió.",
+        "dreadPenalty": 0.3
+      }
+    },
+    {
+      "kind": "incident",
+      "ordered": true,
+      "feedback": {
+        "wrong-isolation": "Aísla solo lo que echa humo. El hospital depende de lo demás: ¿cuál era el circuito que consumía de más?"
+      },
+      "id": "isolate-circuit",
+      "title": "Aislar el circuito que echa humo",
+      "startsAt": "08:45",
+      "deadline": {
+        "minutes": 30
+      },
+      "concept": "aislar-un-circuito",
+      "briefing": "Se aísla solo lo que echa humo: el hospital depende del resto de la fila. Se baja un circuito en el tablero, con el electricista.",
+      "steps": [
+        {
+          "id": "go",
+          "text": "Ve al tablero de la sala eléctrica",
+          "check": {
+            "fact": "player.location",
+            "equals": "electrical-room"
+          },
+          "target": "electrical-room"
+        },
+        {
+          "id": "isolate-c7",
+          "text": "Baja solo el circuito correcto",
+          "check": {
+            "fact": "exercise.isolate-c7",
+            "equals": true
+          },
+          "target": "electrical-room"
+        }
+      ],
+      "debrief": "Con el C7-B abajo dejó de salir humo y la fila siguió en servicio. Detrás del panel atornillado apareció lo que nadie había registrado.",
+      "hints": [
+        "El tablero de la fila C está en la sala eléctrica.",
+        "Mira cuál de los dos circuitos del C7 consume de más.",
+        "Es el mismo circuito que no cuadraba con el inventario en el corte."
+      ],
+      "expire": {
+        "consequence": "El circuito siguió encendido y el humo creció.",
+        "dreadPenalty": 0.3
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "smoke-first",
+      "place": "desk",
+      "title": "Panel de detección temprana",
+      "prompt": "¿Qué haces primero?",
+      "tables": [
+        {
+          "caption": "Alertas",
+          "columns": ["Zona", "Nivel", "Cámara"],
+          "rows": [
+            ["Fila C · C7", "Prealarma: partículas de humo", "Humo leve, sin llama"],
+            ["Fila D", "Normal", "—"],
+            ["Sala eléctrica", "Normal", "—"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "epo",
+          "label": "Apretar el paro de emergencia (EPO)"
+        },
+        {
+          "id": "agent",
+          "label": "Descargar el agente limpio"
+        },
+        {
+          "id": "isolate",
+          "label": "Aislar solo el circuito del C7"
+        },
+        {
+          "id": "ac",
+          "label": "Apagar el aire acondicionado"
+        }
+      ],
+      "answer": "isolate",
+      "mistake": "epo-too-soon",
+      "done": "Sin llama, el humo sale de un solo rack: se aísla su circuito y se vigila. Si aparece llama, se sale y se avisa."
+    },
+    {
+      "id": "isolate-c7",
+      "place": "electrical-room",
+      "title": "Tablero de la fila C · rack C7",
+      "prompt": "¿Qué circuito bajas?",
+      "tables": [
+        {
+          "caption": "Circuitos del C7",
+          "columns": ["Circuito", "Alimenta", "Consumo"],
+          "rows": [
+            ["C7-A", "Los dos servidores del inventario", "0,4 kW"],
+            ["C7-B", "Lo que el inventario no explica", "2,4 kW, subiendo"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "c7-a",
+          "label": "C7-A"
+        },
+        {
+          "id": "c7-b",
+          "label": "C7-B"
+        },
+        {
+          "id": "both",
+          "label": "Los dos"
+        },
+        {
+          "id": "row",
+          "label": "Toda la fila C"
+        }
+      ],
+      "answer": "c7-b",
+      "mistake": "wrong-isolation",
+      "done": "C7-B abajo: se fue el ruido y dejó de salir humo. La fila sigue en servicio."
+    }
+  ]
+}

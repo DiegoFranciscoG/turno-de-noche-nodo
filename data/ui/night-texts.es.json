@@ -204,6 +204,8 @@
     "logbookSign": "Firmar el libro de ingreso",
     "logbookSigned": "Firmado. Doña Carmen ya sabe que estás en el edificio.",
     "tabPlan": "Plano",
+    "tabTasks": "Tareas",
+    "exercisesTitle": "Tareas en esta sala",
     "planHelp": "Cada letra marca una zona del Nodo. Elige qué es cada una.",
     "planLabel": "Plano del Nodo con cinco zonas marcadas con letras",
     "planLetter": "Zona {letter}",

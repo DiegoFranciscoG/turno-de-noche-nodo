@@ -416,6 +416,66 @@ button:disabled {
   font-size: 1.2rem;
 }
 
+/* Ejercicios de los capítulos: datos para leer, una pregunta y opciones. */
+.exercise {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.exercise-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.exercise-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.exercise-table caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 0.2rem;
+}
+
+.exercise-table th,
+.exercise-table td {
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.exercise-prompt {
+  margin: 0;
+}
+
+.exercise-options {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.exercise-option {
+  text-align: left;
+}
+
+.exercise-done {
+  margin: 0;
+  padding-left: 0.8rem;
+  border-left: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+#station-exercises {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
 /* Interruptores de Ajustes. */
 .switch {
   display: flex;
@@ -895,7 +955,8 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
-  max-width: 52vw;
+  /* Sin llegar al centro, donde aparece el aviso "E · …". */
+  max-width: min(52vw, calc(50vw - 9.5rem));
 }
 
 .travel-title {
@@ -926,6 +987,21 @@ button:disabled {
 
 .interact[hidden] {
   display: none;
+}
+
+/* En pantallas chicas la barra "Ir a" ocupa varias filas: el aviso pasa a la esquina
+   derecha, libre mientras se camina (los controles del escritorio solo salen sentado). */
+@media (max-width: 1000px), (max-height: 500px) {
+  .travel {
+    max-width: 52vw;
+  }
+
+  .interact {
+    left: auto;
+    right: 1rem;
+    bottom: 1.2rem;
+    transform: none;
+  }
 }
 
 .interact-key {
@@ -1130,7 +1206,8 @@ button:disabled {
   justify-items: center;
   gap: 0.6rem;
   width: min(46rem, calc(100vw - 2rem));
-  max-height: calc(100% - 11rem);
+  /* Por debajo de la barra de objetivo ("Ahora: …", "Llévame"). */
+  max-height: calc(100% - 14rem);
   overflow-y: auto;
 }
 
@@ -1569,7 +1646,7 @@ button:disabled {
 
   .cctv {
     bottom: 3.8rem;
-    max-height: calc(100% - 8rem);
+    max-height: calc(100% - 11.8rem);
   }
 
   .dialogue {
@@ -1582,7 +1659,7 @@ button:disabled {
   }
 
   .interact {
-    bottom: 4rem;
+    bottom: 0.6rem;
   }
 
   .objective {

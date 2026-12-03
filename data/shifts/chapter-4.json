@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-4",
+  "title": "La VLAN fantasma",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": {
+        "minutes": 20
+      },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "Andrés vio algo raro en la red de gestión, la VLAN 10. Hoy solo se lee: nada se configura.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": {
+            "fact": "story.handoverRead",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "En spine-leaf cada leaf sube a todos los spine. La red de gestión administra todo: quien entra ahí, entra a todo.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer hoy.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "wrong-vlan": "El campo de VLAN tiene 12 bits: 4096 valores. Dos están reservados, el primero y el último. ¿Cuál de los números es uno de ellos?"
+      },
+      "id": "read-terminal",
+      "title": "Leer las VLAN del switch de gestión",
+      "startsAt": "08:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "vlan",
+      "briefing": "El identificador de VLAN de 802.1Q tiene 12 bits: 4096 valores, de los que el 0 y el 4095 están reservados. Las VLAN usables van de 1 a 4094.",
+      "steps": [
+        {
+          "id": "vlan-range",
+          "text": "Lee la salida de show vlan y responde",
+          "check": {
+            "fact": "exercise.vlan-range",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Doce bits dan 4096 valores; sin el 0 y el 4095 quedan 4094 VLAN posibles.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Piensa en cuántos valores caben en 12 bits.",
+        "Dos números están reservados: el primero y el último."
+      ],
+      "expire": {
+        "consequence": "La lectura de la red quedó a medias.",
+        "dreadPenalty": 0.1
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "wrong-hosts": "Hay dos direcciones que no se le dan a ningún equipo: la que nombra a la red y la de difusión. Réstalas de las 256."
+      },
+      "id": "subnet-calc",
+      "title": "Calcular la red de gestión",
+      "startsAt": "09:10",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "subredes",
+      "briefing": "En una red IPv4 la dirección con la parte de equipo en ceros nombra a la red y la de todos unos es la de difusión: ninguna se le da a un equipo.",
+      "steps": [
+        {
+          "id": "subnet-hosts",
+          "text": "Calcula cuántas direcciones se pueden usar",
+          "check": {
+            "fact": "exercise.subnet-hosts",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Una /24 tiene 256 direcciones; sin la de red y la de difusión quedan 254 para equipos.",
+      "hints": [
+        "Una /24 deja 8 bits para los equipos: 256 direcciones.",
+        "Hay dos que no se asignan a ningún equipo.",
+        "Resta la dirección de red y la de difusión."
+      ],
+      "expire": {
+        "consequence": "Nadie confirmó si la dirección del equipo raro era de la red.",
+        "dreadPenalty": 0.1
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "wrong-mac": "Compara cada MAC de la tabla con el inventario: la que buscas no tiene equipo, ni responsable, ni registro."
+      },
+      "id": "mac-table",
+      "title": "Comparar la tabla MAC con el inventario",
+      "startsAt": "10:00",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "tabla-mac",
+      "briefing": "La tabla MAC dice qué dirección aprendió el switch en cada puerto. Cada equipo nuestro tiene su MAC, su puerto y su responsable en el inventario.",
+      "steps": [
+        {
+          "id": "rogue-mac",
+          "text": "Encuentra la MAC que no está en el inventario",
+          "check": {
+            "fact": "exercise.rogue-mac",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Una MAC que no está en el inventario, en la red de gestión y en un puerto que no aparece en el plano: alguien conectó un equipo sin decirle a nadie.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Revisa cada MAC de la tabla contra el inventario.",
+        "La que buscas no tiene equipo ni responsable."
+      ],
+      "expire": {
+        "consequence": "El equipo sin registro siguió en la red de gestión sin que nadie lo marcara.",
+        "dreadPenalty": 0.15
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "vlan-range",
+      "place": "desk",
+      "title": "Terminal · show vlan brief (solo lectura)",
+      "prompt": "Vas a pedir otra VLAN para pruebas. ¿Cuál de estos números no se puede usar?",
+      "tables": [
+        {
+          "caption": "VLAN configuradas en el switch de gestión",
+          "columns": ["VLAN", "Nombre", "Puertos"],
+          "rows": [
+            ["1", "default", "—"],
+            ["10", "GESTION", "Gi1/0/1 a Gi1/0/24"],
+            ["20", "SERVIDORES", "Gi1/0/25 a Gi1/0/40"],
+            ["30", "RESPALDO", "Gi1/0/41 a Gi1/0/44"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "v40",
+          "label": "40"
+        },
+        {
+          "id": "v1000",
+          "label": "1000"
+        },
+        {
+          "id": "v4094",
+          "label": "4094"
+        },
+        {
+          "id": "v4095",
+          "label": "4095"
+        }
+      ],
+      "answer": "v4095",
+      "mistake": "wrong-vlan",
+      "done": "El identificador de VLAN tiene 12 bits: el 0 y el 4095 están reservados; se usan del 1 al 4094."
+    },
+    {
+      "id": "subnet-hosts",
+      "place": "desk",
+      "title": "Red de gestión 10.20.0.0/24",
+      "prompt": "¿Cuántas direcciones de esta red se le pueden dar a equipos?",
+      "tables": [
+        {
+          "caption": "Datos de la red",
+          "columns": ["Dato", "Valor"],
+          "rows": [
+            ["Dirección de red", "10.20.0.0"],
+            ["Máscara", "255.255.255.0 (/24)"],
+            ["Difusión", "10.20.0.255"],
+            ["Direcciones en total", "256"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "h256",
+          "label": "256"
+        },
+        {
+          "id": "h255",
+          "label": "255"
+        },
+        {
+          "id": "h254",
+          "label": "254"
+        },
+        {
+          "id": "h253",
+          "label": "253"
+        }
+      ],
+      "answer": "h254",
+      "mistake": "wrong-hosts",
+      "done": "254: de las 256 se quitan la dirección que nombra a la red y la de difusión."
+    },
+    {
+      "id": "rogue-mac",
+      "place": "desk",
+      "title": "Terminal · show mac address-table vlan 10",
+      "prompt": "¿Qué dirección MAC no corresponde a ningún equipo del inventario?",
+      "tables": [
+        {
+          "caption": "Tabla MAC del switch de gestión (VLAN 10)",
+          "columns": ["MAC", "Puerto"],
+          "rows": [
+            ["02:1A:6E:00:10:01", "Gi1/0/3"],
+            ["02:3C:91:00:20:07", "Gi1/0/7"],
+            ["02:4C:7A:19:E3:5B", "Gi1/0/22"],
+            ["02:55:B0:00:30:09", "Gi1/0/9"]
+          ]
+        },
+        {
+          "caption": "Inventario de la red de gestión",
+          "columns": ["Equipo", "MAC", "Puerto"],
+          "rows": [
+            ["switch-fila-c", "02:1A:6E:00:10:01", "Gi1/0/3"],
+            ["ups-01", "02:3C:91:00:20:07", "Gi1/0/7"],
+            ["ats-01", "02:55:B0:00:30:09", "Gi1/0/9"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "mac-3",
+          "label": "02:1A:6E:00:10:01 (Gi1/0/3)"
+        },
+        {
+          "id": "mac-7",
+          "label": "02:3C:91:00:20:07 (Gi1/0/7)"
+        },
+        {
+          "id": "mac-22",
+          "label": "02:4C:7A:19:E3:5B (Gi1/0/22)"
+        },
+        {
+          "id": "mac-9",
+          "label": "02:55:B0:00:30:09 (Gi1/0/9)"
+        }
+      ],
+      "answer": "mac-22",
+      "mistake": "wrong-mac",
+      "done": "02:4C:7A:19:E3:5B, en el puerto 22: está en la red de gestión y no aparece en el inventario."
+    }
+  ]
+}

@@ -4,11 +4,6 @@
 // Entradas: handover, evidence_board, five_whys, chain_of_custody, report y closing.
 // Convenciones: docs/guion.md. Cada # evidencia pone en el tablero una pista de los capítulos 0 a 7.
 
-// El juego escribe aquí los valores de la partida (los mismos del capítulo 5).
-VAR tarjeta = "0213"
-VAR hora_tarjeta = "02:13"
-VAR hora_mac = "02:16"
-
 -> handover
 
 === handover ===
@@ -47,7 +42,7 @@ ANDRES: Había un puerto conectado que no existía en el plano.
 # evidencia: mac_sin_registro
 ANDRES: En ese puerto, un equipo sin registro metido en la red de gestión.
 # evidencia: tarjeta_0213
-CARMEN: La tarjeta {tarjeta} abrió la sala a las {hora_tarjeta}, sin orden de trabajo y sin firma en el libro.
+CARMEN: La tarjeta cero dos trece abrió la sala a las dos y trece de la madrugada, sin orden de trabajo y sin firma en el libro.
 # evidencia: tarea_sin_aprobar
 ROSA: Una tarea programada que nadie aprobó borraba registros cada noche.
 # evidencia: bitacoras_en_cinta
@@ -55,12 +50,12 @@ ROSA: La cinta fuera de línea guardó lo que la tarea borraba.
 # evidencia: servidor_oculto
 WILSON: Y el servidor escondido, que echó humo por el circuito B.
 - (pregunta_union)
-ROSA: ¿Qué prueba une la tarjeta {tarjeta} con el servidor escondido?
+ROSA: ¿Qué prueba une la tarjeta cero dos trece con el servidor escondido?
 * [Que Mauricio es de climatización]
     ROSA: Su oficio no prueba nada. Necesitamos horas y registros. ¿Qué pasó justo después de que se abrió la puerta?
     -> pregunta_union
 * [El equipo apareció minutos después de abrir]
-    ROSA: Eso. Puerta a las {hora_tarjeta}, equipo en la red a las {hora_mac}, con relojes sincronizados. Eso es una prueba, no una corazonada.
+    ROSA: Eso. Puerta a las dos y trece, equipo en la red a las dos y dieciséis, con relojes sincronizados. Eso es una prueba, no una corazonada.
 -
 ROSA: Y la cinta muestra que los registros borrados eran justo los de ese puerto. Ya no es una casualidad.
 -> END

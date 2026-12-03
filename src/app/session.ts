@@ -10,6 +10,7 @@ import {
   type BackupParams,
   type BackupState,
 } from '../sim/backup';
+import { exerciseFact, isCorrect } from '../sim/exercises';
 import type { Facts } from '../sim/facts';
 import {
   correctMarks,
@@ -118,6 +119,8 @@ export interface SessionState {
   readonly thermalRow: Row;
   readonly thermalMeasured: boolean;
   readonly floorPlan: FloorPlanState;
+  /** Ejercicios de la hoja de turno ya resueltos (ids). */
+  readonly solved: readonly string[];
   readonly player: PlayerState;
   readonly status: 'playing' | 'won' | 'lost';
   /** Por qué terminó perdido: la amenaza o la oscuridad (tareas descuidadas). */
@@ -149,6 +152,7 @@ export function createSession(
     thermalRow: generateScenario(seed, content.thermal.spec, content.thermal.range).row,
     thermalMeasured: false,
     floorPlan: createFloorPlan(content.floorPlan, seed),
+    solved: [],
     // Libre desde el inicio: de pie junto al escritorio; sentarse es opcional.
     player: {
       location: 'noc',
@@ -188,6 +192,12 @@ export function sessionFacts(state: SessionState, content: GameContent): Facts {
     'itsm.accessLogReviewed': state.itsm.accessLogReviewed,
     'itsm.ticketCorrect': hasCorrectTicket(state.itsm, content.itsm, INCIDENT_SCENARIO),
     'env.blackout': powerSource(state.power) === 'none',
+    ...Object.fromEntries(
+      (content.shift.exercises ?? []).map((exercise) => [
+        exerciseFact(exercise.id),
+        state.solved.includes(exercise.id),
+      ]),
+    ),
   };
 }
 
@@ -405,6 +415,26 @@ export function markPlanZone(
   const result = markZone(openFloorPlan(state.floorPlan), letter, zoneId);
   if (!result.correct) return withMistake(state, content, 'wrong-zone');
   return { ...state, floorPlan: result.state };
+}
+
+// ——— Ejercicios de los capítulos ———
+
+/**
+ * Responde un ejercicio en su lugar (sentado en el escritorio o de pie en su sala). La opción
+ * correcta lo resuelve; una equivocada es un error con explicación y se puede volver a intentar.
+ */
+export function answerExercise(
+  state: SessionState,
+  content: GameContent,
+  exerciseId: string,
+  optionId: string,
+): SessionState {
+  const exercise = content.shift.exercises?.find((candidate) => candidate.id === exerciseId);
+  if (!exercise || state.solved.includes(exercise.id)) return state;
+  const here = exercise.place === 'desk' ? atDesk(state) : inLocation(state, exercise.place);
+  if (!here) return state;
+  if (!isCorrect(exercise, optionId)) return withMistake(state, content, exercise.mistake);
+  return { ...state, solved: [...state.solved, exercise.id] };
 }
 
 // ——— Pasillo frío: cámara térmica, baldosas, paneles y el rack D3 ———

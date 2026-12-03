@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-8",
+  "title": "El informe",
+  "nightId": "night-01",
+  "startHour": 8,
+  "hours": 8,
+  "realSecondsPerGameMinute": 1.25,
+  "idleTimeScale": 8,
+  "hintDelayMinutes": 8,
+  "dread": {
+    "riseStart": 0.35,
+    "smoothingPerMinute": 0.6,
+    "penaltyDecayPerMinute": 0,
+    "blackoutBonus": 0.3,
+    "urgencyWeight": 0.6
+  },
+  "missions": [
+    {
+      "id": "handover",
+      "title": "Recibir el turno",
+      "kind": "scheduled",
+      "startsAt": "08:00",
+      "deadline": {
+        "minutes": 20
+      },
+      "ordered": false,
+      "concept": "entrega-de-turno",
+      "briefing": "Hoy no hay alarmas: hay un informe, con la jefatura y seguridad. Se separan los hechos de las suposiciones.",
+      "steps": [
+        {
+          "id": "listen",
+          "text": "Escucha la entrega de turno de Rosa",
+          "check": {
+            "fact": "story.handoverRead",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Hechos son lo que se midió y registró; lo demás es hipótesis hasta que una prueba lo una.",
+      "hints": [
+        "Rosa te está esperando junto al escritorio del NOC.",
+        "Responde sus preguntas; si te equivocas, te explica por qué y vuelve a preguntar.",
+        "Elige la opción que conteste lo que Rosa pregunta hasta que te entregue el turno."
+      ],
+      "expire": {
+        "consequence": "Empezaste sin escuchar la entrega: no sabías qué tocaba hacer hoy.",
+        "dreadPenalty": 0.1
+      },
+      "feedback": {}
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "assumption": "Eso es una sospecha, no una prueba. Busca hechos registrados que se unan por la hora y por el cable."
+      },
+      "id": "evidence-board",
+      "title": "Unir las pistas en el tablero",
+      "startsAt": "08:20",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "hechos-y-suposiciones",
+      "briefing": "Cada pista va al tablero y se une con otra solo si un hecho registrado las une: una hora, un cable, un registro.",
+      "steps": [
+        {
+          "id": "link-card-server",
+          "text": "Encuentra la prueba que une la tarjeta con el servidor",
+          "check": {
+            "fact": "exercise.link-card-server",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "La puerta a las 02:13, la MAC nueva a las 02:16 en el puerto 22 y el cable que llega al C7: hechos con relojes sincronizados, no corazonadas.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Descarta lo que es oficio, rumor o sospecha.",
+        "Busca hechos registrados que se unan por la hora y por el cable."
+      ],
+      "expire": {
+        "consequence": "El tablero quedó lleno de sospechas sin pruebas.",
+        "dreadPenalty": 0.15
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "blame-person": "Una persona puede fallar en cualquier sistema. Busca qué permitía el sistema para que esto pasara sin que nadie lo notara."
+      },
+      "id": "five-whys",
+      "title": "Encontrar la causa raíz",
+      "startsAt": "09:10",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "cinco-porques",
+      "briefing": "Se pregunta \"¿por qué?\" una y otra vez; cinco es una guía, no una regla. La causa que se corrige está en lo que el sistema permitía, no en una persona.",
+      "steps": [
+        {
+          "id": "root-cause",
+          "text": "Elige la causa raíz que hay que corregir",
+          "check": {
+            "fact": "exercise.root-cause",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "La causa raíz es lo que el sistema permitía: entrar sin orden de trabajo y un inventario que nadie revisaba.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Sigue los porqués hasta llegar a algo que se pueda corregir.",
+        "Culpar a una persona no cambia lo que el sistema permite."
+      ],
+      "expire": {
+        "consequence": "El análisis se quedó en buscar culpables.",
+        "dreadPenalty": 0.15
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "broken-custody": "Si solo queda el último, nadie puede probar quién tuvo el equipo antes ni si lo abrió. Tiene que quedar todo el camino."
+      },
+      "id": "chain-of-custody",
+      "title": "Empezar la cadena de custodia",
+      "startsAt": "10:00",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "cadena-de-custodia",
+      "briefing": "La cadena de custodia es el registro en orden de quién tuvo la evidencia, desde cuándo y para qué. Si falta un paso, cualquiera puede decir que se cambió.",
+      "steps": [
+        {
+          "id": "go",
+          "text": "Ve al C7, donde está el servidor",
+          "check": {
+            "fact": "player.location",
+            "equals": "cold-aisle"
+          },
+          "target": "cold-aisle"
+        },
+        {
+          "id": "custody-record",
+          "text": "Completa el registro de custodia",
+          "check": {
+            "fact": "exercise.custody-record",
+            "equals": true
+          },
+          "target": "cold-aisle"
+        }
+      ],
+      "debrief": "Cada entrega quedó registrada en orden, con fotos, etiqueta de evidencia y firmas.",
+      "hints": [
+        "El servidor sigue en el C7, frente al pasillo frío.",
+        "Piensa qué haría falta para probar quién tuvo el equipo en cada momento.",
+        "Tiene que quedar todo el camino, no solo el final."
+      ],
+      "expire": {
+        "consequence": "El equipo salió de la sala sin registro: la prueba pierde valor.",
+        "dreadPenalty": 0.2
+      }
+    },
+    {
+      "kind": "scheduled",
+      "ordered": true,
+      "feedback": {
+        "blame-person": "Cambiar a una persona no cambia lo que el sistema permite. Busca una acción para cada hallazgo de la tabla."
+      },
+      "id": "report",
+      "title": "Firmar el informe",
+      "startsAt": "10:50",
+      "deadline": {
+        "minutes": 40
+      },
+      "concept": "acciones-correctivas",
+      "briefing": "El informe tiene hechos, causa raíz y acciones para que no vuelva a pasar. Las acciones cambian el sistema, no a una persona.",
+      "steps": [
+        {
+          "id": "corrective-actions",
+          "text": "Elige las acciones correctivas",
+          "check": {
+            "fact": "exercise.corrective-actions",
+            "equals": true
+          },
+          "target": "desk"
+        }
+      ],
+      "debrief": "Acceso solo con orden de trabajo, inventario revisado, puertos sin uso apagados y copias fuera de línea: cada hallazgo tiene su acción.",
+      "hints": [
+        "Siéntate en el escritorio y abre la pestaña Tareas del monitor.",
+        "Cada hallazgo de la tabla necesita una acción.",
+        "Cambiar a una persona no corrige ningún hallazgo."
+      ],
+      "expire": {
+        "consequence": "El informe quedó sin acciones: lo mismo puede volver a pasar.",
+        "dreadPenalty": 0.15
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "link-card-server",
+      "place": "desk",
+      "title": "Tablero de evidencias",
+      "prompt": "¿Qué prueba une la tarjeta 0213 con el servidor escondido?",
+      "tables": [
+        {
+          "caption": "Hechos registrados",
+          "columns": ["Hora", "Fuente", "Hecho"],
+          "rows": [
+            ["02:13", "Control de acceso", "La tarjeta 0213 abre la sala de cómputo"],
+            ["02:16", "Switch de gestión", "Aparece la MAC 02:4C:7A:19:E3:5B en el puerto 22"],
+            ["—", "Patch panel", "El puerto 22 lleva al panel atornillado del C7"],
+            ["—", "Garita", "La tarjeta 0213 es del contratista de climatización"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "job",
+          "label": "Que el dueño de la tarjeta es de climatización"
+        },
+        {
+          "id": "chain",
+          "label": "Puerta 02:13 y MAC 02:16 en el puerto 22 del C7"
+        },
+        {
+          "id": "heat",
+          "label": "Que el C7 estaba caliente"
+        },
+        {
+          "id": "rumor",
+          "label": "Que los guardias vieron a alguien en la CAM 1"
+        }
+      ],
+      "answer": "chain",
+      "mistake": "assumption",
+      "done": "Hechos encadenados con relojes sincronizados: la puerta, la MAC nueva en el puerto 22 y el cable que llega al C7."
+    },
+    {
+      "id": "root-cause",
+      "place": "desk",
+      "title": "Cinco porqués",
+      "prompt": "¿Qué causa raíz hay que corregir?",
+      "tables": [
+        {
+          "caption": "Los porqués hasta ahora",
+          "columns": ["¿Por qué…?", "Porque…"],
+          "rows": [
+            ["…se calentó el C7?", "Había un servidor que nadie conocía"],
+            ["…nadie lo conocía?", "No estaba en el inventario y las etiquetas estaban cambiadas"],
+            [
+              "…pudo entrar alguien de madrugada?",
+              "La tarjeta de contratista abría a cualquier hora"
+            ],
+            ["…nadie lo notó?", "Nadie revisaba accesos ni inventario"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "person",
+          "label": "El contratista: hay que despedirlo"
+        },
+        {
+          "id": "system",
+          "label": "Accesos sin orden de trabajo e inventario sin revisar"
+        },
+        {
+          "id": "heat",
+          "label": "El calor del C7"
+        },
+        {
+          "id": "guard",
+          "label": "La guardia que estaba de turno"
+        }
+      ],
+      "answer": "system",
+      "mistake": "blame-person",
+      "done": "Causa raíz: el sistema permitía entrar sin orden de trabajo y nadie revisaba el inventario. Eso se corrige."
+    },
+    {
+      "id": "custody-record",
+      "place": "cold-aisle",
+      "title": "Cadena de custodia del servidor del C7",
+      "prompt": "¿Qué se registra cada vez que alguien recibe el equipo?",
+      "tables": [
+        {
+          "caption": "Formulario de custodia",
+          "columns": ["Campo", "Ejemplo"],
+          "rows": [
+            ["Evidencia", "Servidor sin registro del C7, etiqueta EV-001"],
+            ["Entrega", "Operador de turno a Seguridad"],
+            ["Fecha y hora", "Con el reloj sincronizado"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "last",
+          "label": "Solo quién se lo lleva al final"
+        },
+        {
+          "id": "full",
+          "label": "Quién lo recibe, cuándo, para qué y su firma"
+        },
+        {
+          "id": "photo",
+          "label": "Una foto y nada más"
+        }
+      ],
+      "answer": "full",
+      "mistake": "broken-custody",
+      "done": "Cada entrega queda registrada en orden, con fotos, etiqueta de evidencia y firmas."
+    },
+    {
+      "id": "corrective-actions",
+      "place": "desk",
+      "title": "Informe posincidente · acciones",
+      "prompt": "¿Qué acciones evitan que se repita?",
+      "tables": [
+        {
+          "caption": "Hallazgos",
+          "columns": ["Hallazgo", "Dónde falló"],
+          "rows": [
+            ["Acceso de madrugada sin orden de trabajo", "Control de acceso"],
+            ["Equipo fuera del inventario", "Gestión de la configuración"],
+            ["Puerto sin uso activo en la red de gestión", "Red"],
+            ["Bitácoras borradas", "Respaldo"]
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "fire",
+          "label": "Cambiar a la guardia de turno"
+        },
+        {
+          "id": "system",
+          "label": "Acceso con orden, inventario, puertos y copias"
+        },
+        {
+          "id": "brand",
+          "label": "Cambiar la marca de los servidores"
+        },
+        {
+          "id": "cameras",
+          "label": "Poner más cámaras y nada más"
+        }
+      ],
+      "answer": "system",
+      "mistake": "blame-person",
+      "done": "Acciones: acceso solo con orden de trabajo, inventario revisado cada mes, puertos sin uso apagados y copias fuera de línea."
+    }
+  ]
+}

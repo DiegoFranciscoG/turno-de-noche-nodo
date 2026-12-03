@@ -1,12 +1,8 @@
 // Capítulo 6 · Respaldo de medianoche
 // Aprende: RPO y RTO (R-B02), regla 3-2-1 (R-B01), copias fuera de línea, la sincronización que
 // copia también el daño y la prueba de restauración (R-C06).
-// Entradas: handover, backup_strategy, restore_test y closing. Convenciones: docs/guion.md.
-
-// El juego escribe aquí los valores de la partida (dependen de la semilla).
-VAR rpo = "una hora"
-VAR rto = "cuatro horas"
-VAR puerto_oculto = "22"
+// Entradas: handover, backup_strategy, restore_test, restore_test_done y closing.
+// Convenciones: docs/guion.md.
 
 -> handover
 
@@ -14,12 +10,12 @@ VAR puerto_oculto = "22"
 # fondo: noc
 # musica: rutina
 # voz: presencial
-ROSA: El hospital nos dio sus números: puede perder como máximo {rpo} de datos y estar sin servicio como máximo {rto}.
+ROSA: El hospital nos dio sus números: puede perder como máximo una hora de datos y estar sin servicio como máximo cuatro horas.
 - (pregunta_rpo)
 ROSA: ¿Cuál de esos dos números es el RPO?
-* [{rpo} de datos]
+* [Una hora de datos]
     ROSA: Eso. El RPO dice hasta qué momento tienes que poder recuperar los datos. El RTO, cuánto puedes tardar en volver a dar servicio.
-* [{rto} sin servicio]
+* [Cuatro horas sin servicio]
     ROSA: Ese dice cuánto tiempo puede estar caído el servicio. El otro habla de datos. ¿Cuál dice cuántos datos se pueden perder?
     -> pregunta_rpo
 -
@@ -48,7 +44,7 @@ ANDRES: Con la regla 3-2-1 en la mano, ¿qué copia nos salva hoy?
     ANDRES: Si alguien borra o se daña ese disco, se van todas juntas. La regla habla de copias, medios y lugares. ¿Cuál cumple las tres cosas?
     -> pregunta_321
 -
-ANDRES: Pide la cinta a la otra sede. Y no le digas a nadie que te recomendé una cinta: tengo una reputación.
+ANDRES: Confírmalo en las tareas del monitor y pide la cinta a la otra sede. Y no le digas a nadie que te recomendé una cinta: tengo una reputación.
 -> END
 
 === restore_test ===
@@ -56,7 +52,7 @@ ANDRES: Pide la cinta a la otra sede. Y no le digas a nadie que te recomendé un
 # musica: tension_alta
 # mecanica: restauracion
 # voz: radio
-ROSA: Llegó la cinta. Restaura las bitácoras en el servidor de pruebas y mide cuánto tardas: tienes {rto}.
+ROSA: Llegó la cinta. Restaura las bitácoras y mide cuánto tardas: tienes cuatro horas.
 - (pregunta_prueba)
 ROSA: ¿Por qué restaurar en el servidor de pruebas y no encima del original?
 * [Para ir más rápido]
@@ -65,8 +61,14 @@ ROSA: ¿Por qué restaurar en el servidor de pruebas y no encima del original?
 * [Para no dañar el original si algo sale mal]
     ROSA: Eso. Y porque lo que hay ahora en el original también es evidencia: no se pisa.
 -
+-> END
+
+=== restore_test_done ===
+# fondo: noc
+# musica: tension_alta
+# voz: radio
 # pista: bitacoras_en_cinta
-ROSA: Mira esto: la cinta tiene las bitácoras completas. Cada noche, desde hace tres semanas, la tarea borraba lo mismo: los registros del puerto {puerto_oculto}.
+ROSA: Mira esto: la cinta tiene las bitácoras completas. Cada noche, desde hace tres semanas, la tarea borraba lo mismo: los registros del puerto 22.
 -> END
 
 === closing ===

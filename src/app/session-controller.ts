@@ -5,6 +5,7 @@ import type { DoorSide, NightParams, NightState } from '../sim/night';
 import type { AtsMode } from '../sim/power';
 import type { ShiftEvent } from '../sim/shift';
 import {
+  answerExercise,
   askHint,
   connectCable,
   createSession,
@@ -216,6 +217,10 @@ export class SessionController {
 
   markHandoverRead(): void {
     this.#act((session) => markHandoverRead(session));
+  }
+
+  answerExercise(exerciseId: string, optionId: string): void {
+    this.#act((session) => answerExercise(session, this.content, exerciseId, optionId));
   }
 
   registerAtGate(): void {

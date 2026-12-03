@@ -4,11 +4,13 @@ import type { GameViewState, SessionController } from '../app/session-controller
 import type { NightTextKey, NightTextsData } from '../data/schemas';
 import type { Level } from '../sim/itsm';
 import { byId, create } from './dom';
+import { renderExercise } from './exercise-view';
 
-type TabId = 'cameras' | 'backups' | 'access' | 'ticket' | 'plan';
+type TabId = 'cameras' | 'tasks' | 'backups' | 'access' | 'ticket' | 'plan';
 
 const TABS: ReadonlyArray<readonly [TabId, NightTextKey]> = [
   ['cameras', 'tabCameras'],
+  ['tasks', 'tabTasks'],
   ['backups', 'tabBackups'],
   ['access', 'tabAccess'],
   ['ticket', 'tabTicket'],
@@ -46,6 +48,7 @@ export class MonitorConsole {
   #accessKey = '';
   #ticketKey = '';
   #planKey = '';
+  #tasksKey = '';
   #planShift = '';
 
   constructor(texts: NightTextsData, controller: SessionController) {
@@ -136,6 +139,7 @@ export class MonitorConsole {
     this.#syncPlanTab();
     if (!state.night.monitorOpen) return;
     if (this.#active === 'plan') this.#renderPlan(state);
+    if (this.#active === 'tasks') this.#renderTasks(state);
     if (this.#active === 'backups') this.#renderBackups(state);
     if (this.#active === 'access') this.#renderAccess(state);
     if (this.#active === 'ticket') this.#renderTickets(state);
@@ -153,6 +157,29 @@ export class MonitorConsole {
     const tab = this.#tabs.get('plan');
     if (tab) tab.hidden = !used;
     if (!used && this.#active === 'plan') this.select('cameras');
+    this.#tasksKey = '';
+    const tasks = (content.shift.exercises ?? []).some((exercise) => exercise.place === 'desk');
+    const tasksTab = this.#tabs.get('tasks');
+    if (tasksTab) tasksTab.hidden = !tasks;
+    if (!tasks && this.#active === 'tasks') this.select('cameras');
+  }
+
+  /** Ejercicios del escritorio: datos para leer y una decisión (capítulos 2 a 8). */
+  #renderTasks(state: GameViewState): void {
+    const { session } = state;
+    const exercises = (this.#controller.content.shift.exercises ?? []).filter(
+      (exercise) => exercise.place === 'desk',
+    );
+    const key = `${this.#controller.content.shift.id}|${state.seed}|${session.solved.join(',')}`;
+    if (key === this.#tasksKey) return;
+    this.#tasksKey = key;
+    byId('panel-tasks').replaceChildren(
+      ...exercises.map((exercise) =>
+        renderExercise(exercise, state.seed, session.solved.includes(exercise.id), (option) =>
+          this.#controller.answerExercise(exercise.id, option),
+        ),
+      ),
+    );
   }
 
   #renderPlan(state: GameViewState): void {

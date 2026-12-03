@@ -41,14 +41,14 @@ async function walkTo(page: Page, place: string, millis: number): Promise<void> 
   await expect(page.locator('#location')).toHaveText(place);
 }
 
-test('el menú muestra la campaña: los capítulos jugables y los que vienen', async ({ page }) => {
+test('el menú muestra la campaña completa y el turno de práctica', async ({ page }) => {
   await page.goto(URL);
   await page.clock.runFor(500);
   await page.locator('#boot').click();
   await page.getByRole('button', { name: 'Capítulos' }).click();
   await expect(page.getByRole('radio', { name: 'Capítulo 0 · Primer turno' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Capítulo 1 · Calor en la fila C' })).toBeEnabled();
-  await expect(page.getByRole('radio', { name: 'Capítulo 2 · El corte' })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Capítulo 8 · El informe' })).toBeEnabled();
   await expect(page.getByRole('radio', { name: 'Turno de práctica · El corte' })).toBeEnabled();
 });
 
@@ -95,4 +95,19 @@ test('capítulo 1: se mide la fila C con la cámara térmica', async ({ page }) 
   await walkTo(page, 'Pasillo frío · fila C', 14_000);
   await page.getByRole('button', { name: 'Medir con la cámara térmica' }).click();
   await expect(page.locator('#thermal-status')).toHaveText(/^Fuera de rango: \d+$/);
+});
+
+test('capítulo 2: una tarea del monitor explica el error y acepta la respuesta', async ({
+  page,
+}) => {
+  await startChapter(page, 'Capítulo 2 · El corte');
+  await page.getByRole('button', { name: /Sentarse en el escritorio/ }).click();
+  await page.getByRole('button', { name: 'Monitor' }).click();
+  await page.getByRole('tab', { name: 'Tareas' }).click();
+  const task = page.locator('[data-exercise="pdu-anomaly"]');
+  await task.getByRole('button', { name: 'C7-A' }).click();
+  await expect(page.locator('#toasts')).toContainText('Compara lo que dice el inventario');
+  await task.getByRole('button', { name: 'C7-B' }).click();
+  await expect(task).toHaveAttribute('data-solved', 'true');
+  await expect(task).toContainText('el medidor marca 2,4 kW');
 });

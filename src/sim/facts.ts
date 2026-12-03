@@ -24,10 +24,11 @@ export const KNOWN_FACTS = {
   'env.blackout': 'boolean',
 } as const;
 
-export type FactName = keyof typeof KNOWN_FACTS;
+/** Hechos fijos más uno por ejercicio resuelto de la hoja de turno ("exercise.<id>"). */
+export type FactName = keyof typeof KNOWN_FACTS | `exercise.${string}`;
 export type FactValue = number | boolean | string;
 export type Facts = Readonly<Partial<Record<FactName, FactValue>>>;
 
 export function isKnownFact(name: string): name is FactName {
-  return Object.hasOwn(KNOWN_FACTS, name);
+  return Object.hasOwn(KNOWN_FACTS, name) || /^exercise\.[a-z0-9-]+$/.test(name);
 }

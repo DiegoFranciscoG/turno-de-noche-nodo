@@ -19,6 +19,50 @@ const CheckSchema = v.union([
   v.strictObject({ fact: factName, lte: v.number() }),
 ]);
 
+const optionId = v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/));
+const cell = v.pipe(v.string(), v.minLength(1), v.maxLength(160));
+
+/** Un ejercicio: datos para leer, opciones, la respuesta y el error con su explicación. */
+const ExerciseSchema = v.pipe(
+  v.object({
+    id,
+    place: v.picklist(['desk', 'cold-aisle', 'electrical-room', 'reception']),
+    title: text,
+    prompt: text,
+    tables: v.array(
+      v.pipe(
+        v.object({
+          caption: text,
+          columns: v.pipe(v.array(cell), v.minLength(1), v.maxLength(5)),
+          rows: v.pipe(v.array(v.array(cell)), v.minLength(1), v.maxLength(12)),
+        }),
+        v.check(
+          (table) => table.rows.every((row) => row.length === table.columns.length),
+          'cada fila debe tener una celda por columna',
+        ),
+      ),
+    ),
+    options: v.pipe(
+      v.array(
+        v.object({ id: optionId, label: v.pipe(v.string(), v.minLength(1), v.maxLength(120)) }),
+      ),
+      v.minLength(2),
+      v.maxLength(5),
+    ),
+    answer: optionId,
+    mistake: id,
+    done: text,
+  }),
+  v.check(
+    (exercise) => exercise.options.some((option) => option.id === exercise.answer),
+    'la respuesta debe ser una de las opciones',
+  ),
+  v.check(
+    (exercise) => new Set(exercise.options.map((o) => o.id)).size === exercise.options.length,
+    'hay opciones repetidas',
+  ),
+);
+
 const MissionSchema = v.object({
   id,
   title: text,
@@ -80,6 +124,7 @@ export const ShiftSchema = v.pipe(
       urgencyWeight: v.optional(unit),
     }),
     missions: v.pipe(v.array(MissionSchema), v.minLength(1)),
+    exercises: v.optional(v.array(ExerciseSchema)),
   }),
   v.check(
     (shift) => new Set(shift.missions.map((mission) => mission.id)).size === shift.missions.length,
@@ -98,6 +143,21 @@ export const ShiftSchema = v.pipe(
         (mission) => new Set(mission.steps.map((step) => step.id)).size === mission.steps.length,
       ),
     'una misión tiene pasos repetidos',
+  ),
+  v.check((shift) => {
+    const ids = new Set((shift.exercises ?? []).map((exercise) => exercise.id));
+    return shift.missions.every((mission) =>
+      mission.steps.every(
+        (step) => !step.check.fact.startsWith('exercise.') || ids.has(step.check.fact.slice(9)),
+      ),
+    );
+  }, 'un paso pide un ejercicio que no existe en la hoja de turno'),
+  v.check(
+    (shift) =>
+      (shift.exercises ?? []).every((exercise) =>
+        shift.missions.some((mission) => exercise.mistake in mission.feedback),
+      ),
+    'el error de un ejercicio no tiene explicación en ninguna misión',
   ),
 );
 

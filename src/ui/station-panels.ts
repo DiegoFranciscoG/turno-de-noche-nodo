@@ -5,6 +5,7 @@ import type { Destination } from '../app/walkable';
 import type { NightTextKey, NightTextsData } from '../data/schemas';
 import type { AtsMode } from '../sim/power';
 import { byId, create } from './dom';
+import { renderExercise } from './exercise-view';
 
 const DESTINATIONS: readonly Destination[] = ['noc', 'cold-aisle', 'electrical-room', 'reception'];
 const DESTINATION_TEXT: Record<Destination, NightTextKey> = {
@@ -52,6 +53,8 @@ export class StationPanels {
   readonly #cold = byId('station-cold');
   readonly #electrical = byId('station-electrical');
   readonly #reception = byId('station-reception');
+  readonly #exercises = byId('station-exercises');
+  #exercisesKey = '';
   readonly #logbook = byId<HTMLButtonElement>('logbook-sign');
   readonly #measure = byId<HTMLButtonElement>('thermal-measure');
   readonly #rackGrid = byId('rack-grid');
@@ -74,6 +77,7 @@ export class StationPanels {
     byId('electrical-title').textContent = t('electricalTitle');
     byId('ats-title').textContent = t('atsTitle');
     byId('reception-title').textContent = t('receptionTitle');
+    byId('exercises-title').textContent = t('exercisesTitle');
     this.#logbook.textContent = t('logbookSign');
     this.#logbook.addEventListener('click', () => controller.registerAtGate());
     this.#measure.textContent = t('thermalMeasure');
@@ -117,6 +121,25 @@ export class StationPanels {
     setHidden(this.#cold, !atCold);
     setHidden(this.#electrical, !atElectrical);
     setHidden(this.#reception, !atReception);
+    // Ejercicios que se resuelven de pie en esta sala (capítulos 2 a 8).
+    const here = playing && !seated ? location : '';
+    const exercises = (this.#controller.content.shift.exercises ?? []).filter(
+      (exercise) => exercise.place === here,
+    );
+    setHidden(this.#exercises, exercises.length === 0);
+    if (exercises.length > 0) {
+      const key = `${this.#controller.content.shift.id}|${here}|${state.seed}|${session.solved.join(',')}`;
+      if (key !== this.#exercisesKey) {
+        this.#exercisesKey = key;
+        byId('exercise-list').replaceChildren(
+          ...exercises.map((exercise) =>
+            renderExercise(exercise, state.seed, session.solved.includes(exercise.id), (option) =>
+              this.#controller.answerExercise(exercise.id, option),
+            ),
+          ),
+        );
+      }
+    }
     if (atReception) {
       const signed = session.player.registered;
       if (this.#logbook.disabled !== signed) this.#logbook.disabled = signed;
