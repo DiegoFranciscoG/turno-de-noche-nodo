@@ -1,0 +1,14 @@
+# Solo entra al contexto lo que el build necesita.
+.git
+node_modules
+dist
+dev-dist
+coverage
+test-results
+playwright-report
+blob-report
+.env
+.env.*
+*.log
+.venv-voces
+frases.json

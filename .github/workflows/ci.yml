@@ -65,3 +65,24 @@ jobs:
           name: resultados-playwright
           path: test-results/
           retention-days: 7
+
+  docker:
+    name: Imagen Docker (se construye y se prueba, no se publica)
+    runs-on: ubuntu-latest
+    needs: calidad
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Construir la imagen
+        run: docker build -t turno-de-noche-nodo:ci .
+      - name: Arranca sin root y responde
+        run: |
+          docker run -d --name juego -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL turno-de-noche-nodo:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/ > /dev/null; then
+              test "$(docker exec juego id -u)" = "101"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs juego
+          exit 1
