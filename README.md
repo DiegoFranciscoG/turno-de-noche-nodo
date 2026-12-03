@@ -12,7 +12,10 @@ Terror en 3D en el turno de noche de un centro de datos ficticio de Cuenca: cump
 Las empresas no dejan entrar a estudiantes a una sala de cómputo, ni se puede provocar un corte de energía o una falla de enfriamiento para aprender. Se estudia con diapositivas y se llega al primer trabajo sin haber tomado nunca una decisión bajo presión. Este juego convierte esas decisiones en la forma de sobrevivir a la noche, sin riesgo y sin entregar datos personales.
 
 ## Funcionalidades
-Hechas (turno 1 "El corte", jugable de principio a fin):
+Hechas:
+- **Campaña por capítulos**: el menú muestra los nueve capítulos; ya se juegan el **0 · Primer turno** (firmar el libro de la garita, recorrer el Nodo y marcar las zonas en el plano del monitor) y el **1 · Calor en la fila C** (medir con la cámara térmica y dejar la fila en rango, hasta que el C7 deja la primera pista). Los demás aparecen como "próximamente" y el turno de práctica "El corte" sigue disponible.
+- **Expediente**: cada pista del misterio se anota una vez en el dispositivo y se avisa en pantalla.
+- **Sin esperas**: cuando no hay ninguna tarea en curso, el reloj se adelanta hasta la próxima; los plazos no cambian.
 - **Turno de día que se oscurece si fallas**: el turno va de 08:00 a 16:00 con el edificio iluminado. Cada tarea que se acerca a su plazo oscurece la escena y cada tarea vencida deja oscuridad permanente; si la luz se apaga del todo, pierdes. En la oscuridad despierta la amenaza.
 - **Guía hacia cada tarea**: la línea "Ahora" dice el paso que toca, una baliza marca el lugar en 3D y "Llévame" (G) camina hasta allí. Barras de luz, de tareas cumplidas y de pasos de cada tarea.
 - **Introducción y voces humanas**: antes de empezar se explica qué hacer, cómo se gana y cómo se pierde. Rosa, Wilson, Carmen, Andrés, la llamada del hospital y el narrador hablan con voces grabadas de antemano con Kokoro-82M (Apache-2.0): suenan naturales en cualquier navegador y sin conexión. Si una frase no tiene grabación, la lee la voz del navegador.
@@ -30,9 +33,9 @@ Hechas (turno 1 "El corte", jugable de principio a fin):
 - **Adaptable**: tres dificultades (Aprendiz, Operador, Turno real), sustos desactivables, reducir movimiento, subtítulos, teclado completo, celular horizontal y escritorio, resolución adaptativa, cámara en primera o tercera persona.
 - **Guardado local con suma de verificación y migraciones**: si alguien edita el progreso, el juego lo detecta y empieza de cero sin romperse.
 
-Escrito y probado, por integrar: el **guion de los nueve capítulos de la campaña** (del primer turno al informe final), en ink, con etiquetas de lugar, música, voz y mecánica. Rosa pregunta y deja pensar; la prueba T-05 recorre cada camino. Ver [docs/guion.md](docs/guion.md).
+Escrito y probado: el **guion de los nueve capítulos** (del primer turno al informe final), en ink, con etiquetas de lugar, música, voz y mecánica. Rosa pregunta y deja pensar; la prueba T-05 recorre cada camino. Ver [docs/guion.md](docs/guion.md).
 
-Planificadas: jugar cada capítulo en 3D (D9 a D16), expediente técnico, tablero de evidencias, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
+Planificadas: jugar los capítulos 2 a 8 en 3D (D10 a D16), expediente técnico, tablero de evidencias, música generativa y juego sin conexión. Ver [docs/plan.md](docs/plan.md).
 
 ## Arquitectura
 ```mermaid
@@ -113,6 +116,7 @@ GitHub Pages con GitHub Actions (fase 9). Límites verificados: sitio publicado 
 - [x] D6: tres lugares en 3D con objetos interactivos y consolas del monitor.
 - [x] D7: amenaza ligada a la tensión y al lugar, avisos accesibles e informe del turno.
 - [x] D8: guion de los nueve capítulos en ink, adaptado al turno de día, con catálogo de etiquetas y prueba T-05.
+- [x] D9: capítulos 0 y 1 jugables, menú de capítulos, expediente de pistas y voces grabadas de ambos capítulos.
 - [ ] Fases 2 a 10: ver [docs/plan.md](docs/plan.md).
 
 ## Fuentes de datos y licencias

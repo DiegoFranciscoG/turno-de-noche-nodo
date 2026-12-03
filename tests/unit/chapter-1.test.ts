@@ -74,8 +74,6 @@ function fixRow(state: SessionState): SessionState {
   return s;
 }
 
-const decimal = (text: string): number => Number(text.replace(',', '.'));
-
 describe('capítulo 1 · Calor en la fila C', () => {
   it('un buen operador completa el capítulo con 100 puntos', () => {
     let s = until(createSession(calm, 21, 'operador'), '08:01');
@@ -108,13 +106,11 @@ describe('capítulo 1 · Calor en la fila C', () => {
     expect(s.feedback).toMatchObject({ missionId: 'tiles-panels', mistakeId: 'fixed-panel' });
   });
 
-  it('el guion recibe el límite, la temperatura del panel del C7 y un rack con huecos', () => {
-    const s = createSession(calm, 21, 'operador');
-    const vars = storyVariables(s, calm);
-    expect(vars['limite_max']).toBe('26,5');
-    // El equipo escondido calienta su "panel": más que el aire que sale de las baldosas.
-    expect(decimal(vars['temp_c7'] ?? '')).toBeGreaterThan(calm.thermal.spec.thermal.supplyAirC);
-    const gap = s.thermalRow.racks.find((rack) => rack.id === vars['rack_hueco']);
-    expect(gap?.slots.some((slot) => slot.kind === 'empty' && !slot.blanked)).toBe(true);
+  it('el guion recibe el límite térmico, que no cambia con la semilla', () => {
+    for (const seed of [1, 21, 777]) {
+      expect(storyVariables(createSession(calm, seed, 'operador'), calm)).toEqual({
+        limite_max: '26,5',
+      });
+    }
   });
 });

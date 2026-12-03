@@ -321,3 +321,19 @@ erDiagram
 | INK_SCRIPT | `VAR` | texto | valor por defecto en el guion; el juego lo cambia según la semilla | T-01 |
 
 Reglas que verifican las pruebas (T-05): cada guion compila sin advertencias; no hay nudos inalcanzables; todos los caminos terminan probando cada opción; cada pregunta tiene una sola respuesta correcta, cuya posición varía entre preguntas; solo hablan personajes declarados y los textos caben en un celular.
+
+## 12. Capítulos jugables (D9)
+
+| Entidad | Campo | Tipo | Restricción | Regla |
+|---|---|---|---|---|
+| SHIFT | `id` | `shift-NN \| chapter-N` | la práctica o un capítulo; su primera misión es `handover` | T-05 |
+| SHIFT | `idleTimeScale` | número 1–20, opcional | sin tareas en curso el reloj corre esas veces más rápido; los plazos no cambian | — |
+| CHAPTER | `events` | nombres de nudo | cada uno es `<misión>_<paso>` o `<misión>_done` de la hoja de turno | T-05 |
+| CLUE | `id`, `text` | texto, texto | el texto es lo que se anota en el expediente | — |
+| PLAYER_STATE | `registered` | `boolean` | solo se firma en la recepción (garita) | control de acceso |
+| FLOOR_PLAN_ZONE | `id`, `label`, `x`, `y`, `width`, `height` | texto, texto, números (viewBox 100 × 64) | cinco zonas en su lugar del Nodo (`data/facility/nodo-tomebamba.json`) | S-02, F68 |
+| FLOOR_PLAN_STATE | `opened`, `letters`, `marked` | `boolean`, zona → letra, letra → zona | las letras se barajan con la semilla; una marca equivocada no se guarda y es un error | T-01 |
+| FACT | `access.registered`, `map.opened`, `map.correct` | `boolean`, `boolean`, número | los calcula la sesión; las misiones solo los leen | — |
+| SAVE (v3) | `settings.shift`, `shifts` (por id de turno), `dossier` (ids de pistas) | texto, mapa, lista | migración 2 → 3: se empieza la campaña por el capítulo 0 sin perder el progreso | T-08 |
+
+Reglas que verifican las pruebas: un buen operador termina los capítulos 0 y 1 con 100 puntos; el libro solo se firma en la garita y el plano solo se usa sentado en el NOC; la misma semilla da las mismas letras del plano; un error se anota en la misión cuyos datos lo explican; sin tareas en curso el reloj corre más rápido y, con una tarea activa, a su ritmo.

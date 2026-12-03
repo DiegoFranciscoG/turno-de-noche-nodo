@@ -57,6 +57,9 @@ async function startShift(
   options: { scares?: boolean; difficulty?: RegExp } = {},
 ): Promise<void> {
   await openMenu(page);
+  // Estas pruebas recorren el turno de práctica; la campaña tiene las suyas (chapters.spec.ts).
+  await page.getByRole('button', { name: 'Capítulos' }).click();
+  await page.getByRole('radio', { name: 'Turno de práctica · El corte' }).check();
   if (options.scares === false) {
     await page.getByRole('button', { name: 'Ajustes' }).click();
     await page.getByLabel('Sustos repentinos').uncheck();

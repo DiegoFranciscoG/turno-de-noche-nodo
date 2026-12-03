@@ -41,9 +41,10 @@ El listado exacto, con las reglas de cada capítulo, está en `data/story/chapte
 
 ## 5. Cómo está escrito un capítulo
 - Un archivo por capítulo: `story/chapters/chapter-N.ink`, editable en Inky.
-- **Entradas**: `start` (la entrega de las 08:00), un nudo por misión (el juego salta a él cuando la misión empieza, igual que en el turno jugable) y `closing` (la llamada de las 16:00). Cualquier otro nudo tiene que ser destino de un desvío.
+- **Entradas**: `handover` (la entrega de las 08:00, igual que la primera misión de la hoja de turno), un nudo por misión (el juego salta a él cuando la misión empieza), los **nudos de evento** y `closing` (la llamada de las 16:00). Cualquier otro nudo tiene que ser destino de un desvío.
+- **Nudos de evento** (opcionales, declarados en `events`): `<misión>_<paso>` se abre al cumplir ese paso y `<misión>_done` al cumplir la misión, con guiones bajos en vez de guiones. Así un personaje habla cuando el jugador llega al lugar, no antes: en el capítulo 0, Doña Carmen habla en la garita (`registration_go`) y Don Wilson en la sala eléctrica (`tour_electrical_room`).
 - **Preguntas de Rosa**: una reunión con etiqueta (`- (pregunta_x)`), opciones de una sola vez (`*`) y, en cada opción equivocada, una explicación que no dice la respuesta y vuelve a la pregunta. La opción correcta confirma y explica por qué. Como cada opción equivocada desaparece al elegirla, toda pregunta termina. La opción correcta cambia de lugar entre preguntas, para que nadie aprenda a elegir siempre la última.
-- **Valores que escribe el juego**: los `VAR` del inicio de cada archivo (por ejemplo `limite_max`, `mac_oculta` o `hora_tarjeta`) traen un valor por defecto; el juego los cambia según la semilla, así nadie puede pasarse las respuestas.
+- **Valores que escribe el juego**: los `VAR` del inicio de cada archivo traen un valor por defecto y el juego los escribe antes de abrir cada nudo (`src/app/story-vars.ts`). **Las líneas con voz no usan valores que cambian con la semilla**, porque cada frase se graba una sola vez: el número o la dirección se lee en la interfaz (la cámara térmica, la terminal, la bitácora) y el personaje se refiere a él ("lo que marca la cámara", "ese puerto"). `limite_max` sí se puede decir: depende de la altitud del Nodo, no de la semilla. Los capítulos 3 a 8 todavía usan `VAR` en líneas con voz; se ajustan al volverse jugables.
 - **Estilo**: líneas de hasta 280 caracteres y opciones de hasta 60, para que se lean en el celular. Expresiones de Cuenca con moderación ("¡Arrarray!", "chuta", "de ley").
 
 ## 6. Etiquetas
@@ -71,9 +72,11 @@ Las etiquetas `#` van en su propia línea y se aplican a la línea siguiente. Lo
 - una pregunta no tiene exactamente una respuesta correcta y al menos una equivocada que vuelve a ella;
 - la respuesta correcta queda en la primera o en la última posición en más de dos tercios de las preguntas;
 - una misión no declara su `fondo` y su `mecanica`;
+- en un capítulo jugable, la hoja de turno no empieza con `handover`, una misión no tiene su nudo (o al revés) o un nudo de evento no corresponde a un paso o a una misión real;
 - una pista no está declarada en su capítulo, se repite en otro, o el tablero del capítulo 8 usa una pista que no existe o deja alguna afuera.
 
-## 8. Lo que falta (D9 a D16)
-- **Jugar los capítulos**: cada uno necesita su hoja de turno (`data/shifts`), su mecánica en 3D y su forma de pasar los valores de la semilla a los `VAR`. Hasta entonces se juega el turno actual (`story/shift-01.ink`), que mezcla temas de los capítulos 0, 1, 2, 5 y 6.
-- **Voces**: se graban con `tools/voces` cuando cada capítulo sea jugable. Así no se graba dos veces lo que cambie al integrarlo. La prueba de voces cubre solo el guion que ya se juega.
+## 8. Capítulos jugables y lo que falta
+- **Jugables (D9)**: el capítulo 0 y el 1, cada uno con su hoja de turno en `data/shifts/chapter-N.json`. Un capítulo es jugable cuando tiene esa hoja: el menú lo habilita, la T-05 compara guion y hoja de turno, y la herramienta de voces graba sus líneas.
+- **Por hacer (D10 a D16)**: los capítulos 2 a 8 necesitan su hoja de turno, su mecánica en 3D y sacar de las líneas con voz los valores de la semilla. El turno de práctica (`story/shift-01.ink`), que mezcla temas de los capítulos 0, 1, 2, 5 y 6, sigue en el menú.
+- **Voces**: `tools/voces` graba las líneas de los turnos jugables; la prueba de voces falla si a alguna le falta su grabación o si usa un valor de la semilla.
 - **Revisión docente**: el protocolo de humo (S-05) y las definiciones de N+1 y 2N (S-03) necesitan el visto bueno de un docente antes de publicar.

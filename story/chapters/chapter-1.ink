@@ -4,11 +4,9 @@
 // Entradas: handover, thermal_scan, tiles_panels, tiles_panels_done (al dejar la fila en rango)
 // y closing. Convenciones: docs/guion.md.
 
-// El juego escribe aquí los valores de la partida (dependen de la semilla): el límite de entrada,
-// la temperatura del panel atornillado del C7 y un rack con huecos sin panel ciego.
+// El juego escribe aquí el límite de entrada calculado con ASHRAE y la altitud del Nodo.
+// Las líneas con voz no llevan valores que cambien con la semilla: esos se leen en la cámara.
 VAR limite_max = "26,5"
-VAR temp_c7 = "31"
-VAR rack_hueco = "C5"
 
 -> handover
 
@@ -58,7 +56,7 @@ ROSA: Marca cada servidor que pase de {limite_max} °C. Ahí empieza el trabajo.
 # musica: tension_alta
 # mecanica: baldosas_paneles
 # voz: radio
-ROSA: Mira el {rack_hueco}: tiene espacios vacíos sin panel ciego. Y revisa dónde quedaron las baldosas perforadas: por ahí sale el aire frío.
+ROSA: Mira la fila: hay racks con espacios vacíos sin panel ciego. Y revisa dónde quedaron las baldosas perforadas: por ahí sale el aire frío.
 - (pregunta_hueco)
 ROSA: ¿Qué hace el aire frío cuando encuentra un hueco abierto en el rack?
 * [Nada: sigue derecho a los servidores]
@@ -74,7 +72,7 @@ ROSA: Después mide otra vez. Lo que no se mide, no se arregló.
 # fondo: pasillo_frio
 # musica: tension_alta
 # voz: chat
-ANDRES: Te escribo por el chat. La fila ya está en rango, felicitaciones. Pero mira el C7: la cámara marca {temp_c7} °C en un panel ciego, donde según el inventario no hay nada.
+ANDRES: Te escribo por el chat. La fila ya está en rango, felicitaciones. Pero mira lo que marca la cámara en un panel ciego del C7, donde según el inventario no hay nada.
 # pista: c7_calienta_vacio
 ANDRES: El inventario dice que el C7 tiene dos servidores chiquitos y medio rack vacío. Algo detrás de ese panel calienta como un rack lleno. Raro, ¿no?
 # voz: presencial

@@ -1,7 +1,7 @@
 // Reúne cada frase que el juego dice en voz alta y decide con qué voz se graba.
 // Uso: node voice-jobs.mjs <raíz del proyecto> <archivo de trabajos>
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const [root, jobsFile] = process.argv.slice(2);
@@ -21,10 +21,20 @@ const VOICES = {
 const lines = [];
 const add = (speaker, text) => lines.push({ speaker, text: text.trim() });
 
+// Turnos que se juegan: la práctica y cada capítulo con hoja de turno en data/shifts.
+const { chapters } = JSON.parse(read('data/story/chapters.json'));
+const playable = [{ script: 'story/shift-01.ink', shift: 'data/shifts/shift-01.json' }];
+for (const chapter of chapters) {
+  const shift = `data/shifts/${chapter.id}.json`;
+  if (existsSync(path.join(root, shift))) playable.push({ script: chapter.script, shift });
+}
+
 // Guion: "PERSONAJE: texto" (el límite térmico ya calculado: 26,5 °C a 2550 m).
-for (const raw of read('story/shift-01.ink').split('\n')) {
-  const match = /^\s*([A-ZÁÉÍÓÚÑ]+):\s*(.+)$/.exec(raw);
-  if (match) add(match[1], match[2].replaceAll('{limite_max}', '26,5'));
+for (const { script } of playable) {
+  for (const raw of read(script).split('\n')) {
+    const match = /^\s*([A-ZÁÉÍÓÚÑ]+):\s*(.+)$/.exec(raw);
+    if (match) add(match[1], match[2].replaceAll('{limite_max}', '26,5'));
+  }
 }
 
 // Narración de la interfaz (las mismas cadenas que arma el juego).
@@ -32,13 +42,16 @@ const { texts } = JSON.parse(read('data/ui/night-texts.es.json'));
 for (const key of ['opening1', 'opening2', 'opening3', 'darknessWarning'])
   add('NARRADOR', texts[key]);
 add('NARRADOR', [texts.briefingText1, texts.briefingText2, texts.briefingText3].join(' '));
-const shift = JSON.parse(read('data/shifts/shift-01.json'));
-for (const mission of shift.missions) {
-  add('NARRADOR', texts.voiceCompleted.replace('{title}', mission.title));
-  add('NARRADOR', texts.voiceFailed.replace('{title}', mission.title));
+for (const { shift } of playable) {
+  for (const mission of JSON.parse(read(shift)).missions) {
+    add('NARRADOR', texts.voiceCompleted.replace('{title}', mission.title));
+    add('NARRADOR', texts.voiceFailed.replace('{title}', mission.title));
+  }
 }
 
-const jobs = lines.map(({ speaker, text }) => {
+// Una frase repetida (por ejemplo, "Recibir el turno" en varios turnos) se graba una vez.
+const unique = [...new Map(lines.map((line) => [`${line.speaker}|${line.text}`, line])).values()];
+const jobs = unique.map(({ speaker, text }) => {
   const voice = VOICES[speaker] ?? VOICES.NARRADOR;
   const id = createHash('sha1')
     .update(`${voice.voice}|${voice.speed}|${text}`)
