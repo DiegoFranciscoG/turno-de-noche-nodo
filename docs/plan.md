@@ -40,16 +40,16 @@ Con la misma estética, cada noche es un **turno de trabajo de 22:00 a 06:00** c
 | D7 | F3 La amenaza y el cierre | Amenaza ligada a la tensión y a dónde está el jugador, sustos accesibles, informe del turno con lo aprendido | T-09 (turno 1) |
 | D8 | F4 Guion | Las 9 noches en ink con etiquetas de mecánica, música y voz. Hecho (19-nov-2026): adaptadas al turno de día, en `story/chapters` y descritas en [guion.md](guion.md); las voces se graban al volver jugable cada capítulo | T-05 |
 | D9 | F5 Noches 0 y 1 | Recorrido y calor en la fila C en 3D. Hecho (19-nov-2026): capítulos 0 y 1 jugables desde el menú, con garita, plano de zonas, expediente y voces | Integración |
-| D10 | F5 Noche 2 | El corte: transferencia ATS y generador | Integración |
-| D11 | F5 Noche 3 | Cableado | Integración |
-| D12 | F6 Noche 4 | Redes | Integración |
-| D13 | F6 Noche 5 | Cambios y línea de tiempo | Integración |
-| D14 | F6 Noche 6 | Respaldo | Integración |
-| D15 | F7 Noche 7 | Humo y protocolo | Integración |
-| D16 | F7 Noche 8 | Informe y revelación | T-09 |
+| D10 | F5 Noche 2 | El corte: transferencia ATS y generador. Hecho (3-dic-2026) con el motor de ejercicios por datos; ver [guion.md](guion.md) | Integración |
+| D11 | F5 Noche 3 | Cableado. Hecho (3-dic-2026) con el motor de ejercicios por datos; ver [guion.md](guion.md) | Integración |
+| D12 | F6 Noche 4 | Redes. Hecho (3-dic-2026) con el motor de ejercicios por datos; ver [guion.md](guion.md) | Integración |
+| D13 | F6 Noche 5 | Cambios y línea de tiempo. Hecho (3-dic-2026) con el motor de ejercicios por datos; ver [guion.md](guion.md) | Integración |
+| D14 | F6 Noche 6 | Respaldo. Hecho (3-dic-2026) con el motor de ejercicios por datos; ver [guion.md](guion.md) | Integración |
+| D15 | F7 Noche 7 | Humo y protocolo. Hecho (3-dic-2026) con el motor de ejercicios por datos; ver [guion.md](guion.md) | Integración |
+| D16 | F7 Noche 8 | Informe y revelación. Hecho (3-dic-2026) con el motor de ejercicios por datos; ver [guion.md](guion.md) | T-09 |
 | D17 | F8 Arte | Modelos y materiales CC0 (Kenney, Poly Haven, ambientCG), iluminación final, cinemática de apertura | Peso y CSP |
 | D18 | F8 Audio y voces | Música con Tone.js, efectos ZzFX, voces Kokoro | Formatos |
-| D19 | F9 Seguridad y publicación | PWA sin conexión, Docker (nginx sin root), workflow de GitHub Pages sin publicar, CodeQL, `CREDITOS.md`, `LICENSE-CONTENT`, README completo | T-06, T-07, T-11, T-12 |
+| D19 | F9 Seguridad y publicación | PWA sin conexión, Docker (nginx sin root), workflow de GitHub Pages sin publicar, CodeQL, `CREDITOS.md`, `LICENSE-CONTENT`, README completo. Hecho en parte (3-dic-2026): Docker con nginx sin root y su prueba en CI, README completo; sin despliegue por decisión del autor | T-06, T-07, T-11, T-12 |
 | D20 | F9 Celulares reales | Pruebas en Android de gama media y en iPhone, ajustes de calidad | T-11 en dispositivo |
 | D21 | F10 Prueba con estudiantes | Guía de sesión, formulario en papel, ajustes de dificultad, revisión de un docente de TI | Lista de hallazgos |
 

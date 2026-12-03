@@ -337,3 +337,16 @@ Reglas que verifican las pruebas (T-05): cada guion compila sin advertencias; no
 | SAVE (v3) | `settings.shift`, `shifts` (por id de turno), `dossier` (ids de pistas) | texto, mapa, lista | migración 2 → 3: se empieza la campaña por el capítulo 0 sin perder el progreso | T-08 |
 
 Reglas que verifican las pruebas: un buen operador termina los capítulos 0 y 1 con 100 puntos; el libro solo se firma en la garita y el plano solo se usa sentado en el NOC; la misma semilla da las mismas letras del plano; un error se anota en la misión cuyos datos lo explican; sin tareas en curso el reloj corre más rápido y, con una tarea activa, a su ritmo.
+
+## 13. Ejercicios de la campaña (capítulos 2 a 8)
+
+| Entidad | Campo | Tipo | Restricción | Regla |
+|---|---|---|---|---|
+| EXERCISE | `id`, `place` | texto, `desk \| cold-aisle \| electrical-room \| reception` | se responde solo en ese lugar (sentado en el NOC para `desk`) | — |
+| EXERCISE | `title`, `prompt`, `tables` | textos; tablas de hasta 5 columnas y 12 filas | cada fila tiene una celda por columna | datos de la investigación (R-C01 a R-C08) |
+| EXERCISE | `options`, `answer` | 2 a 5 opciones, id | la respuesta es una de las opciones; el orden se baraja con la semilla | T-01 |
+| EXERCISE | `mistake`, `done` | id, texto | el error tiene explicación en alguna misión de la hoja de turno | — |
+| SESSION_STATE | `solved` | lista de ids | un ejercicio resuelto no se vuelve a responder | — |
+| FACT | `exercise.<id>` | `boolean` | verdadero cuando el ejercicio está resuelto | — |
+
+Reglas que verifican las pruebas: los nueve capítulos se terminan con 100 puntos jugando solo con las acciones del juego, y si nadie hace nada el turno se pierde; una hoja de turno con un paso que pide un ejercicio inexistente, o con un error sin explicación, se rechaza.

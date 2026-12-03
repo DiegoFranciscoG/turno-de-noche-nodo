@@ -76,7 +76,7 @@ Las etiquetas `#` van en su propia línea y se aplican a la línea siguiente. Lo
 - una pista no está declarada en su capítulo, se repite en otro, o el tablero del capítulo 8 usa una pista que no existe o deja alguna afuera.
 
 ## 8. Capítulos jugables y lo que falta
-- **Jugables (D9)**: el capítulo 0 y el 1, cada uno con su hoja de turno en `data/shifts/chapter-N.json`. Un capítulo es jugable cuando tiene esa hoja: el menú lo habilita, la T-05 compara guion y hoja de turno, y la herramienta de voces graba sus líneas.
-- **Por hacer (D10 a D16)**: los capítulos 2 a 8 necesitan su hoja de turno, su mecánica en 3D y sacar de las líneas con voz los valores de la semilla. El turno de práctica (`story/shift-01.ink`), que mezcla temas de los capítulos 0, 1, 2, 5 y 6, sigue en el menú.
+- **Jugables**: los nueve capítulos, cada uno con su hoja de turno en `data/shifts/chapter-N.json`. Un capítulo es jugable cuando tiene esa hoja: el menú lo habilita, la T-05 compara guion y hoja de turno, y la herramienta de voces graba sus líneas. El turno de práctica (`story/shift-01.ink`) sigue en el menú.
+- **Ejercicios (capítulos 2 a 8)**: cada hoja de turno trae `exercises`: datos para leer (consumo por circuito, tabla MAC, registro de cambios, bitácoras…), opciones, la respuesta y el error con su explicación. Se resuelven sentado en el monitor (pestaña Tareas) o de pie en su sala, y dejan el hecho `exercise.<id>` que comprueban las misiones. Las pistas suenan en el nudo `_done` de la misión donde se encuentran.
 - **Voces**: `tools/voces` graba las líneas de los turnos jugables; la prueba de voces falla si a alguna le falta su grabación o si usa un valor de la semilla.
 - **Revisión docente**: el protocolo de humo (S-05) y las definiciones de N+1 y 2N (S-03) necesitan el visto bueno de un docente antes de publicar.
