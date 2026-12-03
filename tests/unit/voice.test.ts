@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import { VoiceLinesSchema } from '../../src/data/schemas';
@@ -75,5 +75,13 @@ describe('voces grabadas', () => {
       (file) => !existsSync(new URL(`../../public/${file}`, import.meta.url)),
     );
     expect(absent).toEqual([]);
+  });
+
+  it('no quedan grabaciones viejas que ninguna línea usa (pesan en la descarga)', () => {
+    const used = new Set(Object.values(manifest.lines));
+    const orphans = readdirSync(new URL('../../public/voice', import.meta.url))
+      .map((name) => `voice/${name}`)
+      .filter((file) => !used.has(file));
+    expect(orphans).toEqual([]);
   });
 });
