@@ -63,8 +63,9 @@ test('capítulo 0: se firma el libro de la garita y la pista queda en el expedie
   await walkTo(page, 'Recepción', 16_000);
   await page.getByRole('button', { name: 'Firmar el libro de ingreso' }).click();
   await page.clock.runFor(500);
-  await expect(page.locator('#toasts')).toContainText('Anotado en el expediente');
+  // La pista va en la segunda línea de Carmen: se anota cuando el diálogo llega a ella.
   await closeDialogues(page);
+  await expect(page.locator('#toasts')).toContainText('Anotado en el expediente');
   await expect(page.locator('#logbook-status')).toContainText('Firmado');
 });
 
