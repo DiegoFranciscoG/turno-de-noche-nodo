@@ -1,10 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Fixed start for the fake clock (any date works; the game keeps its own shift time). */
+const CLOCK_START = Date.UTC(2026, 0, 5, 13, 0, 0);
+
 const URL = './?semilla=N1-0042';
 
 /** Reloj controlado: solo se dibujan los cuadros que la prueba pide (3D por software en CI). */
 test.beforeEach(async ({ page }) => {
-  await page.clock.install();
+  // install() leaves the fake clock running in real time: pause it so only runFor() draws frames.
+  await page.clock.install({ time: CLOCK_START });
+  await page.clock.pauseAt(CLOCK_START + 1000);
 });
 
 /** Cierra los diálogos abiertos; una opción equivocada vuelve a la pregunta y desaparece. */

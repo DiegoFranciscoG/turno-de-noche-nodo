@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+/** Fixed start for the fake clock (any date works; the game keeps its own shift time). */
+const CLOCK_START = Date.UTC(2026, 0, 5, 13, 0, 0);
+
 const NIGHT_URL = './?semilla=N1-0042';
 
 declare global {
@@ -31,7 +34,9 @@ async function watchSecurity(page: Page): Promise<{ requests: string[]; errors: 
  * los cuadros que la prueba pide (runFor) y la página sigue respondiendo.
  */
 test.beforeEach(async ({ page }) => {
-  await page.clock.install();
+  // install() leaves the fake clock running in real time: pause it so only runFor() draws frames.
+  await page.clock.install({ time: CLOCK_START });
+  await page.clock.pauseAt(CLOCK_START + 1000);
 });
 
 /** Cierra los diálogos abiertos (cada tarea abre el suyo y detiene el reloj mientras se lee). */
