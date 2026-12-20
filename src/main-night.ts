@@ -163,7 +163,8 @@ async function boot(): Promise<void> {
   let current = chosenOption(options, save.settings.shift);
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const fromUrl = new URLSearchParams(window.location.search).get('semilla');
+  const query = new URLSearchParams(window.location.search);
+  const fromUrl = query.get('semilla');
   const seed = (fromUrl ? decodeSeed(fromUrl, seedPrefix) : null) ?? randomSeed();
   const controller = new SessionController(
     contentOf(current.id),
@@ -183,12 +184,17 @@ async function boot(): Promise<void> {
 
   // La vista y la interfaz se necesitan entre sí: la vista avisa por estas funciones.
   let hudRef: GameHud | null = null;
-  const view = new NightView(viewport, controller, {
-    onFocus: (target) => hudRef?.setFocus(target),
-    onBlocked: () => hudRef?.toast(t.blockedTitle, t.blockedText, 'bad'),
-    onStick: (stick) => hudRef?.setStick(stick),
-    onStep: () => audio.play('footstep', 0.55),
-  });
+  const view = new NightView(
+    viewport,
+    controller,
+    {
+      onFocus: (target) => hudRef?.setFocus(target),
+      onBlocked: () => hudRef?.toast(t.blockedTitle, t.blockedText, 'bad'),
+      onStick: (stick) => hudRef?.setStick(stick),
+      onStep: () => audio.play('footstep', 0.55),
+    },
+    { light: query.has('ligero') },
+  );
 
   /** "Llévame": camina hasta donde se hace el paso que toca ahora. */
   const guide = (): void => {

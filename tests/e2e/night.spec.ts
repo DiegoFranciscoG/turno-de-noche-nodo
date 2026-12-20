@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 /** Fixed start for the fake clock (any date works; the game keeps its own shift time). */
 const CLOCK_START = Date.UTC(2026, 0, 5, 13, 0, 0);
 
-const NIGHT_URL = './?semilla=N1-0042';
+// `ligero`: 3D a baja resolución y sin posproceso (en CI no hay GPU; ver NightView).
+const NIGHT_URL = './?semilla=N1-0042&ligero';
 
 declare global {
   interface Window {

@@ -67,6 +67,8 @@ const MAX_PIXEL_RATIO = 1.5;
 const QUALITY_STEPS = [1, 0.75, 0.5] as const;
 const SLOW_FRAME_MS = 28;
 const FAST_FRAME_MS = 14;
+/** Modo liviano (pruebas sin GPU): resolución interna fija y baja. */
+const LIGHT_PIXEL_RATIO = 0.25;
 /** Cinemática de apertura: recepción → pasillo de servicio → NOC (segundos). */
 const OPENING_SECONDS = 13;
 const OPENING_CUES = [0, 0.33, 0.66] as const;
@@ -94,6 +96,14 @@ export interface ViewCallbacks {
   readonly onStick: (stick: { x: number; y: number; dx: number; dy: number } | null) => void;
   /** Un paso del operador (para el sonido de las pisadas). */
   readonly onStep: () => void;
+}
+
+export interface ViewOptions {
+  /**
+   * Modo liviano para las pruebas de punta a punta en CI (3D por software, sin GPU):
+   * resolución baja y sin efectos de posproceso. El juego normal no lo usa.
+   */
+  readonly light?: boolean;
 }
 
 interface OpeningRun {
@@ -182,6 +192,7 @@ export class NightView {
   #endedAt = -1;
   readonly #scareBase = new THREE.Vector3();
   #quality = 0;
+  readonly #light: boolean;
   #frameSeconds = 0;
   #frames = 0;
   #qualityCheckAt = 2;
@@ -194,7 +205,13 @@ export class NightView {
   readonly #openingPositions = new THREE.CatmullRomCurve3(OPENING_PATH.map(([p]) => p.clone()));
   readonly #openingTargets = new THREE.CatmullRomCurve3(OPENING_PATH.map(([, l]) => l.clone()));
 
-  constructor(container: HTMLElement, controller: SessionController, callbacks: ViewCallbacks) {
+  constructor(
+    container: HTMLElement,
+    controller: SessionController,
+    callbacks: ViewCallbacks,
+    options: ViewOptions = {},
+  ) {
+    this.#light = options.light ?? false;
     this.#container = container;
     this.#controller = controller;
     this.#callbacks = callbacks;
@@ -259,6 +276,7 @@ export class NightView {
   }
 
   #pixelRatio(): number {
+    if (this.#light) return LIGHT_PIXEL_RATIO;
     return Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO) * (QUALITY_STEPS[this.#quality] ?? 1);
   }
 
@@ -267,6 +285,7 @@ export class NightView {
    * a menor resolución interna en vez de ir lento (celulares modestos).
    */
   #adaptQuality(delta: number, time: number): void {
+    if (this.#light) return;
     this.#frameSeconds += delta;
     this.#frames += 1;
     if (time < this.#qualityCheckAt) return;
@@ -839,7 +858,8 @@ export class NightView {
       pulse: cctv ? 0 : look.pulseDepth,
       beat: heartbeatEnvelope(time, look.heartbeatBpm),
     });
-    this.#composer.render(delta);
+    if (this.#light) this.#renderer.render(this.#world.scene, this.#renderPass.camera);
+    else this.#composer.render(delta);
   }
 
   #updateBeacon(state: GameViewState, walking: boolean, time: number, reduceMotion: boolean): void {
