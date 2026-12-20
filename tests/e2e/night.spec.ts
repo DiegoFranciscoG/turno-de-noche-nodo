@@ -140,7 +140,10 @@ test('la entrega y las cinco cámaras cumplen la primera tarea de la hoja de tur
 test('cada sistema del NOC suma a la carga del tablero (5,6 kW de base)', async ({ page }) => {
   await startShift(page);
   await expect(page.locator('#load-text')).toHaveText('Carga 5,6 kW');
+  // La carga del tablero se recalcula en cada paso de la simulación: con el reloj en pausa,
+  // se avanza un poco después de cada cambio.
   await page.getByRole('button', { name: 'Monitor' }).click();
+  await page.clock.runFor(200);
   await expect(page.locator('#load-text')).toHaveText('Carga 5,85 kW');
   await page.getByRole('button', { name: 'Monitor' }).click();
   await page.getByRole('button', { name: 'Puerta izq.' }).click();
@@ -148,8 +151,10 @@ test('cada sistema del NOC suma a la carga del tablero (5,6 kW de base)', async 
     'aria-pressed',
     'true',
   );
+  await page.clock.runFor(200);
   await expect(page.locator('#load-text')).toHaveText('Carga 6,2 kW');
   await page.getByRole('button', { name: 'Luz der.' }).click();
+  await page.clock.runFor(200);
   await expect(page.locator('#load-text')).toHaveText('Carga 6,35 kW');
   // Con la red eléctrica disponible la batería no se descarga: no hay autonomía que contar.
   await expect(page.locator('#power-source')).toHaveText('Red eléctrica');

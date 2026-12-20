@@ -111,6 +111,8 @@ test('capítulo 2: una tarea del monitor explica el error y acepta la respuesta'
   await page.getByRole('button', { name: /Sentarse en el escritorio/ }).click();
   await page.getByRole('button', { name: 'Monitor' }).click();
   await page.getByRole('tab', { name: 'Tareas' }).click();
+  // La pestaña Tareas se llena en la siguiente actualización del juego: se avanza el reloj.
+  await page.clock.runFor(200);
   const task = page.locator('[data-exercise="pdu-anomaly"]');
   await task.getByRole('button', { name: 'C7-A' }).click();
   await expect(page.locator('#toasts')).toContainText('Compara lo que dice el inventario');
